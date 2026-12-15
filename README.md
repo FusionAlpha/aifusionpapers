@@ -1,6 +1,6 @@
 # AIFusionPapers: AI in Fusion Physics Research
 
-## The December 2026 experiment
+## The December 2026 experiment (Dec 09th - Dec 15th)
 
 How far can generative AI take a fusion physics problem if a researcher supplies the initial direction? In this first FusionAlpha experiment, we asked AI systems to develop physical models, devise numerical algorithms, and look for physical effects that might warrant further investigation.
 
