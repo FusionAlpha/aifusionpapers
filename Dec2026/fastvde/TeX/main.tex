@@ -1,0 +1,100 @@
+% Shared manuscript. Compile main.tex (two columns) or review.tex (12 pt, one column).
+\ifdefined\reviewcopy
+\documentclass[12pt,a4paper]{article}
+\usepackage[left=25mm,right=25mm,top=23mm,bottom=24mm,headheight=15pt,headsep=5mm,footskip=11mm]{geometry}
+\newcommand{\tablesize}{\small}
+\newcommand{\singlefigwidth}{0.76\linewidth}
+\linespread{1.16}
+\else
+\documentclass[10pt,a4paper,twocolumn]{article}
+\usepackage[left=16.5mm,right=16.5mm,top=18mm,bottom=19mm,columnsep=6.5mm,headheight=13pt,headsep=5mm,footskip=10mm]{geometry}
+\newcommand{\tablesize}{\small}
+\newcommand{\singlefigwidth}{\columnwidth}
+\fi
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,booktabs,graphicx,microtype,xcolor}
+\definecolor{ink}{HTML}{174C71}
+\usepackage[colorlinks=true,citecolor=ink,linkcolor=ink,urlcolor=ink,pdfauthor={FusionAlpha},pdftitle={A fast deformable plasma model for tokamak vertical stability}]{hyperref}
+\urlstyle{same}
+\newcommand{\rate}{\ensuremath{\,\mathrm{s}^{-1}}}
+\newcommand{\mus}{\ensuremath{\,\mu\mathrm{s}}}
+\newcommand{\re}{\operatorname{Re}}
+\newcommand{\im}{\operatorname{Im}}
+\newcommand{\ii}{\mathrm{i}}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\RR}{\mathcal R}
+\newcommand{\JJ}{\mathcal J}
+\newcommand{\GG}{\mathcal G}
+\newcommand{\KK}{\mathcal K}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\Doi}[1]{\href{https://doi.org/#1}{\nolinkurl{#1}}}
+\newcommand{\panel}[2]{\includegraphics[width=#1]{figures/#2.pdf}}
+\renewcommand{\floatpagefraction}{.75}
+\renewcommand{\dblfloatpagefraction}{.73}
+\renewcommand{\topfraction}{.91}
+\renewcommand{\dbltopfraction}{.90}
+\renewcommand{\textfraction}{.07}
+\setlength{\dbltextfloatsep}{11pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{11pt plus 2pt minus 2pt}
+\setlength{\intextsep}{9pt plus 2pt minus 1pt}
+\setlength{\emergencystretch}{1.5em}
+\setlength{\abovecaptionskip}{5pt}
+\raggedbottom
+\makeatletter
+\let\rowinput\@@input
+\renewcommand\section{\@startsection{section}{1}{0pt}{-2.35ex plus -.5ex minus -.25ex}{1.05ex plus .15ex}{\normalfont\large\bfseries\raggedright}}
+\renewcommand\subsection{\@startsection{subsection}{2}{0pt}{-1.9ex plus -.35ex minus -.1ex}{.85ex plus .12ex}{\normalfont\normalsize\itshape\raggedright}}
+\renewcommand\@seccntformat[1]{\csname the#1\endcsname.\enspace}
+\long\def\@makecaption#1#2{%
+ \vskip5pt\small\noindent\textbf{#1.}\enspace#2\par\vskip5pt}
+\def\ps@paper{\def\@oddhead{\small\itshape FusionAlpha\hfill Tokamak vertical stability}\let\@evenhead\@oddhead
+\def\@oddfoot{\hfill\small\thepage\hfill}\let\@evenfoot\@oddfoot}
+\makeatother
+\setlength{\parindent}{1.18em}
+\renewcommand{\arraystretch}{1.15}
+\pagestyle{paper}
+\newcommand{\frontmatter}{%
+\begin{minipage}{\textwidth}
+{\raggedright\fontsize{19}{22}\selectfont\bfseries A fast deformable plasma model\\for tokamak vertical stability\par}
+\vspace{10pt}
+{\large\bfseries FusionAlpha\par}
+\vspace{4pt}
+Beijing VeloAlpha Technology Co. Ltd, Beijing 100080, People's Republic of China\par
+E-mail: \href{mailto:huashengxie@gmail.com}{huashengxie@gmail.com}\par
+\vspace{10pt}
+\textbf{Abstract}\par\smallskip
+\noindent
+Moving a passive conducting ring changes the eddy currents induced by vertical motion without changing the plasma equilibrium. Adjusting a divertor coil current generally changes both. In our deformable model the plasma current can redistribute during a perturbation while its total remains fixed. We use this model to optimise ring positions and divertor coil currents jointly. We solve the linearised equilibrium equations for a small set of applied flux perturbations and project the induced currents onto 36 or 38 circuit coordinates. For 600\,kA conventional lower single-null and Super-X equilibria, the reduced model returned a vertical mode at 35 of 36 settings held out for testing. The largest relative error in growth rate at these 35 settings was $0.05068\%$ against the full-order model. With the bases prepared, the median time on one CPU core to compute the eigenvalue and plasma and conductor current perturbations ranged from $91.9$ to $131.8\mus$ across four groups of settings (268 in total) for which the equilibrium was supplied. At 254 settings with a non-zero coil current change, computing a new equilibrium, the mode and the outer strike point took 0.405--0.491\,ms. On the $129\times129$ optimisation grid, independent full-order calculations at the designs selected by reduced-order and full-order optimisation agreed in growth rate within $1.26\times10^{-6}\rate$. On a finer grid, two conventional designs exchanged rank when the compensating current was readjusted to restore the lower X-point radius. For an X-point target divertor, two compensating circuits allowed the same external currents to satisfy this constraint on both grids. Moving the rings inwards accounted for most of the decrease in growth rate. Adjusting the coils reduced it by a further 0.004376 and $0.004012\rate$ on the $129^2$ and $257^2$ grids, respectively.\par
+\medskip
+\noindent\textbf{Keywords:} vertical stability, tokamak equilibria, eddy currents, reduced-order modelling, divertor optimisation
+\end{minipage}\par\vspace{12pt}}
+\begin{document}
+\ifdefined\reviewcopy\noindent\frontmatter\else\twocolumn[\frontmatter]\fi
+\thispagestyle{plain}
+
+\section{Introduction}
+\label{sec:intro}
+The growth rate of a vertical displacement in an elongated tokamak plasma depends on the eddy currents induced in surrounding conductors~\cite{freidberg}. In EAST, for example, the predicted vertical growth rate depends on whether adjacent segments of the passive plates are electrically connected~\cite{liu}. Divertor coil currents also affect the growth rate, but changes in these currents can displace the X-point and the strike point.
+
+For a closed passive ring of fixed volume, the resistance varies as the square of its major radius. Moving the ring also changes its coupling to the plasma and to the other conductors. Since the equilibrium ring current vanishes, we can evaluate both effects at a single plasma equilibrium. Changing a divertor coil current can alter the equilibrium even if a second circuit holds the X-point radius fixed. Both the equilibrium and its response to a perturbation must then be recalculated.
+
+Real-time growth-rate calculations have been developed for vertical stability monitoring~\cite{olofsson} and used in proximity control on the Tokamak \`a Configuration Variable (TCV)~\cite{marchioni}. Restricting plasma motion to rigid displacements simplifies the calculation but can affect the predicted growth rate. Kumar \emph{et al}~\cite{kumar} obtained higher rates with a deformable model in their study of Alcator C-Mod and SPARC. Does the choice of plasma response also change which coil current or ring position a designer would select?
+
+The linearised CREATE-L model relates circuit voltages to changes in plasma current, position and shape~\cite{create}. The MATLAB equilibrium toolbox (MEQ) developed at the Swiss Plasma Center includes rigid and deformable descriptions of the plasma~\cite{meq,fge}, and FreeGSNKE couples a free-boundary equilibrium solver to circuit evolution~\cite{freegs}. Here the quantity to be minimised is the real part of the open-loop vertical eigenvalue. We call the calculation that solves the linearised equilibrium equations for each independent circuit excitation the full-order model. The reduced-order model uses the same force balance and profile constraints.
+
+Several circuits can produce similar flux perturbations near the plasma boundary. We use this similarity to reduce the number of equilibrium solves, and include derivatives of the responses to account for changes in coil current~\cite{baur}. At the separatrix the equilibrium current density vanishes, but its derivative with respect to flux can remain finite. We therefore calculate how the response changes when the separatrix crosses a cell centre. We then project the circuit equations and compute three candidate modes in an invariant subspace~\cite{cis}. A bound on the other eigenvalues determines when to diagonalise the complete projected matrix.
+
+The design calculations address two questions. How much time does the reduction save when both searches must reach the same accuracy in growth rate? How much of the improvement survives a change of grid when the same external currents are applied on both grids?
+
+\input{model}
+\input{reduction}
+\input{results}
+\input{optimisation}
+\input{discussion}
+\input{appendices}
+
+\input{references}
+\ifdefined\reviewcopy\else\newpage\fi
+\input{declaration}
+\end{document}

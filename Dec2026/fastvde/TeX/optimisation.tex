@@ -1,0 +1,131 @@
+\section{Joint optimisation of passive stabilisers and divertor coils}
+\label{sec:design}
+
+\subsection{Optimisation problem}
+The design variables are the common radial displacement of the passive rings, $|p_R|\leq75$\,mm, and the D6 current increment, $|u|\leq26$\,A. In C164 and X164, Dp compensates the change in D6 through equation~\eqref{eq:lock}. Each ring retains its volume and requires 25\,mm clearance from the wall, limiter and active windings. We impose the current limits of the powered circuits and restrict changes in magnetic-axis position, lower X-point height and outer strike-point radius to 10, 12 and 28\,mm, respectively. To keep the upper magnetic nulls separated in flux from the primary lower X-point, we require
+\begin{equation}
+ g_{\rm up}=\frac{\max_{Z_X>Z_A}\Psi_X-\Psi_b}
+                   {\Psi_b-\Psi_A}\geq 0.001 .
+ \label{eq:uppergap}
+\end{equation}
+The maximum is taken over magnetic nulls above the magnetic axis. The separate equality in equation~\eqref{eq:lock} fixes the major radius of the primary lower X-point.
+
+The deformable searches minimise the signed growth rate $\sigma$. We check the selected vertical mode against the rightmost eigenvalue. The rigid search minimises the spectral abscissa $\alpha$, since the rightmost rigid mode can have a small $\mathcal P$. For a common measure of design quality we solve the equilibrium again at each selected setting and evaluate $\sigma$ from the full-order deformable spectrum.
+
+We compare the initial design with three searches using the reduced model (rings alone, coils alone and coils followed by rings) and three joint searches using the rigid, reduced deformable and full-order deformable models.
+
+After scaling each coordinate by its bound, we solve successive quadratic subproblems with linearised constraints and a trust region. Each stage allows up to 40 trial evaluations. If a perturbation used to estimate a derivative changes the cells carrying current or the grid points used to locate a critical point, the search tests one-sided coil steps and ring displacements at fixed coil current. An accepted step must satisfy the constraints and lower the objective.
+
+\subsection{Adjoint sensitivity analysis}
+\label{sec:grad}
+For a simple eigenvalue let $l^*K=\gamma l^*S$ and $l^*Sd\ne0$. Differentiating along a design coordinate $w$ gives
+\begin{equation}
+ \frac{\dd\gamma}{\dd w}
+ =\frac{l^*(K'-\gamma S')d}{l^* S d},
+ \quad S'=M'+C'T+CT' .
+ \label{eq:grad}
+\end{equation}
+Here $K'=-\RR'$ and $AT'=-(B'+A'T)$. Moving the rings changes the inductances and resistances directly, with $x'=0$. Varying D6 also changes the equilibrium and the compensating current. In the projected problem the derivative includes any variation of the projection coordinates.
+
+For the augmented state $\xi=(x^\top,v)^\top$ of section~\ref{sec:predict}, the tangent equation gives $\xi'=-\mathcal H_\xi^{-1}\mathcal H_w$. For a scalar objective or constraint $J(\xi,w)$, solving the adjoint equation $\mathcal H_\xi^\top a_J=J_\xi^\top$ gives $\dd J/\dd w=J_w-a_J^\top\mathcal H_w$. These derivatives are local to a smooth equilibrium branch and a simple eigenvalue.
+
+We keep the local trial and test bases fixed. For ring motion we differentiate the interpolated couplings and the resistance scaling. For a change in D6 we differentiate the equilibrium equations implicitly, including the compensating current. The adjoint gives the contribution of this equilibrium change to the objective. To evaluate mixed derivatives of the equilibrium residual, we difference the local Jacobian actions along the real and imaginary parts of the mode. We halve the perturbation if it changes the cells carrying current or the points used to locate the axis or a magnetic null. The derivatives of the geometric constraints also use local differences along the equilibrium tangent.
+
+We checked both design derivatives at $(p_R,u)=(0,0)$, $(-36.2,6.2)$ and $(43.15,11.7)$ in each family, with displacements in mm and currents in A. These independent checks used centred differences with a half-step of $0.05$\,mm for the rings and half-steps of 0.0075 and 0.001875\,A for D6. At each perturbed setting we solved the constrained equilibrium and computed the full-order spectrum. Within each pair the same cells carried current, the same grid points located the critical points and the eigenvalues remained either real or complex. The largest relative discrepancy over the 18 comparisons was below $0.05607\%$.
+
+\begin{table*}[tbp]
+\centering\tablesize
+\caption{Growth rate and angular frequency at the four corners of each design domain. D6 and Dp are increments relative to the nominal currents. The full-order and reduced eigenvalue calculations use the same equilibrium. The endpoint equilibria enter the construction of the basis.}
+\label{tab:design}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Case & $p_R$ (mm)& D6 (A)& Dp (A)& Full-order $\sigma$ ($\mathrm{s}^{-1}$)& Reduced $\sigma$ ($\mathrm{s}^{-1}$)& $|\omega_f|$ ($\mathrm{s}^{-1}$)\\
+\midrule
+\rowinput replay.tex 
+\bottomrule
+\end{tabular}
+\end{table*}
+\subsection{Conventional divertor configuration}
+Both deformable joint searches in C164 moved the rings inwards by 75\,mm and decreased D6 by 26\,A (table~\ref{tab:joint}). The mode still grew, at $+0.246596\rate$ compared with $+0.356462\rate$ initially. The preference for inward motion was the same at both limits of D6. Moving from $p_R=-75$ to $+75$\,mm raised the full-order growth rate by $0.03106\rate$ at $u=-26$\,A and by $0.03809\rate$ at $u=+26$\,A (table~\ref{tab:design}).
+
+\begin{table*}[tbp]
+\centering\tablesize
+\caption{Designs selected on the $129^2$ grid. Each $\sigma_f$ comes from a separate equilibrium solve and the full-order deformable spectrum. The reported precision in $u$ resolves the two nearby Super-X solutions. The median time $t$ over three runs includes derivatives, rejected trials and a fresh evaluation of the selected design, excluding preparation. The initial state requires no search.}
+\label{tab:joint}
+\setlength{\tabcolsep}{3.1pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+&\multicolumn{4}{c}{Conventional}&\multicolumn{4}{c}{Super-X}\\
+\cmidrule(lr){2-5}\cmidrule(l){6-9}
+Design & $p_R$ (mm) & $u$ (A) & $\sigma_f$ ($\mathrm{s}^{-1}$) & $t$ (s) & $p_R$ (mm) & $u$ (A) & $\sigma_f$ ($\mathrm{s}^{-1}$) & $t$ (s)\\
+\midrule
+\rowinput endpoints.tex
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[tbp]
+\centering\panel{\textwidth}{Figure_05}
+\caption{Elapsed time for joint optimisation with the reduced and full-order deformable models. Each point is the median of three runs. The second row adds a separate equilibrium solve and full-order spectrum at the selected design. The third row also includes preparation. The horizontal axes are logarithmic.}
+\label{fig:jointcost}
+\end{figure*}
+\subsection{Super-X divertor configuration}
+In X164, moving the rings from $-75$ to $+75$\,mm strengthened the damping. The real part fell by $0.01448\rate$ at $u=-26$\,A and by $0.00361\rate$ at $u=+26$\,A. At the positive D6 limit the angular frequency also changed with ring position (table~\ref{tab:design}). Both deformable joint searches selected the outer position and a D6 increment near $6.81$\,A. The full-order response at the setting selected by the reduced search gave $-0.191452\rate$, compared with $-0.171337\rate$ initially.
+
+The stopping conditions differed between configurations. In C164 the final quadratic subproblem gave a zero step in both deformable searches. In X164 the final perturbations used for differentiation changed either the set of cells carrying plasma current or the grid points used to locate a magnetic critical point. Neither one-sided current step improved the objective. Both searches stopped when the D6 trust radius fell below $2\times10^{-5}$ of 26\,A, or $0.52$\,mA. The quoted X164 current therefore reflects the search resolution.
+
+\subsection{Ring and coil choices in the rigid and deformable models}
+In C164 the rigid and deformable searches agreed on D6 but selected opposite ring positions. With the full-order deformable response, the outer position chosen by the rigid search gave $+0.277659\rate$ and the inner position gave $+0.246596\rate$. In X164 the two searches agreed on the outer position but selected different D6 currents. The rigid search chose $u=-26$\,A. At this setting the full-order deformable mode decayed at $-0.085736\rate$, more slowly than at the initial setting.
+
+To compare the two deformable searches we required the growth rates of their independently re-evaluated designs to agree within $10^{-5}\rate$. The difference was zero in C164 and less than $1.251\times10^{-6}\rate$ in X164. Model error at a given setting can be larger than this difference. In C164, for example, both searches reached the same setting even though the reduced prediction there differed from the full value by $2.38\times10^{-5}\rate$.
+
+\subsection{Cost of reaching the selected designs}
+We varied the order of the seven strategies over three runs in each configuration, giving 42 independent checks of the selected designs. The 492 evaluations included three unresolved trial equilibria in the rigid search. Timings include rejected trials and failed attempts to evaluate derivatives.
+
+The reduced search took 0.207\,s in C164 and 0.845\,s in X164, compared with 2.273 and 16.041\,s for the full-order search (figure~\ref{fig:jointcost}). Independent verification adds a full equilibrium and spectrum at each endpoint. Including this cost brought the C164 times to 0.899 and 2.941\,s and the X164 times to 1.515 and 16.678\,s. The full-order searches including verification thus took 3.27 and 11.01 times as long as their reduced counterparts.
+
+For a single design study the cost of preparing the device, local bases and verification fields also matters. Including preparation but excluding compilation, the reduced and full-order calculations took 6.040 and 8.082\,s in C164 and 6.709 and 21.887\,s in X164.
+
+Adjusting the coils first and then the rings gave the same verified growth rates as the reduced joint search to the precision of table~\ref{tab:joint}. Including verification, the sequential search took 1.075\,s in C164 and 1.487\,s in X164. The reduced joint search was faster in C164 and slightly slower in X164.
+
+\subsection{One coil setting for two grids}
+\label{sec:common}
+Adjusting Dp separately on each grid can give two different coil settings for the same prescribed X-point radius. For a third 600\,kA equilibrium, with an X-point target divertor, we used two compensating circuits, Dp and P6, to satisfy both radius constraints at one set of currents. We set $R_{X0}=0.5348954670049394$\,m and required $|R_X-R_{X0}|<5\times10^{-10}$\,m on both grids. The additional X-point near the divertor target is distinct from the upper nulls in equation~\eqref{eq:uppergap}. Its position is free to vary. The $129^2$ and $257^2$ equilibria both use the cell-integrated source in equation~\eqref{eq:edge}.
+
+Let $h_i$ now denote the radial error of the lower X-point after equilibration on grid $i$, and write $b=(I_{\rm Dp},I_{\rm P6})^\top$ for the two compensating currents. The derivative of the common setting satisfies
+\begin{equation}
+ \begin{bmatrix}\partial_b h_1\\\partial_b h_2\end{bmatrix}
+ \frac{\dd b}{\dd u}
+ =-\begin{bmatrix}\partial_u h_1\\\partial_u h_2\end{bmatrix}.
+ \label{eq:common}
+\end{equation}
+Each row includes the equilibrium response on its own grid. The constraint applies to the operating points, with the perturbation voltages held fixed as in equation~\eqref{eq:dynamic}. The sensitivity vectors in the two rows were nearly parallel. The condition number of the compensation matrix was 882 initially and 836 at the selected setting. Repeating the solve from an intermediate point changed the currents by less than $1.5\times10^{-8}$\,A.
+
+We corrected the projected mode with the full linearised equations and used the adjoint to evaluate the growth-rate gradient on each grid. For this calculation we differenced the linearised equations along the equilibrium tangent and evaluated the change in ring coupling and resistance by local differences in $p_R$. We used one-sided differences at a radial limit. At $(u,p_R)=(8.625\,{\rm A},-31.25\,{\rm mm})$, centred differences between independently recomputed full-order solutions, with half-steps $0.05$\,A and $0.1$\,mm, agreed with the four adjoint derivatives to within $0.0011\%$.
+
+For the step $s_d=(u,p_R)^\top$ from the initial setting, we minimised the larger of the two predicted changes $\nabla\sigma_i^\top s_d$. The linear programme imposed the bounds on $p_R$ and $u$ and a separate linearisation of equation~\eqref{eq:uppergap} on each grid. At the proposed setting we solved both equilibria again and checked all geometric and current limits.
+
+\begin{figure*}[tbp]
+\centering\panel{\textwidth}{Figure_06}
+\caption{Full-order growth rates for the X-point target divertor. (a) At each setting both grids use the same external coil currents. The Coils case varies D6, Dp and P6 together at the initial ring radii. The Rings case moves the rings inwards by 75\,mm at the initial currents. The last case combines the two changes. (b) Additional reduction from adjusting the three currents at $p_R=-75$\,mm. For each interpolation rule we recomputed the equilibrium with the currents obtained using the $5\times5$ stencil.}
+\label{fig:common}
+\end{figure*}
+
+\par\smallskip\noindent\begin{minipage}{\linewidth}
+The step increased D6 by 26\,A and moved both rings inwards by 75\,mm. The current increments in amperes refer to the original X-point target equilibrium.
+\begin{center}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Setting & D6 & Dp & P6\\
+\midrule
+Initial & 0 & $-6.64607$ & $1.70769$\\
+Candidate & 26 & $-30.10597$ & $1.54500$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{minipage}\par\smallskip
+\noindent The accompanying file \texttt{xpoint\_target\_currents.csv} gives the unrounded currents in all 12 powered circuits. We used the same values on both grids. On the coarse grid the full-order growth rate fell from 0.653928 to $0.613265\rate$ with ring motion alone and to $0.608889\rate$ with both changes. On the fine grid the corresponding rates were 0.660485, 0.619409 and $0.615397\rate$ (figure~\ref{fig:common}). The coil adjustment contributed a further reduction of 0.004376 and $0.004012\rate$, respectively. The total decreases were $6.89\%$ and $6.83\%$. Both modes remained unstable.
+
+The step took a median of 13.10\,s over three runs, including field construction, preparation of both equilibria and bases, the adjoint calculation and independent verification of the candidate by re-equilibration and full spectral analysis. Compilation and process start-up were excluded. The reduced and independently checked rates at the candidate differed by less than $3.5\times10^{-6}\rate$.

@@ -1,0 +1,6 @@
+% Single-column manuscript for review. Same text, equations, figures and data as main.tex.
+\def\reviewcopy{1}
+% Keep the declaration together with the bibliography on the last page.
+\AddToHook{file/references.tex/before}{\linespread{1.0}\selectfont}
+\AddToHook{file/declaration.tex/before}{\small\linespread{0.98}\selectfont}
+\input{main.tex}

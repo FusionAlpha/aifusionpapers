@@ -1,0 +1,129 @@
+\section{Reduced-order formulation and eigenvalue solver}
+\label{sec:reduce}
+At each equilibrium the full-order model solves equation~\eqref{eq:static} for 162 or 164 independent circuit excitations to form $CT$. Several circuits produce nearly the same spatial variation of flux at the plasma edge. We first approximate their effect with a few applied flux perturbations. We then reduce the number of independent circuit currents. The resulting eigenvector determines both the plasma and conductor current perturbations (figure~\ref{fig:flow}).
+
+\begin{figure*}[tbp]
+\centering\panel{\textwidth}{Figure_01}
+\caption{Calculation after a change in D6 current. The 42 or 43 coefficients in step 1 predict the plasma state and compensating current. Step 2 recomputes the flux and the region carrying plasma current on the full grid. For a supplied equilibrium the calculation starts at step 3. Moving the passive rings changes the circuit couplings and applied fluxes at fixed equilibrium.}
+\label{fig:flow}
+\end{figure*}
+
+\subsection{Reduced representation of the plasma response}
+Only flux differences enter the source in equation~\eqref{eq:source}. We restrict each column of $F$ to a band one cell wide just outside the nominal plasma, subtract its mean over the band and compute the singular value decomposition of the resulting matrix. Let $\bar F$ collect the column means, $v_i$ be a right singular vector and $\tau_i$ its singular value. The corresponding field on the full grid is $\varphi_i=(F-\mathbf 1\bar F)v_i/\tau_i$. We retain the six leading fields.
+
+Denote the equilibrium forcing due to an applied flux by $\mathcal B$, so that $Bd=\mathcal B Fd$. At the nominal equilibrium, denoted by a subscript 0, we solve $A_0X=-\mathcal B_0[\varphi_1,\ldots,\varphi_6]$ and form the thin QR factorisation $X=V_0R_0$. We retain the three profile variables and the cell currents within the nominal plasma and a two-cell band around it.
+
+The nominal responses to the fixed fields $E=[\varphi_1,\ldots,\varphi_6]R_0^{-1}$ are the columns of $V_0$. We differentiate the responses to $E$ as the D6 current varies subject to equation~\eqref{eq:lock}. At $u=0$ the derivative, denoted by $\dot X$, satisfies
+\begin{equation}
+ A_0\dot X=-\left.\frac{\dd}{\dd u}
+       \left[A(u)V_0+\mathcal B(u)E\right]\right|_{0},
+ \label{eq:enrich}
+\end{equation}
+where the right-hand side is evaluated by a centred difference along the equilibrium tangent with a half-step of $0.05$\,A. Both perturbations must leave unchanged the cells carrying current and the grid points used to locate the magnetic axis and X-point. We append the six left singular vectors of $(I-V_0V_0^\top)\dot X$ to $V_0$, giving a twelve-column trial basis $V_s$.
+
+We form four test directions $W_1$ by solving the transposed nominal system with the first four applied fields in the current rows and zero forcing in the constraint rows. Writing $Y=A_0V_s=[Y_1,Y_2]$, where $Y_1$ contains the first four columns, the remaining directions span
+\begin{equation}
+ Y_2-Y_1(W_1^\top Y_1)^{-1}W_1^\top Y_2 .
+ \label{eq:test}
+\end{equation}
+Orthonormalisation gives the test basis $W_s$. The first four tests weight the residual by solutions of the transposed equilibrium equations. The remaining tests constrain components outside that span.
+
+\subsection{Treatment of changes in the plasma boundary}
+As D6 changes, a cell centre can cross the separatrix. We estimate which cells are likely to cross by differentiating the flux relative to the separatrix along the equilibrium branch with Dp compensation. At the nominal equilibrium we include cells satisfying
+\begin{equation}
+ |d_i^\psi| \leq (32\,\mathrm A)
+             \left|\frac{\dd d_i^\psi}{\dd u}\right| .
+\end{equation}
+For each listed cell we solve for the response to unit forcing in its current equation, including the matching contribution to the total-current constraint. When a cell enters or leaves the plasma, we append that response to $V_s$ and its coordinate vector to $W_s$. We then add or subtract the contribution of the cell to the projected equations.
+
+Solving equation~\eqref{eq:lock} at $u=\pm26$\,A identifies any additional cells that enter or leave the plasma at either endpoint. When the initial list already covers an endpoint, we compute a mode with the reduced model there with the rings, if present, at their nominal radii. If the static residual in equation~\eqref{eq:defect} exceeds 0.01, we solve for the response to the field of that mode and retain its component orthogonal to the existing responses.
+
+These tests added two cells in the conventional configuration and one response at $u=-26$\,A in Super-X. The conventional basis contains 12 plasma responses and allows for corrections in 16 cells. The Super-X basis contains 13 responses and allows for 17 cells. A cell may cross the separatrix twice between the two endpoints. At each evaluation we therefore identify the cells carrying current on the full grid. If a cell outside the prepared list has crossed the separatrix, we recompute the full-order response.
+
+\subsection{Constrained prediction of the operating point}
+\label{sec:predict}
+We use the form of the equilibrium source to predict the operating point after a D6 change. Let $\xi=(x^\top,v)^\top$ contain the plasma state and Dp increment in equation~\eqref{eq:lock}. The derivative $t=\dd\xi/\dd u$ at $u=0$ (the nominal tangent) satisfies $\mathcal H_{\xi,0}t=-\mathcal H_{u,0}$. Since flux is linear in the cell and coil currents at fixed geometry, a trial state and its flux can be written as
+\begin{align}
+ \widehat\xi &= \xi_0+ut+V_e a_e,\notag\\
+ \widehat\Psi &= \Psi_0+u\Psi_t+\Psi_V a_e .
+ \label{eq:predict}
+\end{align}
+The vector $a_e$ contains the unknown predictor coefficients. Each column of $V_e$ describes a constrained equilibrium change, and the corresponding column of $\Psi_V$ includes the flux from Dp. The flux derivative $\Psi_t$ follows from $t$. We use $\widehat\xi$ to initialise the free-boundary solve.
+
+In cells that remain inside the plasma, substitution of $\Psi_0+u\Psi_t$ into equation~\eqref{eq:source} gives a linear combination of nine spatial functions,
+\begin{equation}
+ \begin{gathered}
+ R,\quad R^{-1},\quad R\Psi_0,\quad \Psi_0/R,\quad\Psi_0^2/R,\\
+ R\Psi_t,\quad\Psi_t/R,\quad\Psi_0\Psi_t/R,\quad\Psi_t^2/R .
+ \end{gathered}
+ \label{eq:nine}
+\end{equation}
+We orthogonalise these functions and add one localised source for each listed cell. Each current forcing carries the corresponding total-current row. Three further directions account for energy, axial safety factor and X-point radius. Appendix~\ref{app:linearisation} describes the constrained solves that generate $V_e$.
+
+The nine functions span the smooth source evaluated on the tangent flux. To capture departures from this flux we sample the projected equations at the 20 non-central nodes of a 21-point Chebyshev grid in $[-26,26]$\,A. For each converged prediction we subtract the smooth component already represented and retain the current residual. The leading 14 left singular vectors of these residuals provide additional source directions. Including the 16 or 17 localised sources gives 42 or 43 predictor coefficients, respectively.
+
+For $0<|u|\leq26$\,A, precomputed linear and quadratic products give the projected residuals, including those for the listed cells and the three remaining constraints. An inverse Broyden iteration starts with the identity and uses at most 12 residual evaluations. The predictor uses the nominal six-point stencils. On the full grid we reconstruct the currents, recompute the flux, locate the critical points and identify the cells carrying plasma current before checking the three profile constraints and the X-point radius.
+
+An equilibrium must have a scaled residual below $2.9\times10^{-10}$ and an X-point radius error below $4.9\times10^{-10}$\,m. An invalid prediction, a change of stencil or a large initial discrepancy triggers a restart from the linear prediction $\xi_0+ut$. We also restart if three full-grid evaluations fail to meet both tolerances. At the nominal setting and outside the predictor interval the solver starts from this linear prediction.
+
+\subsection{Reduction of the conducting structures}
+Let $M_f$ and $\RR_f$ denote the vacuum inductance and resistance matrices of the 162 fixed circuits, and define $D_f=\RR_f^{-1/2}$ and $M_w=D_f M_f D_f$. We start with the resistance-scaled flux linkages of the nominal plasma responses and the responses to the localised sources, supplemented by the linkages to the two rings where present. We apply powers zero to four of $M_w$, normalising the columns after each multiplication, and append the eight eigenvectors associated with its largest eigenvalues. The first 36 left singular vectors of the resulting matrix define $Q_f$. The two moving rings retain separate coordinates,
+\begin{equation}
+ d=U y,\quad U=\operatorname{diag}(D_f Q_f,\RR_r^{-1/2}),
+ \qquad U^\top\RR U=I .
+\end{equation}
+Without rings, the second block is absent. The matrix $D$ maps the reduced circuit coordinates $y$ to the amplitudes of the plasma responses, so that $s\simeq V_sDy$. Projection of equations~\eqref{eq:static} and~\eqref{eq:dynamic} gives
+\begin{align}
+ (W_s^\top A V_s)D&=-W_s^\top B U,\label{eq:small}\\
+ M_c&=U^\top M U,\qquad H=U^\top C V_s,\notag\\
+ \KK y&=\lambda y,\quad
+ \KK=-(M_c+HD),\quad \lambda=1/\gamma .
+ \label{eq:inverse}
+\end{align}
+The number of columns of $V_s$ varies as cells enter and leave the plasma. The circuit problem has order 36 without the rings and 38 with them. The term $HD$ represents the flux that the perturbed plasma links back to the circuits.
+
+At fixed critical fluxes and profile coefficients, $\ell_i$ is affine in $\Psi_i$. This permits precomputation of the volume integrals involving trial fields and test weights. We project the equilibrium flux change onto ten functions. Eight span a constant, the compensated equilibrium tangent in flux space and the first six plasma response fields. Orthogonalising the two endpoint flux changes against this basis and each other gives the remaining two. For moving rings we interpolate the resistance-scaled fields and inductive couplings at 12 Chebyshev nodes in $p_R$ and solve for the eigenvalues at each position.
+
+\subsection{Fast solution of the eigenvalue problem}
+\label{sec:spectrum}
+The reciprocal formulation avoids inverting $M_c+HD$. At the nominal equilibrium the three eigenvalues of largest $|\lambda|$ define a real invariant subspace. We orthonormalise its basis, using the real and imaginary parts of one eigenvector for a complex pair. The remaining eigenvectors complete the matrix $P$. Their eigenvalues form the complementary spectrum. This construction requires a separated cluster and a diagonalisable complement with real negative eigenvalues. Otherwise the solver diagonalises the entire projected matrix.
+
+At a neighbouring equilibrium, write
+\begin{equation}
+ P^{-1}\KK P=
+ \begin{bmatrix} A_g & B_g\\ C_g & -D_0+E_g\end{bmatrix},
+ \qquad D_0=\operatorname{diag}(\delta_i)>0 .
+ \label{eq:blocks}
+\end{equation}
+The $\delta_i$ describe the nominal complement. We incorporate $P$ in the fixed applied fields and $P^{-1}$ in the flux linkages induced by the plasma during preparation. Each moving ring changes one row and one column of $M_c$. Updating the two rows and then the two columns restricted to the fixed rows requires four outer products and counts the ring block only once.
+
+In these coordinates the columns of $[I,X^\top]^\top$ span the perturbed subspace. The restriction of the matrix to this subspace and the residual are
+\begin{align}
+ T_g &= A_g+B_g X,\notag\\
+ R_g &= C_g+E_g X-D_0 X-XT_g .
+ \label{eq:graph}
+\end{align}
+Starting with $X=0$ at each operating point, we update the rows independently,
+\begin{equation}
+ X_{i,:}^{+}(T_g+\delta_i I)=(C_g+E_gX)_{i,:}.
+ \label{eq:update}
+\end{equation}
+All rows use the same three characteristic coefficients of $T_g$. The iteration stops at $\norm{R_g}_F\leq10^{-10}$ in SI numerical units or after six updates. Refinement of one real root reduces the cubic to a quadratic. For an eigenvector $v$ of $T_g$, the circuit coordinates are $y=P[v^\top,(Xv)^\top]^\top$. The numerator and denominator in equation~\eqref{eq:score} follow from $z(V_sDy)$ and $y^*M_cy$.
+
+\subsection{Residual checks and mode identification}
+A rapidly growing mode can have small $|\lambda|$ and lie outside the nominal cluster. The bound in appendix~\ref{sec:bound} gives the number of projected roots in $\re\gamma\geq-0.60\rate$. We classify roots with $\re\gamma>10^{-9}\rate$ as growing. Among the three modes in the cluster $\mathcal C$ we take the one with the largest $\mathcal P$ and denote its growth rate by $\widehat{\sigma}_{\mathcal C}$. We diagonalise the entire projected matrix if the iteration fails, the separation test fails or $\widehat{\sigma}_{\mathcal C}$ differs from the largest real part in $\mathcal C$ by at least $10^{-7}\rate$.
+
+A strongly damped mode outside $\mathcal C$ can still have the largest $\mathcal P$ (appendix~\ref{app:tests}). Ranking all projected modes by $\mathcal P$ requires the complete projected eigensystem. In section~\ref{sec:verify} we compare the selected mode with the reference from the full plasma response at each converged equilibrium.
+
+We use the equilibrium flux to evaluate the profile constraints, identify the cells carrying current and locate both critical points. We reject a projected flux if its root-mean-square error exceeds $10^{-4}|\Psi_A-\Psi_b|$. After recovering the mode we also evaluate the original static residual using the actual flux in the local source derivative at every cell,
+\begin{equation}
+ \epsilon_s=\frac{\norm{As+Bd}_2}{\norm{As}_2+\norm{Bd}_2}<0.01 .
+ \label{eq:defect}
+\end{equation}
+The norms include the scaled constraint rows and both components of a complex mode. We evaluate both components together in groups of 16 cells. The residual measures the imbalance in the linearised equilibrium equations. We assess the eigenvalue error separately against the full-order response.
+
+After either eigenvalue calculation we recover the conductor currents $Uy$ and plasma currents $LV_sDy$. If the response fails its checks, we keep the converged equilibrium and compute the full-order response. If the equilibrium iteration stalls, we first attempt a nested solve for the compensation current (appendix~\ref{app:linearisation}).
+
+\subsection{Repeated ring displacements at fixed equilibrium}
+\label{sec:rings}
+For the cell-integrated source in equation~\eqref{eq:edge}, all ring positions at one coil setting share the same plasma equilibrium and Jacobian. We solve the linearised plasma equations for 16 independent flux perturbations at that equilibrium. A ring displacement then changes two rows and two columns of the 38-dimensional circuit problem. The three-dimensional spectral calculation remains the same. A new coil setting requires a new response basis (appendix~\ref{app:rings}).

@@ -1,0 +1,202 @@
+\section{Numerical verification and benchmarking}
+\label{sec:verify}
+
+\subsection{Equilibrium configurations}
+We use two 600\,kA design equilibria calculated for the MAST-U conductor geometry. The conventional lower single-null (C) and Super-X (X) equilibria have nearly the same lower X-point radius, $0.534888$ and $0.534876$\,m, respectively. Their outer strike points differ in radius by $0.756$\,m (figure~\ref{fig:geometry}). Both calculations use $W_k=31.4266$\,kJ, $q_A=1.67848$ and $f_v=0.5$\,T\,m on a $129\times129$ grid spanning $0.1\leq R\leq2.0$\,m and $-2.2\leq Z\leq2.2$\,m.
+
+\begin{figure*}[tbp]
+\centering\panel{\textwidth}{Figure_02}
+\caption{Divertor geometry and plasma current perturbations for the nominal 600\,kA equilibria. (a) Conventional (solid) and Super-X (dashed) separatrices, outer strike points (triangles), passive rings (circles) and windings of D6 and Dp (rectangles). (b) Conventional and (c) Super-X in-phase cell currents from the full 164-circuit calculation for a $+1$\,mm vertical displacement of the current centroid. Crosses indicate the magnetic axes. Both current maps use the same scale.}
+\label{fig:geometry}
+\end{figure*}
+
+We label the conventional and Super-X equilibria C and X. C162 and X162 include the 12 powered and 150 passive circuits. C164 and X164 also include the two passive rings. Each system has its own local basis.
+
+Our first comparison used 301 combinations of coil current and ring position. The main sample of 268 settings comprised 66 each in C162 and X162 and 68 each in C164 and X164. The D6 increments ranged from $-4.41$ to $+16.32$\,A. Where present, the rings moved between $-72.11$ and $+74.92$\,mm. We added ten combinations per system to 228 previously examined settings. The 68 settings for each system with rings correspond to 63 distinct D6 values because several ring positions share one equilibrium.
+
+The remaining 33 settings extend the range for C164 and X164. Eight combine the D6 endpoints used to construct the basis with the two limiting ring positions. The other 25 are interior combinations excluded from basis construction.
+
+\subsection{Vertical modes and reduction errors}
+The comparison uses a common discrete equilibrium to isolate the error from reduction. For the reference spectrum we re-evaluate the equilibrium equations, solve equation~\eqref{eq:static} for all independent circuit excitations in batches of six and diagonalise the full pencil~\eqref{eq:pencil}. Only current rows with identically zero response are omitted. For the 268 settings in the main sample, repeating the equilibrium calculation separately changed the reference eigenvalues by at most $2.40\times10^{-7}\rate$.
+
+\begin{table}[tbp]
+\centering\tablesize
+\caption{Nominal vertical eigenvalues in $\mathrm{s}^{-1}$. For oscillatory modes $|\im\gamma|$ gives the angular frequency. Values are rounded to six decimal places.}
+\label{tab:nom}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ &\multicolumn{2}{c}{Full-order}&\multicolumn{2}{c}{Reduced-order}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Case & $\sigma$ & $|\omega|$ & $\sigma$ & $|\omega|$\\
+\midrule
+\rowinput nominal.tex 
+\bottomrule
+\end{tabular}
+\end{table}
+
+Adding the rings slowed the growing mode in C but weakened the damping in X (table~\ref{tab:nom}). In C the growth rate fell from $+0.436621$ to $+0.356462\rate$. In X the real part of the oscillatory mode moved from $-0.184317$ to $-0.171337\rate$ and the angular frequency decreased. In both cases $|\sigma|$ decreased.
+
+Figure~\ref{fig:geometry} shows the full plasma response with the two rings present. We normalise both the plasma and conductor currents to a real centroid displacement of $+1$\,mm. In C the positive perturbation above the axis extends to the inboard edge. In X the negative perturbation extends further up the outboard side. At this normalisation the sum of the perturbed cell currents vanishes to within $2\times10^{-12}$\,A. The centroid displacement per millimetre of magnetic-axis displacement is 1.295\,mm in C and 1.274\,mm in X.
+
+\begin{figure}[tbp]
+\centering\panel{\singlefigwidth}{Figure_03}
+\caption{Induced currents in the 150 fixed passive circuits for the modes in figure~\ref{fig:geometry}. The stems denote in-phase currents. The dashed curve gives the quadrature component of the Super-X mode. The circuit index follows the order of the conductor data. The additional rings are excluded.}
+\label{fig:eddy}
+\end{figure}
+The corresponding currents in the upper and lower rings are $-0.539$ and $+1.796$\,A in C, and $-0.774+0.752\ii$ and $-2.006+1.060\ii$\,A in X. The quadrature current in X is also evident in the fixed passive circuits (figure~\ref{fig:eddy}). Both amplitude and phase enter the flux coupled back to the plasma. The sign of any individual current depends on the winding convention.
+
+\begin{figure*}[tbp]
+\centering\panel{\textwidth}{Figure_04}
+\caption{Growth rate $\sigma$ from the full-order model (top) and relative error of the reduced model (bottom). Circles and triangles mark the 268 settings in the main sample. Squares mark the 31 settings in the wider D6 range for which the reduction succeeded. Crosses show the 35 converged cases tested after fixing the bases. The same D6 current can occur at several ring positions.}
+\label{fig:accuracy}
+\end{figure*}
+
+Of the 301 settings, 299 yielded a reduced mode. The reduced and full-order calculations agreed on the sign of $\sigma$, the number of growing eigenvalues and the occurrence of a complex conjugate pair for the vertical mode. Each conventional case had one growing mode. All Super-X cases were damped, with oscillatory vertical motion in 54 of 66 X162 cases and 42 of 83 X164 cases. The mode with the largest $\mathcal P$ had the rightmost real part in all 299 comparisons. Appendix~\ref{app:tests} examines cases in which the two criteria select different modes.
+
+For the full-order and reduced calculations, denoted by subscripts $f$ and $r$, respectively, we define
+\begin{equation}
+ e_\sigma=\frac{|\sigma_r-\sigma_f|}
+                   {\max(|\sigma_f|,5\times10^{-4}\rate)}.
+\end{equation}
+The smallest $|\sigma_f|$ was $0.03519\rate$, so the floor in the denominator was inactive. The largest error was $0.01005\%$ in the main sample and $0.04472\%$ across the 299 settings (figure~\ref{fig:accuracy} and table~\ref{tab:errors}). Among the 40 additions to the main sample it was below $0.00871\%$. Using the complex eigenvalue in place of its real part gave the same maximum relative error to five decimal places.
+
+A design comparison depends on the change from the nominal setting. We calculated $\Delta\sigma=\sigma-\sigma_0$ separately for each model and applied the same error measure to $\Delta\sigma$ with a denominator floor of $10^{-4}\rate$. The maximum relative error in this change was $0.2673\%$.
+
+\begin{table}[tbp]
+\centering\tablesize
+\caption{Largest errors for the $N$ successful reductions in each system. Main and All give the maximum relative errors in growth rate for the main sample and all successful reductions in the original comparison. Absolute differences are in $10^{-6}\rate$. The last column gives the largest residual in the linearised equilibrium equations, in per cent.}
+\label{tab:errors}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Case & $N$ & Main (\%) & All (\%) & $|\sigma_r-\sigma_f|$ & $100\epsilon_s$\\
+\midrule
+\rowinput errors.tex 
+\bottomrule
+\end{tabular}
+\end{table}
+
+At equal centroid displacement, the relative Euclidean errors in current were below $0.10135\%$ for the plasma, $0.08410\%$ for the active circuits and $0.07934\%$ for the passive circuits including the rings. Substitution in the full circuit equations gave a relative residual below $7.97\times10^{-5}$. The linearised equilibrium residual $\epsilon_s$ was below 0.009291 throughout. Direct evaluation from the original equations reproduced it to within $3.04\times10^{-15}$.
+
+For the full-order modes the relative residuals were below $1.55\times10^{-13}$ in force balance and $1.25\times10^{-14}$ in the circuit equations. We divide each residual norm by the sum of the norms of its two terms, grouping the inductive terms in equation~\eqref{eq:dynamic}.
+
+Both exceptions occurred in X164. At $u=-18.27$\,A and $p_R=+65.2$\,mm, the linearised equilibrium residual of 0.01521 exceeded the threshold. Reusing the equilibrium for a full-order calculation gave $\sigma=-0.054755\rate$ in $445.25$\,ms including the first attempt. At $u=-8.317$\,A and $p_R=+40.2$\,mm, both equilibrium solvers failed to converge. That attempt took $170.96$\,ms and yielded no growth rate.
+
+The separate nested solver reproduced 28 of the 32 converged extended equilibria, including the compensation current and strike point. It stalled at four X164 settings, both ring positions at $u=+26$\,A and the settings at $-5.722$ and $+25.971$\,A. For these four settings the two spectra share the equilibrium from the simultaneous solve.
+
+\subsection{Tests at new coil currents and ring positions}
+After fixing the response and predictor bases, we drew 18 new combinations of D6 current and ring position in each 164-circuit family. Twelve D6 increments per family lay in $[-4.45,16.4]$\,A, with three on either side of this interval within the $[-26,26]$\,A design range. Each ring displacement was drawn independently over the allowed radial interval.
+
+All 24 inner settings and 11 of the 12 outer settings yielded reduced modes. The largest relative error in $\sigma$ was $0.00574\%$ for the inner settings and $0.05068\%$ for the full set of 35 converged cases. The nested solver reproduced 33 equilibria. The largest error occurred in X164 at $u=-16.0165$\,A, one of the two cases for which both spectra used the equilibrium from the simultaneous solve.
+
+The solver rejected seven predicted initial states. Restarting from the linear prediction along the constrained equilibrium branch recovered six equilibria. The remaining X164 setting, at $u=-7.6488$\,A and $p_R=+58.30$\,mm, failed to converge.
+
+\subsection{Comparison with rigid plasma models}
+\label{sec:rigid}
+The rigid model in MEQ describes motion in major radius $R$ and height $Z$ and allows for changes in plasma current $I_p$ (RZIp). Here we fixed $I_p$ and retained the two displacements. At each of the 66 C162 and 66 X162 equilibria the two models used the same plasma current distribution, coil currents, winding connections, inductances and resistances. We compare their open-loop spectral abscissae $\alpha$ to determine whether either spectrum contains a growing mode.
+
+For C162 the rigid spectrum gives $-0.10533\leq\alpha\leq-0.10508\rate$, whereas the full-order deformable model gives $+0.38893\leq\alpha\leq+0.44411\rate$. For X162 both spectra are stable, with $\alpha$ ranging from $-0.09936$ to $-0.09922\rate$ in the rigid model and from $-0.20418$ to $-0.05075\rate$ in the deformable model. Substituting derivatives of the discrete vacuum flux for the analytical field derivatives in the rigid calculation preserves the stability classification at all 132 equilibria.
+
+At the nominal C162 equilibrium, the rigid mode with the largest $\mathcal P$ has real part $-1.14484\rate$, well to the left of the rightmost rigid eigenvalue at $-0.10527\rate$. Both decay. The full-order deformable spectrum has a growing vertical mode at $+0.43662\rate$. Thus the different stability predictions for this equilibrium persist whichever of the two rigid modes is selected.
+
+\subsection{Independent check of the rigid spectrum}
+\label{sec:codes}
+For the same 132 equilibria we formed the rigid RZIp state matrix with MEQ~\cite{meq} and solved the corresponding generalised eigenproblem independently in physical circuit coordinates. Matching the winding transformation as well as the currents and circuit matrices gave values of $\alpha$ that differed by less than $5.88\times10^{-12}\rate$.
+
+For all 132 equilibria the characteristic function had the same sign at both ends of the MEQ search interval. The routine returned zero without a bisection step. Direct calculation of the complete rigid spectrum confirmed that all eigenvalues had negative real parts.
+
+Configuration 2 of the Anamak test device distributed with MEQ supplied a positive-root test at fixed plasma current. The MEQ search gave $26.08546\rate$ and the complete rigid spectrum gave $26.08541\rate$. A null column in the circuit transformation restricted the comparison to the leading root, which we also recovered in physical coordinates. Appendix~\ref{app:tests} uses a different plasma closure for the Anamak descriptor system.
+
+\subsection{Computational performance}
+\begin{table*}[tbp]
+\centering\tablesize
+\caption{Single-core wall times. P50 and P95 are the median and 95th percentile of calls pooled across two sessions. The first two tasks start from equilibrium data at 268 settings, with 48 calls per setting. The third starts from a change in D6 current at 254 settings, with 20 calls per setting. Each call recomputes the equilibrium, the vertical eigenvalue, the current perturbations and the outer strike point. Preparation is timed separately.}
+\label{tab:cost}
+\ifdefined\reviewcopy\footnotesize\fi
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+&\multicolumn{2}{c}{Given equilibrium}&\multicolumn{2}{c}{Given equilibrium}&\multicolumn{2}{c}{New D6 current}&\multicolumn{2}{c}{Preparation}\\
+&\multicolumn{2}{c}{Eigenvalue}&\multicolumn{2}{c}{$\gamma$ and currents}&\multicolumn{2}{c}{Equilibrium and mode}&\multicolumn{2}{c}{(once)}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(l){8-9}
+Case & P50 ($\mu$s)&P95 ($\mu$s)&P50 ($\mu$s)&P95 ($\mu$s)&P50 (ms)&P95 (ms)&Device (s)&Local (ms)\\
+\midrule
+\rowinput timings.tex 
+\bottomrule
+\end{tabular}
+\end{table*}
+
+We measured elapsed time on one logical processor of an Intel Core i9-14900HX, with single-threaded numerical libraries, Python 3.12 and C routines compiled with GCC at \texttt{-O3} for the host processor. We randomised the input sequence and reversed the group order between two sessions using identical source and compiler flags. Table~\ref{tab:cost} gives quantiles of the pooled calls.
+
+Given the equilibrium flux, profile coefficients and cell currents, the solver took a median of $83.2$--$118.45\mus$ across the four groups to return the complex eigenvalue of the selected vertical mode. Each call located the critical points, identified the current-carrying cells, assembled the response, selected the mode and checked $\epsilon_s<0.01$. Returning the eigenvalue together with the complex plasma and circuit current perturbations and their indices took $91.9$--$131.8\mus$ in total. We timed the two tasks separately, with 48 calls at each of 268 settings and 12\,864 calls per task. The longest mode calculation took 2.66\,ms. In C164 the median for the complete mode was slightly lower than that for the eigenvalue alone.
+
+Starting instead from a change in D6, the median time for a design evaluation was 0.405--0.491\,ms across the four groups. This includes re-equilibration with Dp compensation, the check of the equilibrium on the full grid, the eigenvalue and current perturbations and outer strike-point location. The search times in section~\ref{sec:design} also include the remaining geometric constraints, derivatives and trial steps. We report the cost of independent verification separately. We used 65 settings in each system without rings and 62 in each system with rings, giving 5080 calls. In the first session 2480 of 2540 calls required one full-grid evaluation and 60 required two. The X164 medians in the two sessions were 0.467 and 0.516\,ms. Appendix~\ref{app:tests} gives timings over the wider design range.
+
+Device preparation covers the two nominal equilibria, conductor fields and ring samples. Each local model also requires a predictor, response bases, projection tensors and spectral coordinates. To estimate the cost of repeated use, we spread the first-session preparation cost over $N$ calls and add the pooled median for one design evaluation. This estimate, $t_{\rm med}+(t_{\rm device}+t_{\rm local})/N$, ranges from 21.19 to 22.07\,ms per call at $N=100$ and from 2.50 to 2.65\,ms at $N=1000$. It excludes compilation, start-up and failed solves.
+
+Starting from the linearised equilibrium and prepared circuit fields, the reference solver computes all eigenpairs and checks the selected mode. With one measurement per setting in the main sample, the median times were 413, 423, 397 and 446\,ms for C162, X162, C164 and X164, respectively. Section~\ref{sec:design} compares the total costs of obtaining designs of similar quality.
+
+\subsection{Moving the rings at fixed equilibrium}
+\label{sec:platebench}
+We next consider the X-point target divertor, which introduces a second X-point near the divertor target~\cite{xpt}. Section~\ref{sec:common} describes the coil settings and the constraint on the primary lower X-point. The timing comparison uses three equilibria per grid and nine ring positions per equilibrium between $-75$ and $+75$\,mm. The full-order calculation reused the 162 fixed response columns, solved for the two moving fields and diagonalised the 164-circuit pencil. The reduced calculation updated the ring couplings as in section~\ref{sec:rings}. Both methods returned the eigenvalue of the selected vertical mode and the plasma and circuit currents, checked the linearised equilibrium residual and counted growing modes. On each grid the timing test comprised two passes over the 27 settings. We randomised both the sequence of displacements and which method ran first.
+
+\begin{table}[tbp]
+\centering\small
+\caption{Ring displacement at fixed equilibrium. Times are in ms. Preparation is the median over three equilibria and excludes common geometry and equilibrium construction. P50 and P95 use the 54 subsequent calls per method and grid.}
+\label{tab:ringbench}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Grid & Response & Preparation & P50 & P95\\
+\midrule
+$129^2$ & Reduced & 216.9 & 0.0564 & 0.1354\\
+         & Full & 673.8 & 42.086 & 49.177\\
+$257^2$ & Reduced & 733.9 & 0.1825 & 1.228\\
+         & Full & 4075.8 & 130.915 & 142.374\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Both spectra contained one growing mode at each of the 54 settings. The maximum relative growth-rate difference was below $0.000579\%$. At equal centroid displacement, the relative errors in plasma, active and passive currents were each below $0.00061\%$. Substitution in the original equations gave relative residuals below $5.40\times10^{-5}$ for force balance and $2.27\times10^{-6}$ for the circuits. All 54 reduced calculations returned a mode without a full-order solve.
+
+In the interleaved runs the reduced calculation took a median of $56.4\mus$ on the $129^2$ grid and $182.5\mus$ on the $257^2$ grid (table~\ref{tab:ringbench}). On the finer grid the 95th percentile reached 1.228\,ms. In a separate sequence of 72 consecutive reduced calls per equilibrium, the medians were $12.2$ and $35.05\mus$, respectively. Each coil setting required its own preparation.
+
+\subsection{Time to assess stability from a given equilibrium}
+\label{sec:external}
+For a direct timing comparison with MEQ we asked both models for the same scalar, the spectral abscissa $\alpha$. This quantity decides whether any mode grows, even when the mode with the largest $\mathcal P$ is damped. We used the 66 conventional and 66 Super-X equilibria of section~\ref{sec:rigid}, without the two additional rings. We verified identical arrays of cell currents, coil currents, inductances, resistances and winding weights by comparing their hashes. The plasma grid has $129\times129$ nodes, with $127\times127$ interior current cells.
+
+\begin{table*}[tbp]
+\centering\tablesize
+\caption{Single-core times in $\mu$s for 162 circuits on the same computer. Each configuration has 66 equilibria. $N$ counts timed calls per configuration. The first two rows return the spectral abscissa. The last two rows distinguish an interval test for a positive root from evaluation of $\alpha_+=\max(\alpha,0)$. P50 and P95 are percentiles of individual calls.}
+\label{tab:external}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+&&&\multicolumn{2}{c}{Conventional}&\multicolumn{2}{c}{Super-X}\\
+\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Model & Calculation & $N$ & P50 & P95 & P50 & P95\\
+\midrule
+MEQ rigid & All eigenvalues, $\alpha$ & 132 & 6395.65 & 9440.18 & 6381.60 & 8208.21\\
+Deformable & Reduced spectrum, $\alpha$ & 660 & 76.10 & 84.70 & 92.20 & 108.64\\
+\midrule
+MEQ rigid & No sign change & 660 & 2480.30 & 3260.51 & 2500.35 & 3282.52\\
+Deformable & Reduced spectrum, $\alpha_+$ & 660 & 77.40 & 91.11 & 92.80 & 108.81\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+We used double-precision inputs and the same logical processor as in table~\ref{tab:cost}. In MATLAB R2024b with one computational thread, the unmodified MEQ routine \texttt{rzpfastbase} forms the rigid response from the currents and their supplied total and first radial moment. For the first row of table~\ref{tab:external}, \texttt{rzpfastA} constructs the state matrix and MATLAB's \texttt{eig} returns its eigenvalues. We take the largest real part. For the third row we called \texttt{rzpfastgr} instead, with a bisection tolerance of $10^{-4}$ and at most 100 iterations. The times in that row include the rigid response and the interval test. The routine uses single precision for the search bounds and its zero return value. All calls returned before bisection.
+
+The deformable calculation starts from the equilibrium flux, cell currents and profile coefficients. It reconstructs the current-carrying region, assembles the reduced response, computes the rightmost real part and checks equation~\eqref{eq:defect}. We timed the return of $\alpha$ and $\alpha_+$ independently, using the same compiled routines as in table~\ref{tab:cost}. The positive part vanishes in all 66 Super-X equilibria and is positive in all 66 conventional equilibria. In the latter case the two physical models thus give different stability predictions.
+
+We randomised the equilibrium order in each pass. After warm-up we timed two passes for the complete rigid spectrum and ten for each of the other calculations. The two implementations ran in separate sessions. All 132 reduced calculations passed the checks without a full-order solve. Outside the timed calls we diagonalised each complete 36-dimensional projected matrix. The largest difference in $\alpha$ was below $2\times10^{-15}\rate$, and the same bound held for the complex eigenvalue selected by $\mathcal P$. Against the full-order deformable spectrum on the same inputs, the maximum relative error in $\alpha$ was below $0.01005\%$.
+
+Preparation for the MEQ calculation took 5.287\,s for the magnetic fields and 0.057\,s for the circuit transformation. Converting the 132 inputs to the MATLAB calling format took a further 0.013\,s. For the deformable calculation, preparing the device and nominal equilibria took 1.581\,s, followed by 0.526\,s for the conventional basis and 0.499\,s for Super-X. Table~\ref{tab:external} excludes these costs, compilation and equilibrium reconstruction. The difference in elapsed time includes the choice of numerical implementation and the cost of computing all rigid eigenvalues.
+
+\subsection{Published calculations of vertical growth rates}
+The closest task in table~\ref{tab:cost} to real-time vertical stability monitoring is the calculation of the vertical eigenvalue from a supplied equilibrium. It took $83.2$--$118.45\mus$ in the four groups. The published rigid-plasma calculations below use different devices, processors and statistics.
+
+On DIII-D the equilibrium reconstruction code EFIT supplies the plasma current distribution on a $65\times65$ grid. RTRIG calculates the growth rate for rigid vertical motion using 20 powered and 28 passive circuits. Olofsson~\cite{olofsson} reports about $200\mus$ for this single-threaded calculation in the DIII-D plasma control system. This time includes extracting the current distribution, calculating mutual-inductance gradients and forming the coefficients of the growth-rate equation. The estimated $10\mus$ for the root solve alone comes from separate numerical tests. For those synthetic problems Olofsson plotted the minimum over 250 trials.
+
+Marchioni \emph{et al}~\cite{marchioni} repeated the TCV calculation 200 times at one equilibrium from discharge 61400. They used MATLAB on the LAC8 server with Xeon E5-2670 v3 processors and reported means and standard deviations. For 30--50 vessel modes, the mean time for linearisation, change of basis and root finding was approximately 0.3--0.5\,ms, read from the solid curve in their figure~1. The relative difference from the calculation with all 256 vessel filaments was below 0.001. Their 0.75\,ms target allowed a margin within the roughly 1\,ms control budget. The paper does not specify the thread count for this timing test.

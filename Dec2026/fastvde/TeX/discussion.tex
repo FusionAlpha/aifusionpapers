@@ -1,0 +1,46 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Growth, damping and current redistribution}
+At the same C162 equilibrium, the rigid model predicts decay and the deformable model predicts growth. A rigid displacement carries the equilibrium current profile with the plasma. In the deformable calculation the current can redistribute subject to fixed $I_p$, $W_k$ and $q_A$. Both the allowed motion and the constraints on the profile change in this comparison. The two searches also use different mode criteria, $\alpha$ for the rigid search and $\sigma$ for the deformable search.
+
+The sign of $\sigma$ matters when assessing the effect of a passive conductor. The same pair of rings moved the real part of the vertical eigenvalue towards zero in both configurations (table~\ref{tab:nom}). In C this lengthened the growth time. In X it lengthened the decay time and hence weakened the damping. The two equilibria differ in plasma current distribution as well as in divertor geometry.
+
+\subsection{Ring position and coil current}
+Adding a ring opens another path for eddy currents. Moving an existing ring changes the coupling along that path and, at fixed volume, changes its resistance in proportion to $R_p^2$. The rings considered here are toroidally continuous. The dependence of vertical stability on the electrical connections between passive plate segments in EAST~\cite{liu} illustrates the importance of specifying the current path.
+
+Even small displacements from the nominal position give opposite responses in C164 and X164. At fixed D6, a centred difference over $p_R=\pm0.17$\,mm gives $\partial\sigma/\partial p_R\simeq+0.26734$ and $-0.02977\,\mathrm{s}^{-1}\mathrm{m}^{-1}$, respectively, with the same values to the precision shown in the full-order and reduced calculations. These local slopes favour inward motion in C164 and outward motion in X164, consistent with the choices at the two radial limits in table~\ref{tab:joint}.
+
+The distinction also affects the cost of a search. Ring positions can be compared at a single equilibrium. Each change in D6 requires another solution of equation~\eqref{eq:lock}, including the Dp current. The short times for successive ring displacements in section~\ref{sec:platebench} apply between such changes.
+
+In C164 we compared two ways of transferring a design to a finer grid. We fixed the rings at $p_R=-75$\,mm and used the full-order response with the cell-centre source. On the $129^2$ grid, changing D6 from $u=0$ to $-26$\,A and compensating with Dp lowered $\sigma$ from $+0.334128$ to $+0.246596\rate$.
+
+With all coil currents carried over unchanged, the corresponding rates on the $257^2$ grid were $+0.339412$ and $+0.284026\rate$. The ordering persisted, but the lower X-point radii fell short of the target by 0.18154 and 0.29702\,mm, respectively. Readjusting Dp to restore the target radius gave $+0.343442$ and $+0.345288\rate$. The preference between the two D6 settings thus reversed only after compensation.
+
+The ordering of ring positions was more consistent. At nominal D6 the full-order model gave the same ranking of $-75$, 0 and $+75$\,mm on both grids in each of five 600\,kA configurations. The inner position gave the smallest $\sigma$ in C, the elongated divertor~\cite{elongated} and the X-point target. The outer position gave the smallest $\sigma$ in X and the X-divertor.
+
+\subsection{Equilibrium branches and motion of the separatrix}
+The external currents need not specify a unique discrete equilibrium. In X164 on a $257\times257$ grid, two initial flux distributions gave solutions whose magnetic axes differed in height by $2.463$\,mm. With identical external currents, profile targets, cell-centre rule and choice of lower X-point, the higher-axis solution gave $\sigma=+0.047899\rate$ and the lower one gave $\sigma=-0.150282\rate$. Each solution had its own profile coefficients. Whether both branches persist on finer grids remains open.
+
+\begin{figure}[tbp]
+\centering\panel{\singlefigwidth}{Figure_07}
+\caption{Effect of one cell crossing the separatrix in C164 at $p_R=32$\,mm. (a) Growth-rate difference $\Delta\sigma=\sigma(u+h)-\sigma(u-h)$ from the full-order model. (b) Secant slope $\Delta\sigma/(2h)$. The D6 current half-step $h$ decreases from left to right.}
+\label{fig:switch}
+\end{figure}
+Even on one branch, the linear response can change abruptly when a cell crosses the separatrix. The equilibrium source tends to zero at the boundary, whereas its derivative in equation~\eqref{eq:slope} can remain finite there. In figure~\ref{fig:switch}, only the cell at $(R,Z)=(1.40625,-0.34375)$\,m changes membership near $u=-1.670583$\,A on the $129\times129$ grid. We adjusted Dp at both ends of each interval. The magnetic-axis and X-point stencils stayed fixed.
+
+The growth-rate difference was $0.02272\rate$ for a half-step of 0.1\,A and $0.02361\rate$ for a half-step of $0.0001$\,A. As the interval narrowed, the secant slope rose from 0.114 to $118.05\,\mathrm{s}^{-1}\mathrm{A}^{-1}$. The jump appears in the full-order response itself. Increasing the order of the reduced model cannot restore differentiability at this transition.
+
+The selected X164 setting lies close to such a transition. At $p_R=+75$\,mm, increasing the D6 increment from 6.810239 to 6.810626\,A added one current-carrying cell and changed $\sigma$ from $-0.191452$ to $-0.167520\rate$. Reimposing the X-point constraint at the selected increment on the finer grid gave $+0.005544\rate$. The apparent damping at this setting is therefore sensitive to the grid.
+
+In the X-point target case the additional reduction from adjusting the coils persisted under a change of interpolation. Keeping the currents from the quartic calculation, we re-equilibrated with the six-point rule and with a degree-six tensor polynomial on a $7\times7$ stencil. The largest deviations of the lower X-point radius from the joint target were 0.205 and 0.009\,mm, respectively. The additional reduction ranged from 0.00248 to $0.00449\rate$ across the six grid and stencil combinations (figure~\ref{fig:common}). This comparison uses a different equilibrium, the cell-integrated source and a second compensating circuit.
+
+\section{Conclusions}
+\label{sec:conclusion}
+For the two 600\,kA configurations, the reduced model retained 36 circuit coordinates without rings and 38 with rings. We calculated the plasma response to a small set of applied flux perturbations and added the response of individual cells as the separatrix moved. At the same equilibrium the maximum relative error in the vertical growth rate was $0.04472\%$ for the 299 successful reductions in the original comparison and $0.05068\%$ at 35 of the 36 new settings. One original setting required the full-order response, and one equilibrium in each set remained unresolved.
+
+At 132 supplied equilibria the reduced model returned the largest real part of the spectrum in a median of $76.1\mus$ for the conventional divertor and $92.2\mus$ for Super-X. Forming and diagonalising the MEQ rigid state matrix on the same processor took 6.396 and 6.382\,ms, respectively. The complete rigid and deformable spectra gave opposite signs for $\alpha$ in all 66 conventional equilibria. The choice of plasma model therefore affected the stability assessment even at identical coil currents.
+
+During optimisation we used the reduced model to evaluate trial designs. Including an independent full-order calculation at the selected design, the search time fell from 2.941 to 0.899\,s in the conventional configuration and from 16.678 to 1.515\,s in Super-X with the bases prepared. The growth rates at the designs selected by reduced-order and full-order optimisation agreed within $1.26\times10^{-6}\rate$ on the $129^2$ grid. Adjusting the coils first and then the rings gave similar final rates.
+
+At nominal D6 the two grids gave the same ordering of three ring positions in each of five configurations. The conventional designs retained their ranking at fixed coil currents and exchanged rank when Dp was readjusted to restore the X-point radius on the finer grid. With the same radius constraint, the selected Super-X mode changed from decay to weak growth. For the X-point target divertor, the combined change in ring position and coil currents reduced the growth rate by $6.89\%$ and $6.83\%$ on the two grids. Inward ring motion accounted for most of this reduction. The smaller gain from adjusting the coils persisted for all three interpolation rules, although the X-point radius depended on the rule.

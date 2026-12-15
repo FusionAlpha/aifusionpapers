@@ -1,0 +1,119 @@
+\appendix
+\makeatletter
+\renewcommand\@seccntformat[1]{Appendix~\csname the#1\endcsname.\enspace}
+\makeatother
+\numberwithin{equation}{section}
+
+\section{Derivation of the linearised equilibrium equations}
+\label{app:linearisation}
+Let $\Delta S$ denote the cell area, $f_v>0$ the vacuum value of $RB_\phi$ and $H_A$ the Hessian of $\Psi$ at the magnetic axis. For $\Delta=\Psi_A-\Psi_b$, integration of the toroidal-field term in equation~\eqref{eq:source} from the separatrix to the axis gives
+\[
+ \mathcal L_A=\frac{2\times10^{-7}}{\Delta S}
+       \left(\frac{b\Delta^2}{2}-\frac{c\Delta^3}{6}\right).
+\]
+With $f(\Psi_b)=f_v$, the profile satisfies $f_A^2=f_v^2+2\mathcal L_A$. Following Hei\ss{} \emph{et al}~\cite{fge}, we use $f_A\simeq f_v+\mathcal L_A/f_v$ in the axial constraint. For an isolated elliptic axis let $\kappa_A=\sqrt{\det H_A}/|\operatorname{tr}H_A|$. Multiplication of the safety-factor relation by $f_v$ then gives
+\begin{align}
+ f_v^2+\mathcal L_A
+ &=q_A c_A\Delta(aR_A+b/R_A),\notag\\
+ c_A&=\frac{\mu_0 R_A^2 f_v}{\Delta S}\kappa_A .
+ \label{eq:axis}
+\end{align}
+Here $\mu_0=4\pi\times10^{-7}$ in SI units. At the nominal $129^2$ equilibria the first-order value of $f_A$ exceeds $\sqrt{f_v^2+2\mathcal L_A}$ by $0.226\%$ in C and $0.220\%$ in X when evaluated on the same profiles. Both the full-order and reduced responses use equation~\eqref{eq:axis}.
+
+We use fixed scales for the three profile coefficients. On the interior grid let $\xi_R,\xi_Z$ denote the fractional distances from the lower bounds of $R,Z$ to the upper bounds. The reference flux is $16\Psi_*\xi_R(1-\xi_R)\xi_Z(1-\xi_Z)$, with axis value $\Psi_*$ and boundary value zero. For each column of the source in equation~\eqref{eq:source} we sum the cell currents with the corresponding coefficient set to one, the other two zero and all interior cells included. Its scale is $10I_{p0}$ divided by the absolute value of this sum. The code sets
+\[
+ \Psi_*=I_{p0}\left[
+ \mu_0 R_*\left(\log\frac{8R_*}{\Delta R+\Delta Z}-\frac12\right)-M_*
+ \right],
+\]
+where $\Delta R,\Delta Z$ are grid spacings and $M_*$ is the mutual inductance of two circular loops at $Z=0$ with radii $R_*=0.951053$\,m and 1.4\,m. The physical response is recovered by undoing the scaling.
+
+The coefficients of $\delta\Psi_A$ and $\delta\Psi_b$ are $-\chi_i c d_i^\psi/R_i$ and $-\chi_i[aR_i+(b+c h_i)/R_i]$, respectively. The profile terms follow by varying $a,b,c$ in equation~\eqref{eq:source}. Substitution of $\delta\Psi=GLs+Fd$ gives the current equations in~\eqref{eq:static}. The constraint equations also contain the variations of the axis position and flux curvature. The resulting current perturbation can describe both a displacement and a change of shape.
+
+For the cell-current constraint the first variation is $\sum_i\delta\JJ_i=0$. The energy constraint gives a term proportional to $\delta a$ and a term proportional to the change in flux relative to the separatrix. After dividing by $3/4$ the latter equation reads
+\[
+ \delta a\sum_i\chi_i R_i(d_i^\psi)^2+
+ 2a\sum_i\chi_i R_i d_i^\psi(\delta\Psi_i-\delta\Psi_b)=0.
+\]
+The axial constraint is differentiated at the displaced magnetic axis. These derivatives apply while the cells carrying current and the interpolation stencils remain unchanged.
+
+For the initial guess in section~\ref{sec:predict}, let $B_p$ be the Dp column of $B$, $F_p$ its applied flux and $h$ the row that differentiates $R_X$ with respect to grid flux. For an augmented right-hand side $(b_x,b_R)$ at the nominal equilibrium the correction satisfies
+\begin{align}
+ A_0\delta x+B_p\delta v&=b_x,\notag\\
+ h(GL\delta x+F_p\delta v)&=b_R .
+\end{align}
+Writing $z=A_0^{-1}b_x$ and $z_p=-A_0^{-1}B_p$ gives
+\begin{equation}
+ \delta v=\frac{b_R-hGLz}{h(GLz_p+F_p)},\qquad
+ \delta x=z+z_p\delta v .
+ \label{eq:compensate}
+\end{equation}
+A small denominator means that a large change in Dp may be needed to correct a small radial error. For a scaled current forcing $b_j$ the total-current component of $b_x$ is $(I_{y0}/I_{p0})\sum_i b_{j,i}$, where $I_{y0}$ and $I_{p0}$ are the cell and total-current scales. Thus the response columns respect the first-order current constraint. The actual total-current equation is checked again after reconstruction.
+
+The restart path combines a current Picard update with a projected correction to the currents, three profile coefficients and Dp. The correction space contains polynomials in $R,Z$ through degree four in the cells carrying current at the nominal equilibrium, the initial response directions, the equilibrium derivative and the cells expected to cross the separatrix. The projected Jacobian is evaluated at the nominal equilibrium. Up to three residual differences enter Anderson acceleration~\cite{anderson}. After 16 unsuccessful iterations the solver attempts a nested adjustment of Dp around a free-boundary solve. The tolerances in section~\ref{sec:predict} concern the discrete equations.
+
+\section{Bounds on the complementary spectrum}
+\label{sec:bound}
+To count the eigenvalues satisfying $\re\gamma\geq-\rho$, with $\rho=0.60\rate$, we consider the closed region in the reciprocal plane
+\begin{equation}
+ \Omega=\{\lambda:\ \re\lambda+\rho|\lambda|^2\geq0\}.
+ \label{eq:region}
+\end{equation}
+For $\lambda\ne0$ this relation follows from $\re(1/\lambda)=\re\lambda/|\lambda|^2$. The block triangular change of basis with unit diagonal blocks and lower-left block $X$ transforms equation~\eqref{eq:blocks} to
+\begin{equation}
+ \begin{bmatrix}T_g&B_g\\R_g&F_g\end{bmatrix},
+ \qquad F_g=-D_0+E_g-XB_g .
+\end{equation}
+For $2\rho\max_i\delta_i<1$ and $\lambda\in\Omega$,
+\begin{equation}
+ |1+\lambda/\delta_i|^2
+ \geq 1+(1-2\rho\delta_i)|\lambda/\delta_i|^2\geq 1 .
+\end{equation}
+Let $N=D_0^{-1/2}$ and $\eta=\norm{N(E_g-XB_g)N}_F$. The scaled matrix $N(\lambda I-F_g)N$ has a diagonal part whose smallest singular value is at least one. For $\eta<1$ the matrix is therefore invertible and
+\begin{equation}
+ \norm{B_g(\lambda I-F_g)^{-1}R_g}_2
+ \leq \frac{\norm{B_g N}_F\,\norm{N R_g}_F}{1-\eta}
+ \equiv \beta .
+ \label{eq:beta}
+\end{equation}
+Suppose that the three eigenvalues $\theta_j$ of $T_g$ are simple, with spectral projectors $\Pi_j$. Using $(\lambda I-T_g)^{-1}=\sum_j\Pi_j/(\lambda-\theta_j)$ in the Schur complement of $\lambda I-F_g$ shows that every eigenvalue in $\Omega$ satisfies
+\begin{equation}
+ \min_j|\lambda-\theta_j|
+ \leq \beta \sum_{j=1}^3\norm{\Pi_j}_F .
+ \label{eq:disks}
+\end{equation}
+Outside these discs the product of the resolvent of $T_g$ and the term bounded in equation~\eqref{eq:beta} has norm less than one.
+
+The same bound holds with $tR_g$ in place of $R_g$ for $0\leq t\leq1$. If two discs lie strictly inside $\Omega$ and the third strictly outside, no eigenvalue can cross the boundary as $t$ varies. At $t=0$ the matrix is block triangular with exactly two eigenvalues in $\Omega$. The count is therefore two at $t=1$. Disjoint discs separated from $\re\lambda=0$ also preserve the signs of the real parts. This count applies to the projected matrix in exact arithmetic. The count places no bound on $\mathcal P$ for any of the remaining modes.
+
+In the calculation we require $\eta<0.95$ and add a numerical margin of $10^{-11}(1+\sum_j\norm{\Pi_j}_F)$ seconds to the radius in equation~\eqref{eq:disks}. The enlarged radius must be less than $0.02$\,s. The three discs must be disjoint, avoid the imaginary axis and satisfy the separation test above. The margin is empirical.
+
+\section{Additional numerical verification}
+\label{app:tests}
+All 299 reduced modes in the original comparison satisfied the spectral separation criterion. The largest $\eta$ was 0.297 to three decimal places. Four nominal cases needed no update of the invariant subspace. One to four updates sufficed in the remaining cases, with counts of 14, 136, 75 and 70, respectively. The 35 converged cases at new settings also satisfied the criterion, with $\eta<0.294$. Three needed two updates, 18 needed three and 14 needed four.
+
+To measure the time spent on difficult inputs, we combined the 33 settings in the wider D6 range with the 36 new settings and repeated each three times in shuffled order. Of these 207 calls, all 102 conventional cases returned reduced modes. Of the 105 Super-X calls, 96 returned reduced modes, three required the full-order response and six failed to converge to an equilibrium. The median and 95th percentile were 0.925 and 3.877\,ms for C and 0.945 and 174.688\,ms for X. The nine full or unresolved calls accounted for 2.371\,s of the total 2.711\,s. We chose this sample to include the known convergence failures. Section~\ref{sec:design} reports failures along the actual search trajectories.
+
+We compared the selection rule with dense diagonalisation on 28 projected matrices. In each of the four systems we tested the nominal matrix and six modifications covering a growing mode with small $\mathcal P$, a shifted stable mode, nearly coincident eigenvalues, a rightmost mode distinct from the mode with the largest $\mathcal P$, a complex pair and strong mode mixing. The solver diagonalised the full projected matrix in 20 cases. The selected eigenvalue, rightmost real part and number of growing eigenvalues matched the dense calculation in all 28. Inserting a mode with small $\mathcal P$ at $+220\rate$ triggered a full projected solve in each system, separating the rightmost mode from the vertical mode.
+
+A four-dimensional example shows how the two rankings can differ even with an exact invariant subspace. In scaled coordinates take $M_c=D=I_4$, $H=\operatorname{diag}(-3.5,1,0.1,-0.5)$ and $z(V_s D y)=y_1+0.2y_2+0.1y_3+2y_4$. The eigenvalues are $(0.4,-0.5,-10/11,-2)\,\mathrm{s}^{-1}$ and the corresponding values of $\mathcal P$ are $(1,0.04,0.01,4)$. The first three modes form the cluster. With $R_g=0$ and $\eta=0$, the solver correctly finds one growing mode and $\alpha=0.4\rate$. It returns $\widehat{\sigma}_{\mathcal C}=0.4\rate$, whereas the fourth mode at $-2\rate$ has the largest $\mathcal P$. Replacing $2y_4$ by $0.5y_4$ makes the two selections coincide without changing any eigenvalue.
+
+A manufactured crossing tests the solver at marginal stability. In each of the four nominal projected systems we replaced a two-dimensional diagonal block in the invariant coordinates by the real representation of the reciprocal of $\gamma=0.05(t-0.137)+0.25\ii$ in SI units. Here $t$ is a dimensionless test parameter and the first coordinate serves as the displacement observable. In 11 evaluations and 23 bisection steps per system, the absolute error in $\gamma$ stayed below $10^{-8}\rate$. All four final intervals contained 0.137 and were narrower than $1.2\times10^{-7}$. Exact marginality triggered complete diagonalisation in each case.
+
+For a separate test of the eigensolver we used nine sets of Anamak descriptor matrices from MEQ~\cite{meq}. The plasma closure differs from that of section~\ref{sec:model}. A homogeneous generalised eigenvalue calculation on the nominal 1203-variable system gave 209 finite eigenvalues, one of them positive at $33.47258275\rate$. We projected the finite pencil onto nominal left and right modal subspaces of dimensions 8, 12, 16, 24, 32 and 36. We scaled the reciprocal spectrum by the nominal growth rate and normalised the vertical current moment by the Euclidean norm of the reduced coordinates.
+
+Across these 54 projected problems the maximum absolute discrepancy from dense diagonalisation of the same matrices was below $9\times10^{-13}\rate$. At order 36 the maximum relative difference from the 209-dimensional solution was at most $1.41\times10^{-6}$. The largest normalised residual in the reconstructed descriptor equations was below $6.22\times10^{-4}$.
+
+\section{Construction for the integrated source}
+\label{app:rings}
+Let $F_* = F\RR^{-1/2}$ at zero ring displacement and let $E$ subtract the mean on the active plasma cells after restriction to them. We take the leading 16 right singular vectors $V$ of $E F_*$. For $\Phi=F_*V$ the columns of $Y$ are obtained from $AY=-\mathcal B\Phi$. The fixed circuit basis $Q_f$ uses the power sequence of section~\ref{sec:reduce} applied to the linkages of $Y$ and the couplings to both rings at every fourth Chebyshev node. With indices starting at zero these are nodes 0, 4 and 8 of the 12 used for interpolation. The rings have their own two coordinates.
+
+For a displacement $p_R$, let $F_r(p_R)$ denote the two resistance-scaled ring fields. The coefficients mapping a projected current to a plasma perturbation $s=Y D y$ are
+\begin{equation}
+ D=\left[V_f^\top Q_f,\;(E\Phi)^\dagger E F_r(p_R)\right],
+\end{equation}
+where $V_f$ denotes the 162 fixed rows. The return linkage $H$ uses $Y$ in place of $V_s$. We sample moving quantities at the 12 roots of the Chebyshev polynomial scaled to the allowed interval in $p_R$. Products of degree-11 interpolants require terms through degree 22. Only the last two rows and columns of $-(M_c+HD)$ change before transformation to the invariant-subspace coordinates. The implementation updates these entries by four outer products in the transformed coordinates.
+
+To evaluate the static residual, we take a thin QR factorisation of the matrix of forcing columns for $\Phi$, the fixed projected fields and the 24 ring-field coefficients. Since $AY=-\mathcal B\Phi$, multiplying the triangular factor by the corresponding amplitudes gives the norms in equation~\eqref{eq:defect} up to the response solve and interpolation errors. Direct substitution using the original ring fields changed the normalised residual by less than $3\times10^{-14}$ in the 54 tests. For this ring scan we follow a single growing real mode. The reduced solver requires exactly one growing root and a selected root with positive real part and $|\im\gamma|<10^{-10}\rate$. If the subspace, root or residual checks fail, we compute the full-order response. The reference calculation also requires a single growing root.
+
+To differentiate the growth rate we first refine the projected mode by solving the forced equilibrium equations and a bordered system for the circuit currents. The initial circuit response uses eight applied flux perturbations. The adjoint calculation solves the transposed systems. Equation~\eqref{eq:common} gives the derivative of the two compensating currents shared by the grids. We then solve for the complete spectrum at the selected design on each grid.

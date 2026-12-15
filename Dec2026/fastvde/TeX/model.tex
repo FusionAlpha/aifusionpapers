@@ -1,0 +1,105 @@
+\section{Linearised plasma--circuit model}
+\label{sec:model}
+
+\subsection{Free-boundary equilibrium}
+We consider the onset of vertical motion before wall contact. We assume that the plasma restores force balance on a time scale short compared with the evolution of the induced currents. We neglect plasma inertia and feedback and take the perturbation to be too brief for appreciable transport or current diffusion. A sequence of axisymmetric equilibria then describes the plasma response. This approximation gives the initial exponential growth or decay of a displacement. It does not describe the subsequent nonlinear evolution of a vertical displacement event.
+
+The poloidal flux per radian $\psi$ satisfies the Grad--Shafranov equation
+\begin{equation}
+ \Delta^\star\psi=-\mu_0 R^2 p'-f f',
+ \quad
+ \Delta^\star=R\partial_R R^{-1}\partial_R+\partial_Z^2 .
+ \label{eq:gs}
+\end{equation}
+Here $p$ is the pressure, $f=RB_\phi$ and primes denote differentiation with respect to $\psi$. In the discrete equations we use the total poloidal flux $\Psi=2\pi\psi$ in webers and the toroidal current $j_i$ in amperes in cell $i$. Let $I$ collect the currents in the powered coils and passive circuits. The flux on the grid and the flux linkages of the conductors are
+\begin{equation}
+ \Psi=G j+F I,\qquad \Phi=M I+F_y^\top j .
+ \label{eq:fields}
+\end{equation}
+Here $G$ maps the plasma currents to the free-boundary flux. Each column of $F$ gives the grid flux per unit current in one external circuit. Restricting $F$ to the interior grid cells on which $j$ is defined gives $F_y$, whose transpose maps cell currents to circuit flux linkages. Both maps use the same winding polarities. The matrix $M$ contains the vacuum inductances.
+
+Our design equilibria use the conductor geometry of the Mega Amp Spherical Tokamak Upgrade (MAST-U)~\cite{pentland}. The model has 12 powered circuits and 150 passive circuits. Two additional toroidally continuous passive rings bring the count to 164. D6, Dp and P6 denote coil circuits. Dp corresponds to DP in reference~\cite{pentland}. Each circuit carries one current through its upper and lower windings. The two windings act in series in D6 and Dp and in opposition in P6. The signed upper and lower sums of the winding weights are $(23,23)$, $(24,24)$ and $(10,-10)$, respectively.
+
+Let $\Psi_A$ and $\Psi_b$ be the flux at the magnetic axis and at the X-point defining the separatrix. Define $d_i^\psi=\Psi_i-\Psi_b$ and $h_i=\Psi_i-\Psi_A$. The current profile is specified by
+\begin{equation}
+ \JJ_i=\chi_i d_i^\psi\left[a R_i+(b+c h_i)/R_i\right],
+ \qquad j_i=\JJ_i .
+ \label{eq:source}
+\end{equation}
+We set $\chi_i=1$ in cells whose centres lie inside the current-carrying plasma and zero elsewhere. The coefficients $a$, $b$ and $c$ include the cell area. We locate the magnetic axis and the lower X-point from the flux of each equilibrium.
+
+To isolate the redistribution of plasma current, we hold the total plasma current $I_p$, thermal energy $W_k$ and prescribed on-axis safety factor $q_A$ fixed. The first two constraints exclude changes in the total current and stored thermal energy. The third constrains the central current density through the curvature at the axis. These are choices of profile closure in the quasi-static model. The current and energy equations are
+\begin{equation}
+ \sum_i\JJ_i=I_p,\qquad
+ \frac{3a}{4}\sum_i\chi_i R_i(d_i^\psi)^2=W_k .
+ \label{eq:constraints}
+\end{equation}
+We impose the $q_A$ constraint using the flux curvature at the magnetic axis and a first-order approximation to $f$ there~\cite{fge}. Appendix~\ref{app:linearisation} gives the discrete relation. As the equilibrium changes, $a,b,c$ vary to maintain these three constraints.
+
+\subsection{Linearised plasma response}
+Let $d$ denote a perturbation of the external circuit currents and let $s$ contain the scaled changes in $(j,a,b,c)$. We divide each cell current by $I_{y0}=20I_{p0}/N_y$, where $I_{p0}=600$\,kA and $N_y$ is the number of interior cells. Each profile coefficient has a fixed scale set by its contribution to the total current on a reference flux distribution (appendix~\ref{app:linearisation}). The operator $L$ extracts the cell-current perturbations in amperes.
+
+We write the equilibrium residual as $\mathcal F(x,I)$, where $x$ is the scaled plasma state. It contains $\JJ-j$ and the three constraints in equations~\eqref{eq:constraints} and~\eqref{eq:axis}. Its Jacobians are $A=\partial_x\mathcal F$ and $B=\partial_I\mathcal F$.
+For a fixed set of current-carrying cells, force balance gives $As=-Bd$. The flux perturbation $\delta\Psi=GLs+Fd$ contains the field of the redistributed plasma current as well as the applied field.
+
+For fixed $\chi_i$, the coefficient of $\delta\Psi_i$ in $\delta\JJ_i$ is
+\begin{equation}
+ \ell_i=\chi_i\left[aR_i+
+ \{b+c(2\Psi_i-\Psi_A-\Psi_b)\}/R_i\right].
+ \label{eq:slope}
+\end{equation}
+At the separatrix, $d_i^\psi$ tends to zero and so does $\JJ_i$. The slope $\ell_i$ can nevertheless approach a finite value from the plasma side. A cell crossing the boundary can therefore change the linearised equations abruptly, even if the equilibrium current varies continuously.
+
+For the two-grid design in section~\ref{sec:common} we integrate the source over the part of each eligible cell where $d^\psi>0$. We reconstruct $d^\psi$ linearly from centred differences and denote the cell averages of its positive part and the square of that positive part by $m_k=\langle [d^\psi]_+^k\rangle$, $k=1,2$. With $\Delta=\Psi_A-\Psi_b$ and $R$ held at the cell-centre value $R_i$, the source becomes
+\begin{equation}
+ \JJ_i=a R_i m_1 + \frac{b m_1+c(m_2-\Delta m_1)}{R_i}.
+ \label{eq:edge}
+\end{equation}
+The energy equation uses $m_2$ in place of $\chi_i(d_i^\psi)^2$. We differentiate both moments with respect to the central flux and the two slopes. Beyond a magnetic null we still use the cell centre to decide whether the cell belongs to the plasma.
+
+In the cell-centre calculations we fit a quadratic to six flux values near each critical point. For the cell-integrated X-point target calculations we use a tensor polynomial of degree four in each coordinate on a $5\times5$ stencil. In either case the magnetic axis and the lower X-point are stationary points of the local polynomial. For a nonsingular flux Hessian $H$, the shift of a stationary point is $-H^{-1}\nabla\delta\Psi$. We include the resulting change in axial curvature and differentiate at fixed stencil and choice of null.
+
+\subsection{Coupling to conducting structures}
+\label{sec:conductors}
+The terminal voltages satisfy $\dot\Phi+\RR I=V$, where $\RR$ is the positive diagonal resistance matrix. Linearisation at zero voltage perturbation gives
+\begin{align}
+ As+Bd&=0, \label{eq:static}\\
+ M\dot d+C\dot s+\RR d&=0,\qquad C=F_y^\top L .
+ \label{eq:dynamic}
+\end{align}
+The terminal voltage of a powered circuit is fixed during the perturbation, but its current can vary. The equilibrium currents in the passive conductors vanish.
+
+We consider two closed rings representing passive conductors with circular cross-sections at $Z=\pm0.64$\,m. The rings have no toroidal breaks or contact resistance. A common radial displacement $p_R$ changes the major radius $R_p$, the cross-sectional radius $a_p$ and the resistance $\RR_p$ according to
+\begin{align}
+ R_p&=R_{p0}+p_R,\qquad a_p=a_{p0}\sqrt{R_{p0}/R_p},\notag\\
+ \RR_p&=2\pi R_p \rho_e/(\pi a_p^2),
+\end{align}
+where $R_{p0}=1.78$\,m, $a_{p0}=30$\,mm, $\rho_e=1.72\times10^{-8}\,\Omega\,\mathrm m$ and $|p_R|\leq75$\,mm. The volume $2\pi^2R_pa_p^2$ is constant, so that $\RR_p\propto R_p^2$. Circular-loop mutual inductances and the self-inductance $\mu_0R_p[\log(8R_p/a_p)-1.75]$ specify the reference circuit model.
+
+As the equilibrium ring currents vanish, varying $p_R$ leaves the plasma equilibrium unchanged. To vary the divertor field we change the current in circuit D6 by $u$ and adjust the current in Dp by $v$ to keep the lower X-point radius at $R_{X0}$. For the scaled equilibrium state $x$, this gives
+\begin{equation}
+ \mathcal H(x,v;u)=
+ \begin{bmatrix}
+ \mathcal F(x,I_0+u e_6+v e_p)\\
+ R_X(x,I_0+u e_6+v e_p)-R_{X0}
+ \end{bmatrix}=0 ,
+ \label{eq:lock}
+\end{equation}
+Here $e_6$ and $e_p$ select circuits D6 and Dp. We solve for the equilibrium state $x$ and the compensation $v$ at prescribed $u$, then locate the outer strike point. The radius constraint sets the operating point. During a vertical perturbation the terminal voltages remain fixed and the X-point is free to move.
+
+\subsection{Vertical stability eigenvalue problem}
+On an equilibrium branch for which $A$ is invertible, the static response is $s=Td$ with $T=-A^{-1}B$. A normal mode consists of plasma and circuit current perturbations with a common time dependence $\exp(\gamma t)$. Writing $\gamma=\sigma+\ii\omega$, the growth rate $\sigma$ is positive for growth and negative for damping. The oscillation frequency is $|\omega|/(2\pi)$. Substitution into the circuit equations gives
+\begin{align}
+ Kd&=\gamma S d,\quad K=-\RR,\notag\\
+ S&=M+CT=M-CA^{-1}B .
+ \label{eq:pencil}
+\end{align}
+The plasma contribution $CT$ is retained without imposing symmetry. In the limit $T=0$, positive definite $M$ and $\RR$ give only decaying current modes.
+
+At fixed $I_p$ the vertical displacement of the plasma current centroid is $z(s)=\sum_i Z_i(Ls)_i/I_p$. We compare these displacements at equal vacuum magnetic energy. For each mode we calculate $\mathcal P$, and for the spectrum as a whole we calculate the largest real part $\alpha$, known as the spectral abscissa,
+\begin{equation}
+ \mathcal P(d)=\frac{|z(Td)|^2}{d^* M d},
+ \qquad \alpha=\max_j\re\gamma_j .
+ \label{eq:score}
+\end{equation}
+Here $d^* M d$ is twice the vacuum magnetic energy. In the full-order calculation we select the mode with the largest $\mathcal P$ over the entire spectrum as the reference vertical mode. For a conjugate pair we take the member with positive imaginary part and choose the phase to make $z$ real and positive. Below, $\sigma$ denotes the growth rate of the selected mode. The rightmost mode can produce less vertical displacement, so $\alpha$ can exceed $\sigma$.
