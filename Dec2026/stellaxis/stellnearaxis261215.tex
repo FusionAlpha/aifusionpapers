@@ -1,0 +1,530 @@
+% Official AIP Physics of Plasmas (PoP) REVTeX 4.2 manuscript [v4 Final]
+% Switch `reprint` to `preprint` for single-column double-spaced peer-review submission.
+\documentclass[aip,pop,reprint,amsmath,amssymb]{revtex4-2}
+
+\usepackage{graphicx}
+\usepackage{dcolumn}
+\usepackage{bm}
+\usepackage{microtype}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+% Convenient physics macros
+\newcommand{\epseff}{\epsilon_{\mathrm{eff}}}
+\newcommand{\Wcross}{\mathcal{W}_{\mathrm{cross}}}
+\newcommand{\Wker}{\mathcal{W}}
+\newcommand{\Ggeom}{\mathcal{G}_{\mathrm{geom}}}
+\newcommand{\Nfp}{N_{\mathrm{fp}}}
+\newcommand{\iotaN}{\iota_N}
+\newcommand{\etabar}{\bar{\eta}}
+\newcommand{\bvec}{\mathbf{b}}
+\newcommand{\Bvec}{\mathbf{B}}
+\newcommand{\rvec}{\mathbf{r}}
+\newcommand{\Pvec}{\mathbf{P}}
+\newcommand{\nvec}{\mathbf{n}}
+\newcommand{\tvec}{\mathbf{t}}
+\newcommand{\evec}{\mathbf{e}}
+\newcommand{\dd}{\mathrm{d}}
+
+\begin{document}
+
+\title{Near-axis spectral theory of effective ripple in quasisymmetric stellarators}
+
+\author{FusionAlpha}
+\email{huashengxie@gmail.com}
+\affiliation{Beijing VeloAlpha Technology Co. Ltd, Beijing 100080, People's Republic of China}
+
+\date{\today}
+
+\begin{abstract}
+An analytical spectral theory is developed for the $1/\nu$ neoclassical effective ripple $\epseff$ of near-quasisymmetric (near-QS) stellarators within the Garren--Boozer near-axis expansion, paired with a self-contained pure-Python three-dimensional (3D) vacuum verification pipeline. From an exact non-perturbative Boozer-coordinate identity showing that the Nemov radial drift bounce integral depends strictly on the explicit symmetry-breaking derivative $\left.\partial_\phi B\right|_\chi$, the ergodic bounce-well sum on an irrational surface collapses into a closed-form bilinear spectral functional governed by a universal cross-mode bounce-filter kernel $\Wcross(\nu_1,\nu_2)$. Its exact asymptotics---$\Wker(\nu) = \frac{8}{9} - c_2\nu^2 + O(\nu^4)$ with $c_2 = \frac{8\pi^2}{9}-\frac{640}{81}$ for $\nu\ll 1$ and $\Wker(\nu)\sim c_\infty/\nu^3$ ($c_\infty\approx 0.372$) for $\nu\gg 1$---show that bounce averaging acts as an algebraic low-pass filter ($\omega_n^2\Wker \propto \omega_n^{-1}$). For near-axis-regular harmonics, the theory yields two radial scaling laws distinct from the quasi-isodynamic $r^{4/3}$ scaling: $\epseff \propto r^{7/3}$ ($B_{20}$-dominated) and $\epseff \propto r^{11/3}$ (odd-parity third-order $\delta B_3$, $|m|=1,3$), and shows that the transport peak of $\iotaN^{-2}\Wker$ is shifted below the kernel zero-detuning point $\iota_0 = N+n\Nfp/m$. Because modes sharing the same toroidal harmonic $n$ interfere coherently, controlled Boozer-field tests with fixed $m=1$ third-order breaking confirm up to $17.25\times$ reduction in $\epseff$ via $B_{20}$ detuning in quasi-helically symmetric (QH) regimes ($\rho\approx 0.99$) versus $1.30\times$ in quasi-axisymmetric (QA) regimes ($\rho\approx 0.51$), agreeing with direct Boozer Nemov integration to $0.18\%\text{--}0.95\%$ at $r=0.005$. Combining an automated \texttt{SymPy} second-order solver with a Frenet-tube Method of Fundamental Solutions (MFS) 3D vacuum solver and Poincar\'e-normal tangent-map Nemov integrator (zero VMEC, zero NEO), we show that truncated-boundary area defects inflate true 3D QH $\epseff$ by $16\times$, whereas MFS on-axis feedback restores $2.96\%$ agreement with theory at $r_b=0.002$. Finally, directly extracting 3D Boozer harmonics via $\phi_B(s)=G_0^{-1}\int B\,\dd s$ on an optimized $\Nfp=4$ QH stellarator reproduces the lowest sampled point ($B_{2c}=+0.025$, $\epseff=9.224\times 10^{-5}$, $2.01\times$ below the minimum-$B_{20}$ design and $22.25\times$ below the initial QH), showing that this minimum arises primarily from a $16\times$ drop in the third-order helical self-term $S_{m\neq 0}$, while destructive cross-order interference ($S_{\mathrm{cross}}<0$) suppresses the outer $B_{2c}$ wings by up to $28.1\%$.
+\end{abstract}
+
+\maketitle
+
+% ==============================================================================
+\section{Introduction}\label{sec:intro}
+% ==============================================================================
+
+Minimizing low-collisionality neoclassical radial transport in the $1/\nu$ regime is a central design requirement for three-dimensional (3D) stellarator fusion reactors. In this regime, radial transport is quantified by the effective helical ripple $\epseff$,\cite{Nemov1999} which vanishes identically in perfectly quasisymmetric (QS) or omnigenous magnetic fields.\cite{Boozer1983,Nuhrenberg1988} While global 3D magnetohydrodynamic (MHD) optimization codes have achieved remarkably low $\epseff$,\cite{LandremanPaul2022,Panici2026} global equilibrium and neoclassical evaluations remain computationally costly and obscure the explicit analytical mapping between individual symmetry-breaking harmonics and neoclassical losses.
+
+The inverse-coordinate near-axis expansion (NAE) of Garren and Boozer,\cite{GarrenBoozer1991a,GarrenBoozer1991b} systematized by Landreman and Sengupta,\cite{LandremanSengupta2018,LandremanSengupta2019} provides a mathematically transparent reduced description of 3D stellarator equilibria. Recent extensions have constructed second-order quasi-isodynamic (QI) near-axis equilibria,\cite{RodriguezPlunkJorge2025} derived near-axis $\epseff$ measures specifically for QI configurations,\cite{RodriguezPlunk2025} built large-scale near-axis QI databases,\cite{RodriguezPlunk2026} and introduced piecewise omnigenous fields.\cite{Velasco2024} However, an explicit, closed-form analytical spectral theory of $\epseff$ for \emph{near-quasisymmetric} (near-QS) stellarators---treating both second-order $B_{20}(\phi)$ variation and unavoidable third-order breaking $\delta B_3(\chi,\phi)$---has remained unavailable. Because the on-axis field strength $B_0$ is strictly constant in QS, trapped particles reside in wells of depth $O(r)$ rather than $O(1)$, producing fundamentally different radial scaling laws and bounce-averaging physics from the QI regime.
+
+Furthermore, exact quasisymmetry is mathematically overdetermined at third order $O(r^3)$ in the minor radius $r$.\cite{GarrenBoozer1991b,Jorge2020} Conventional second-order near-axis optimization strategies\cite{Landreman2022} therefore attempt to drive $B_{20}(\phi) - \langle B_{20}\rangle \to 0$ while relying on heuristic geometric proxies to mitigate finite-aspect-ratio degradation. In assessing near-axis transport models, it is essential to distinguish three layers of evidence: (1)~asymptotic analytical derivation from the bounce integral, (2)~verification on prescribed, near-axis-regular Boozer magnetic spectra, and (3)~direct quantitative verification and harmonic decomposition inside genuine 3D vacuum equilibria.
+
+In this paper, we address all three layers within a self-contained pure-Python framework. Section~\ref{sec:theory} derives the exact Boozer-coordinate symmetry-breaking identity, the universal cross-mode bounce-filter kernel $\Wcross(\nu_1,\nu_2)$ and its exact asymptotics, the $r^{7/3}$ and $r^{11/3}$ scaling laws for regular Garren--Boozer harmonics, the shift between kernel zero-detuning and actual transport maxima, and cross-order destructive bounce interference contrasting quasi-helically symmetric (QH) and quasi-axisymmetric (QA) regimes in controlled Boozer fields. Section~\ref{sec:sympy} presents our automated \texttt{SymPy}-to-\texttt{NumPy} second-order vacuum Garren--Boozer compiler. Section~\ref{sec:mfs} introduces our equilibrium-free Frenet-tube Method of Fundamental Solutions (MFS) 3D vacuum solver and real-space tangent-map Nemov integrator with Poincar\'e-reconstructed flux-surface normals, quantifying the impact of truncated-boundary area defects on $\epseff$, comparing purely analytical versus MFS-feedback $O(r_b^3)$ boundary refinements, and presenting convergence and conditioning diagnostics for both QH and QA equilibria. Section~\ref{sec:opt} demonstrates fast spectral bounce-filter optimization and applies direct 3D Boozer spectral decomposition along a $B_{2c}$ scan to identify the exact physical balance of $S_{m=0}$, $S_{m\neq 0}$, and $S_{\mathrm{cross}}$ in true 3D Maxwell vacuum fields. Conclusions follow in Sec.~\ref{sec:conclusions}, with complete derivations in Appendix~\ref{app:derivations}.
+
+% ==============================================================================
+\section{Analytical Spectral Theory of Near-QS Effective Ripple}\label{sec:theory}
+% ==============================================================================
+
+\subsection{Exact Boozer-coordinate symmetry-breaking identity}\label{subsec:boozer_id}
+
+In the $1/\nu$ regime, Nemov \emph{et al.}\cite{Nemov1999} formulated the effective ripple along a magnetic field line of arc length $s$ as
+\begin{equation}\label{eq:nemov_exact}
+\begin{aligned}
+  \epseff^{3/2} &= \frac{\pi R_0^2}{8\sqrt{2}} \lim_{L_s\to\infty}
+  \left(\int_0^{L_s} \frac{\dd s}{B}\right)^{-1}
+  \langle |\nabla \psi| \rangle^{-2} \\
+  &\quad \times \int_{B_{\min}/B_0}^{B_{\max}/B_0} \dd b'
+  \sum_{j=1}^{j_{\max}(b')} \frac{\hat{H}_j^2(b')}{\hat{I}_j(b')},
+\end{aligned}
+\end{equation}
+where $R_0 = L/(2\pi)$ is the effective major radius from the magnetic axis length $L$, $B_0$ is the reference on-axis field strength, and $\langle f \rangle \equiv \lim_{L_s\to\infty}(\int_0^{L_s}\dd s/B)^{-1}\int_0^{L_s} f\,\dd s/B$ denotes the flux-surface average. The bounce integrals over each trapped well $[s_j^{(\min)}, s_j^{(\max)}]$ where $B(s)/B_0 \le b'$ are
+\begin{align}
+  \hat{I}_j(b') &= \int_{s_j^{(\min)}}^{s_j^{(\max)}} \frac{\dd s}{B}
+  \sqrt{1 - \frac{B}{B_0 b'}}, \label{eq:Ij_def}\\
+  \hat{H}_j(b') &= \frac{1}{b'} \int_{s_j^{(\min)}}^{s_j^{(\max)}} \frac{\dd s}{B}
+  \sqrt{b' - \frac{B}{B_0}} \nonumber\\
+  &\quad \times \left(4\frac{B_0}{B} - \frac{1}{b'}\right) |\nabla \psi| k_G, \label{eq:Hj_def}
+\end{align}
+with geodesic curvature $k_G = [(\bvec\times\nabla B)\cdot\nabla\psi]/(B|\nabla\psi|)$ and $\bvec = \Bvec/B$.
+
+In Boozer coordinates $(\psi,\theta,\phi)$, the contravariant and covariant representations are $\Bvec = \nabla\psi\times\nabla\theta + \iota\nabla\phi\times\nabla\psi$ and $\Bvec = G(\psi)\nabla\phi + I(\psi)\nabla\theta + \beta_*(\psi,\theta,\phi)\nabla\psi$, with $\dd s/B = [(G+\iota I)/B^2]\,\dd\phi$. Transforming to the helical angle $\chi = \theta - N\phi$ (with $N=0$ for QA and $N=\pm\Nfp$ for QH) and shifted rotational transform $\iotaN = \iota - N$ yields the exact identity derived in Appendix~\ref{app:derivations}:
+\begin{equation}\label{eq:Hj_exact_boozer}
+\begin{aligned}
+  \hat{H}_j(b') &= \frac{G + \iota I}{b'\iotaN} \int_{\phi_{j,1}}^{\phi_{j,2}}
+  \sqrt{b' - \frac{B}{B_0}}
+  \left(4\frac{B_0}{B} - \frac{1}{b'}\right) \\
+  &\quad \times \frac{1}{B^2}\left.\frac{\partial B}{\partial\phi}\right|_\chi \dd\phi.
+\end{aligned}
+\end{equation}
+Equation~\eqref{eq:Hj_exact_boozer} is non-perturbative and holds for any 3D equilibrium in Boozer coordinates: because the total derivative term $\propto \dd B/\dd\phi$ integrates identically to zero between bounce turning points where $B(\phi_{j,1}) = B(\phi_{j,2}) = B_0 b'$, the radial drift integral $\hat{H}_j$ depends exclusively on the explicit symmetry-breaking derivative $\left.\partial_\phi B\right|_\chi$.
+
+\subsection{Universal cross-mode bounce-filter kernel and exact asymptotics}\label{subsec:kernel}
+
+In the vacuum ($I=0$, $G=G_0=B_0 R_0$) Garren--Boozer near-axis expansion with effective minor radius $r = \sqrt{2\psi/B_0}$, analyticity near the magnetic axis requires each radial order $r^p$ in the normalized field strength $b = B/B_0$ to contain only poloidal harmonics satisfying $|m| \le p$ and $m \equiv p \pmod 2$.\cite{LandremanSengupta2019} Thus,
+\begin{equation}\label{eq:b_nae}
+\begin{aligned}
+  b(r,\chi,\phi) &= 1 + r\etabar\cos\chi + r^2\big[B_{20}(\phi) + B_{2c}\cos 2\chi \\
+  &\quad + B_{2s}\sin 2\chi\big] + r^3 \delta B_3(\chi,\phi) + O(r^4),
+\end{aligned}
+\end{equation}
+where $\delta B_3(\chi,\phi)$ contains strictly odd poloidal harmonics $|m| \in \{1, 3\}$. To treat second- and third-order symmetry breaking simultaneously, we write the explicit $\phi$-dependent perturbation over field periods $\omega_n = n\Nfp$ ($n \ge 1$) as
+\begin{equation}\label{eq:delta_b_general}
+\begin{aligned}
+  \delta b(r,\chi,\phi) &= \sum_{n=1}^{\infty} \sum_{m} r^{p_{mn}}
+  \big[ c_{mn}\cos(m\chi - \omega_n\phi) \\
+  &\quad + s_{mn}\sin(m\chi - \omega_n\phi) \big],
+\end{aligned}
+\end{equation}
+where $m=0, p_{0n}=2$ encodes $\tilde{B}_{20}(\phi) = B_{20}(\phi) - \langle B_{20}\rangle$ ($a_n = c_{0n}$, $b_n = -s_{0n}$) and $|m| \in \{1,3\}, p_{mn}=3$ encodes regular third-order breaking $\delta B_3(\chi,\phi)$.
+
+Expanding Eqs.~\eqref{eq:nemov_exact}--\eqref{eq:Hj_exact_boozer} around the leading QS trapping well $b \approx 1 - r|\etabar|\cos u$, where $u = \chi - \chi_{\min} = \iotaN(\phi-\phi_c)$ ($\chi_{\min}=0$ for $\etabar<0$ and $\pi$ for $\etabar>0$), and parameterizing pitch by $b' = 1 - r|\etabar| + 2r|\etabar|k^2$ ($k \in [0,1]$) collapses the ergodic average over all wells $j$ on an irrational flux surface into a closed-form bilinear spectral functional (Appendix~\ref{app:derivations}):
+\begin{equation}\label{eq:master_spectral}
+\begin{aligned}
+  \epseff^{3/2}(r) &= \frac{9}{8} \frac{R_0^2 |\etabar|^{3/2}}{\Ggeom^2 \iotaN^2 r^{1/2}}
+  \sum_{n=1}^{\infty} \omega_n^2 \sum_{m,m'} r^{p_{mn} + p_{m'n}} \\
+  &\quad \times \big(\tilde{c}_{mn}\tilde{c}_{m'n} + \tilde{s}_{mn}\tilde{s}_{m'n}\big)
+  \Wcross(\tilde{\nu}_{mn}, \tilde{\nu}_{m'n}).
+\end{aligned}
+\end{equation}
+Here the rotated coefficients are $\tilde{c}_{mn} = c_{mn}\cos(m\chi_{\min}) + s_{mn}\sin(m\chi_{\min})$ and $\tilde{s}_{mn} = c_{mn}\sin(m\chi_{\min}) - s_{mn}\cos(m\chi_{\min})$, the dimensionless helical bounce frequency is
+\begin{equation}\label{eq:nu_eff}
+  \tilde{\nu}_{mn} \equiv m - \frac{\omega_n}{\iotaN} = m - \frac{n\Nfp}{\iota - N},
+\end{equation}
+the dimensionless first-order cross-section geometry factor is
+\begin{equation}\label{eq:Ggeom}
+\begin{aligned}
+  \Ggeom \equiv \langle |\nabla r| \rangle &= \bigg\langle \bigg[
+    \left(\frac{\etabar}{\kappa}\right)^2 \sin^2\chi \\
+    &\quad + \left(\frac{\kappa}{\etabar}\right)^2 \big(\cos\chi - \sigma\sin\chi\big)^2
+  \bigg]^{1/2} \bigg\rangle_{\chi,\phi},
+\end{aligned}
+\end{equation}
+and the \emph{universal cross-mode bounce-filter kernel} is
+\begin{equation}\label{eq:Wcross}
+  \Wcross(\nu_1, \nu_2) \equiv \int_0^1 \frac{C(\nu_1, k)\,C(\nu_2, k)}{I_0(k)}\,k\,\dd k,
+\end{equation}
+with diagonal kernel $\Wker(\nu) \equiv \Wcross(\nu,\nu)$ and desingularized Fourier bounce integral ($\alpha \in [0,\pi/2]$)
+\begin{equation}\label{eq:C_nu_k}
+\begin{aligned}
+  C(\nu, k) &= 4k^2 \int_0^{\pi/2} \frac{\cos^2\alpha}{\sqrt{1 - k^2\sin^2\alpha}} \\
+  &\quad \times \cos\!\big(2\nu\arcsin(k\sin\alpha)\big)\,\dd\alpha,
+\end{aligned}
+\end{equation}
+where $I_0(k) = C(0,k) = 4[E(k) - (1-k^2)K(k)]$. Because $C(\nu,k)$ is strictly even in $\nu$, $\Wcross(\nu_1,\nu_2) = \Wcross(|\nu_1|,|\nu_2|)$ depends only on the unsigned frequencies.
+
+The diagonal kernel $\Wker(\nu)$ admits exact analytical asymptotics at both small and large $\nu$ (derived in Appendix~\ref{app:derivations}):
+\begin{align}
+  \Wker(\nu) &= \frac{8}{9} - c_2 \nu^2 + O(\nu^4) \qquad (\nu \ll 1), \label{eq:W_small_nu}\\
+  \Wker(\nu) &\sim \frac{c_\infty}{\nu^3} \qquad (\nu \gg 1), \label{eq:W_large_nu}
+\end{align}
+with exact constants
+\begin{align}
+  c_2 &= \frac{8\pi^2}{9} - \frac{640}{81} \approx 0.871747122, \label{eq:c2_exact}\\
+  c_\infty &= \frac{\pi}{2}\int_0^1 \frac{k^2\sqrt{1-k^2}}{I_0(k)}\,\dd k \approx 0.37199669. \label{eq:cinf_exact}
+\end{align}
+Using the change of variable $k = \sqrt{1-s^4}$ with 72-point Gauss--Legendre quadrature, our numerical evaluation yields $\Wker(0) = 0.888888888888885$ (error $4.00\times 10^{-15}$), matches $c_2$ to $7.66\times 10^{-15}$, and confirms $\Wker(20)\cdot 20^3 = 0.378205$ ($1.0167\,c_\infty$). Physically, the $\nu^{-3}$ tail is governed by the $\delta^{1/2}$ algebraic singularity of $v_\parallel$ at the bounce turning points and proves that bounce averaging overrides the $\omega_n^2$ factor from $\partial_\phi B$, rendering $\omega_n^2\Wker(\omega_n/|\iotaN|) \propto \omega_n^{-1}$ a genuine low-pass filter on high-frequency toroidal ripples.
+
+\subsection{Universal radial scaling laws and peak-shift analysis}\label{subsec:scaling}
+
+On irrational surfaces away from low-order rationals where well-center phases lock, Eq.~\eqref{eq:master_spectral} predicts two universal radial scaling laws distinct from the QI law $\epseff \propto r^{4/3}$:\cite{RodriguezPlunk2025}
+\begin{enumerate}
+  \item \emph{Second-order $B_{20}$-dominated regime} ($m=0$, $p_{0n}=2$):
+  \begin{equation}\label{eq:b20_diag}
+  \begin{aligned}
+    \epseff^{3/2}(r) &= \frac{9}{8}\frac{R_0^2 |\etabar|^{3/2}}{\Ggeom^2 \iotaN^2}\, r^{7/2} \\
+    &\quad \times \sum_{n=1}^{\infty} \omega_n^2 (a_n^2 + b_n^2)\,\Wker\!\left(\frac{\omega_n}{|\iotaN|}\right),
+  \end{aligned}
+  \end{equation}
+  yielding $\epseff(r) \propto r^{7/3}$.
+  \item \emph{Third-order $\delta B_3$-dominated regime} ($B_{20}'=0$, $|m|\in\{1,3\}$, $p_{mn}=3$):
+  \begin{equation}\label{eq:b3_scaling}
+    \epseff^{3/2}(r) \propto r^{11/2} \implies \epseff(r) \propto r^{11/3}.
+  \end{equation}
+\end{enumerate}
+
+For a single regular third-order harmonic $(m,n)$, the rotational-transform dependence of Eq.~\eqref{eq:master_spectral} scales as $\epseff^{3/2} \propto \iotaN^{-2}\Wker(m - n\Nfp/\iotaN)$. One must distinguish two locations in $\iota_0$: the \emph{kernel zero-detuning point} $\iota_{\mathrm{zero}} = N + n\Nfp/m$, where $\tilde{\nu}_{mn} = 0$ maximizes $\Wker$, versus the actual \emph{transport maximum} $\iota_{\mathrm{peak}} = \arg\max_{\iota_0}[\iotaN^{-2}\Wker(m-n\Nfp/\iotaN)]$, which is systematically shifted toward smaller $|\iotaN|$ by the $\iotaN^{-2}$ drift-orbit width prefactor. For the regular $m=3, n=1, \Nfp=2$ ($N=0$) mode, $\iota_{\mathrm{zero}} = 2/3 \approx 0.6667$, whereas the transport peak occurs at $\iota_{\mathrm{peak}} = 0.6044$, where $\epseff$ is $1.071\times$ higher than at $\iota_{\mathrm{zero}}$ [Fig.~\ref{fig:fig1}(c)].
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.98\textwidth]{outputs/fig1_spectral_theory_verify.pdf}
+  \caption{Verification of the analytical near-QS spectral theory against an independent non-perturbative Boozer-coordinate Nemov field-line integrator (using raw geodesic curvature $-\partial_\theta B$). (a)~Universal bounce-filter kernel $\Wker(\nu)$ with exact small-$\nu$ expansion $\frac{8}{9} - c_2\nu^2$ (error $7.66\times 10^{-15}$) and large-$\nu$ asymptotic law $c_\infty\nu^{-3}$ ($c_\infty = 0.372$). (b)~Radial scaling verification for second-order $B_{20}(\phi)$ breaking ($\propto r^{7/3}$, empirical slope $2.3507$) and near-axis-regular coherent odd-parity third-order $\delta B_3$ breaking ($m=1,3$, $\propto r^{11/3}$, empirical slope $3.6903$). (c)~Regular third-order scan ($m=3, n=1, \Nfp=2$) across $23$ irrational $\iota_0$ values (mean relative error $2.82\%$, max $5.72\%$), distinguishing kernel zero-detuning ($\iota_{\mathrm{zero}}=2/3$) from the shifted transport peak ($\iota_{\mathrm{peak}}=0.604$).}
+  \label{fig:fig1}
+\end{figure*}
+
+\begin{table*}[t]
+  \caption{Verification of the unified spectral formula, Eq.~\eqref{eq:master_spectral}, against direct non-perturbative Boozer-coordinate Nemov integration ($60$ bounce periods) for second-order $B_{20}$, near-axis-regular coherent third-order $\delta B_3$ ($(m,n)=(1,1),(3,1)$), and cross-order mixed breaking ($m=0,1$ at $n=1$).}
+  \label{tab:exp1}
+  \begin{ruledtabular}
+  \begin{tabular}{cccccccccc}
+    $r$ & \multicolumn{3}{c}{2nd-Order $B_{20}$ ($\propto r^{7/3}$)} & \multicolumn{3}{c}{Regular 3rd-Order $m=1,3$ ($\propto r^{11/3}$)} & \multicolumn{3}{c}{Cross-Order Mixed ($n=1$)} \\
+    \cline{2-4}\cline{5-7}\cline{8-10}
+     & Theory & Exact Nemov & Err & Theory & Exact Nemov & Err & Theory & Exact Nemov & Err \\
+    \hline
+    0.005 & $2.331\times 10^{-7}$ & $2.354\times 10^{-7}$ & $0.95\%$ & $5.782\times 10^{-10}$ & $5.811\times 10^{-10}$ & $0.51\%$ & $9.794\times 10^{-9}$ & $9.812\times 10^{-9}$ & $0.18\%$ \\
+    0.010 & $1.175\times 10^{-6}$ & $1.196\times 10^{-6}$ & $1.73\%$ & $7.342\times 10^{-9}$  & $7.460\times 10^{-9}$  & $1.58\%$ & $4.596\times 10^{-8}$ & $4.613\times 10^{-8}$ & $0.36\%$ \\
+    0.020 & $5.921\times 10^{-6}$ & $6.123\times 10^{-6}$ & $3.30\%$ & $9.324\times 10^{-8}$  & $9.684\times 10^{-8}$  & $3.71\%$ & $2.294\times 10^{-7}$ & $2.282\times 10^{-7}$ & $0.54\%$ \\
+    0.040 & $2.984\times 10^{-5}$ & $3.209\times 10^{-5}$ & $6.99\%$ & $1.184\times 10^{-6}$  & $1.297\times 10^{-6}$  & $8.70\%$ & $1.728\times 10^{-6}$ & $1.703\times 10^{-6}$ & $1.50\%$ \\
+    0.080 & $1.504\times 10^{-4}$ & $1.760\times 10^{-4}$ & $14.55\%$ & $1.504\times 10^{-5}$ & $1.814\times 10^{-5}$  & $17.10\%$ & $2.114\times 10^{-5}$ & $2.241\times 10^{-5}$ & $5.67\%$ \\
+  \end{tabular}
+  \end{ruledtabular}
+\end{table*}
+
+We benchmark Eq.~\eqref{eq:master_spectral} against an independent non-perturbative Boozer Nemov integrator that evaluates the raw vacuum geodesic curvature $-R_0(\partial_\theta b)/b^2$ directly over $60$ bounce periods without using Eq.~\eqref{eq:Hj_exact_boozer}. On a $\Nfp=2$ QA test equilibrium ($R_0=1.056941$, $\iota_0=-0.634024$, $\Ggeom=1.601779$, $\etabar=-0.9$), the exact QS null case ($\delta b = 0$) returns $\epseff^{3/2} = 2.897\times 10^{-33}$. Table~\ref{tab:exp1} and Fig.~\ref{fig:fig1} confirm $0.18\%\text{--}0.95\%$ relative error at $r=0.005$ across pure second-order $B_{20}$, regular odd-parity third-order $\delta B_3$ ($m=1,3$ at $n=1$), and cross-order mixed perturbations ($m=0,1$ at $n=1$), with empirical slopes $2.3507$ ($7/3 = 2.3333$) and $3.6903$ ($11/3 = 3.6667$). Across $23$ irrational $\iota_0$ values avoiding exact low-order rationals [Fig.~\ref{fig:fig1}(c)], the mean and maximum relative errors are $2.82\%$ and $5.72\%$.
+
+\subsection{Cross-order destructive bounce interference in controlled Boozer fields}\label{subsec:cross_order}
+
+Because modes sharing the same toroidal harmonic $n$ carry the identical well-center phase $\omega_n\phi_c$, a tunable second-order $B_{20}$ amplitude $a_n$ (frequency $\nu_0 = -\omega_n/\iotaN$) and a fixed regular third-order sideband $c_{mn}$ ($|m|\in\{1,3\}$, frequency $\nu_1 = m - \omega_n/\iotaN$) contribute to $\epseff^{3/2}$ via the coherent quadratic form
+\begin{equation}\label{eq:quad_cancel}
+\begin{aligned}
+  Q(a_n) &= r^4 a_n^2 \Wker(\nu_0) + 2 r^5 a_n \tilde{c}_{mn} \Wcross(\nu_0,\nu_1) \\
+  &\quad + r^6 \tilde{c}_{mn}^2 \Wker(\nu_1).
+\end{aligned}
+\end{equation}
+For fixed $\tilde{c}_{mn}$, minimizing $Q(a_n)$ occurs not at $a_n = 0$, but at the detuned amplitude
+\begin{equation}\label{eq:a_opt}
+  a_n^* = -r\,\tilde{c}_{mn}\,\frac{\Wcross(\nu_0,\nu_1)}{\Wker(\nu_0)},
+\end{equation}
+yielding a maximal $\epseff$ reduction relative to exact second-order QS ($a_n=0$) of
+\begin{equation}\label{eq:max_reduction}
+  \frac{\epseff(0)}{\epseff(a_n^*)} = \big(1 - \rho^2\big)^{-2/3},
+\end{equation}
+where the dimensionless bounce coherence coefficient is
+\begin{equation}\label{eq:rho_def}
+  \rho(\nu_0, \nu_1) \equiv \frac{\Wcross(\nu_0,\nu_1)}{\sqrt{\Wker(\nu_0)\Wker(\nu_1)}}.
+\end{equation}
+
+Table~\ref{tab:qa_qh} and Fig.~\ref{fig:fig2} reveal a sharp contrast between QA and QH regimes for the regular $m=1$ sideband. In QA configurations ($N=0$, $|\iota|\ll\Nfp$), $|\nu_0| = \Nfp/|\iota| \sim 3\text{--}5$ lies in the oscillating tail where $C(\nu_0,k)$ and $C(\nu_1,k)$ decorrelate ($\rho \approx 0.51$), limiting cancellation to $\sim 1.2\times$. In QH configurations ($N=\pm\Nfp$, $|\iota-N|\sim\Nfp$), both $|\nu_0| \lesssim 1$ and $|\nu_1| = |1-|\nu_0||\ll 1$ lie inside the low-frequency plateau of $\Wker$, making $C(\nu_0,k)$ and $C(\nu_1,k)$ nearly collinear ($\rho = 0.915\text{--}0.991$). Direct Boozer Nemov sweeps over normalized detuning $a_1/a_1^*$ [Fig.~\ref{fig:fig2}(b)] verify a $17.25\times$ reduction in QH ($\Nfp=4$, $\iota-N=5.2$, $a_1^*=-0.15436$) versus only $1.30\times$ in QA ($\Nfp=2$, $\iota=0.423$, $a_1^*=-0.08811$).
+
+\begin{table}[b]
+  \caption{Cross-order bounce coherence $\rho(\nu_0,\nu_1)$ and maximal $\epseff$ cancellation factor $(1-\rho^2)^{-2/3}$ for fixed regular $m=\pm 1$ third-order breaking across QA and QH regimes (values in parentheses indicate direct Boozer Nemov verification).}
+  \label{tab:qa_qh}
+  \begin{ruledtabular}
+  \begin{tabular}{lcccc}
+    Regime ($\Nfp, m$) & $|\nu_0|$ & $|\nu_1|$ & $\rho$ & Max red. \\
+    \hline
+    QA, $\iota=0.42$ ($2, 1$)        & 4.76 & 3.76 & $+0.513$ & $1.23\times$ ($1.30\times$) \\
+    QA, $\iota=-0.63$ ($2, -1$)      & 3.15 & 2.15 & $+0.505$ & $1.22\times$ \\
+    QH, $|\iota_N|=3.2$ ($4, 1$)     & 1.25 & 0.25 & $+0.915$ & $3.35\times$ \\
+    QH, $|\iota_N|=4.5$ ($4, 1$)     & 0.89 & 0.11 & $+0.981$ & $8.92\times$ \\
+    QH, $|\iota_N|=5.2$ ($4, 1$)     & 0.77 & 0.23 & $+0.991$ & $14.9\times$ ($17.3\times$) \\
+  \end{tabular}
+  \end{ruledtabular}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.92\textwidth]{outputs/fig2_cross_order_interference.pdf}
+  \caption{Cross-order destructive bounce interference in controlled Boozer fields (regular $m=1$ sideband). (a)~Coherence map $|\rho(\nu_0,\nu_1)|$ with labeled contours ($0.50, 0.80, 0.95, 0.99$) and the $m=1$ locus $\nu_1=|1-\nu_0|$ (dashed white): QH operating points (red) sit inside the $\rho > 0.98$ plateau, while QA points (yellow) sit in the $\rho\approx 0.5$ corridor. (b)~Normalized effective ripple $\epseff(a_1)/\epseff(0)$ versus $a_1/a_1^*$ ($r=0.04$, $c_{11}=3.0$): exact Boozer Nemov confirms $17.25\times$ cancellation in QH versus $1.30\times$ in QA.}
+  \label{fig:fig2}
+\end{figure*}
+
+% ==============================================================================
+\section{Automated Symbolic-to-Numerical Second-Order Garren--Boozer Solver}\label{sec:sympy}
+% ==============================================================================
+
+Expanding the flux-surface position vector in the Frenet--Serret frame $(\tvec,\nvec,\bvec)$ of the magnetic axis $\rvec_0(\phi)$ (with constant Boozer arc-length speed $\dd l/\dd\phi = R_0$) as $\rvec(r,\chi,\phi) = \rvec_0(\phi) + X\nvec + Y\bvec + Z\tvec$, and defining $\evec_r = \partial_r\rvec$, $\evec_\chi = \partial_\chi\rvec$, $\evec_\phi = \left.\partial_\phi\rvec\right|_\chi$, and $\mathbf{V} = \evec_\phi + \iotaN\evec_\chi$, the exact vacuum Boozer representation $\Bvec = (B_0 r/\sqrt{g})\mathbf{V} = G_0\nabla\phi$ reduces to four scalar equations holding to all orders:
+\begin{equation}\label{eq:four_eqs}
+\begin{aligned}
+  \mathbf{V}\cdot\evec_r &= 0, &\qquad
+  \mathbf{V}\cdot\evec_\chi &= 0, \\
+  \mathbf{V}\cdot\evec_\phi &= \frac{R_0^2}{b^2}, &\qquad
+  \evec_r\cdot(\evec_\chi\times\evec_\phi) &= \frac{R_0 r}{b^2}.
+\end{aligned}
+\end{equation}
+
+Using \texttt{SymPy}, we expand Eq.~\eqref{eq:four_eqs} automatically to $O(r^2)$ and compile all algebraic and differential operators directly to \texttt{NumPy} in $6.73\,\mathrm{s}$ (zero manual transcription). At $O(r^2)$, the $\cos 0$ harmonic of $\mathbf{V}\cdot\evec_\chi = 0$ recovers the first-order periodic Riccati ordinary differential equation (ODE) for $(\sigma(\phi),\iota_0)$; $(Z_{20},Z_{2c},Z_{2s})$, $(X_{2c},X_{2s},B_{20})$, and $(Y_{2c},Y_{2s})$ follow algebraically; and the curl-free combination $\partial_\chi(\mathbf{V}\cdot\evec_r) - \partial_r(\mathbf{V}\cdot\evec_\chi) = 0$ eliminates third-order $Z_3$ identically, yielding a closed $2\times 2$ linear periodic ODE system for $(X_{20}(\phi), Y_{20}(\phi))$ solved via spectral collocation in $<1\,\mathrm{ms}$. Fast Fourier transform (FFT) spectral arc-length integration on $N_d=4096$ axis points eliminates spline discretization floors.
+
+In the constant-curvature limit ($\kappa=1$, $\sigma=0$, $\partial_\phi=0$), the symbolic compiler automatically recovers $\partial B_{20}/\partial B_{2c} = 3(1-\etabar^4)/(\etabar^4-3)$, matching Landreman and Sengupta\cite{LandremanSengupta2019} identically. Evaluated directly in 3D Cartesian space on a reference $\Nfp=4$ QH equilibrium with axis $R(\varphi) = 1 + 0.17\cos 4\varphi - 0.018\cos 8\varphi$ and $Z(\varphi) = 0.158\sin 4\varphi - 0.015\sin 8\varphi$ ($\etabar=-2.0$, $B_{2c}=0$, $R_0=1.20849$, $\iota_0=-2.20348$) across $r\in [5\times 10^{-4}, 4\times 10^{-3}]$, all four 3D residuals confirm exact integer truncation orders [Fig.~\ref{fig:fig3}(a)]: $\max|\mathbf{V}\cdot\evec_r| \propto r^{1.97}$ ($O(r^2)$), $\max|\mathbf{V}\cdot\evec_\chi| \propto r^{3.00}$ ($O(r^3)$), $\max|\mathbf{V}\cdot\evec_\phi - R_0^2/b^2| \propto r^{2.97}$ ($O(r^3)$), and $\max|\sqrt{g}-R_0r/b^2| \propto r^{3.00}$ ($O(r^3)$).
+
+% ==============================================================================
+\section{Equilibrium-Free 3D Vacuum Verification via MFS and Tangent-Map Nemov}\label{sec:mfs}
+% ==============================================================================
+
+\subsection{Frenet-tube 3D MFS solver and Poincar\'e-normal tangent-map integrator}\label{subsec:mfs_method}
+
+To test our theory against genuine 3D vacuum equilibria without VMEC or NEO, we construct exact harmonic fields $\Bvec = \nabla\Phi$ ($\nabla^2\Phi = 0$) inside any closed boundary $\partial\Omega$ via the Method of Fundamental Solutions (MFS):\cite{Fairweather1998}
+\begin{equation}\label{eq:mfs_potential}
+  \Phi(\mathbf{x}) = G_0 \varphi_{\mathrm{cyl}}(\mathbf{x}) + \sum_{k=1}^{N_s}\sum_{p=0}^{\Nfp-1} \frac{q_k}{|\mathbf{x} - \mathcal{R}_p\mathbf{x}_k^{\mathrm{src}}|},
+\end{equation}
+where $\varphi_{\mathrm{cyl}}$ is the cylindrical azimuthal angle supplying the exact toroidal circulation $\oint \Bvec\cdot\dd\mathbf{l} = 2\pi G_0$ ($G_0 = B_0 R_0$, with $B_0=1$) and $\mathcal{R}_p$ rotates by $2\pi p/\Nfp$ about the $z$-axis. Placing $20\times 44$ exterior virtual monopoles per field period on a smooth circular Frenet tube $\rvec_0(\phi) + R_{\mathrm{src}}(\cos\chi\,\nvec + \sin\chi\,\bvec)$ (satisfying the MFS spacing condition $\Delta l_{\mathrm{src}} \lesssim R_{\mathrm{src}} \lesssim (2\kappa_{\max})^{-1}$, with $R_{\mathrm{src}}=0.11$ for QH) yields exponential boundary convergence via a single Tikhonov-regularized singular value decomposition (SVD) solve ($\lambda = 10^{-10}$) enforcing $\nvec\cdot\Bvec = 0$ on $24\times 48$ boundary points per period.
+
+Since Eq.~\eqref{eq:mfs_potential} yields exact closed-form $\Bvec(\mathbf{x})$ and symmetric traceless Hessian $\nabla\Bvec(\mathbf{x})$, we evaluate $\epseff$ directly in Cartesian coordinates without Boozer transforms by integrating the coupled 6-component field-line and tangent-map ODE:\cite{Nemov1999}
+\begin{equation}\label{eq:tangent_map}
+  \frac{\dd\mathbf{x}}{\dd s} = \frac{\Bvec}{|\Bvec|},
+  \qquad
+  \frac{\dd\Pvec}{\dd s} = -\frac{1}{|\Bvec|}(\nabla\Bvec)\cdot\Pvec,
+\end{equation}
+where $\Pvec = \nabla\psi$ ($\Bvec\cdot\Pvec=0$) yields $|\nabla\psi| = |\Pvec|$ and $|\nabla\psi|k_G = [(\bvec\times\nabla B)\cdot\Pvec]/B$ with $\nabla B = (\nabla\Bvec)\cdot\bvec$. Because projecting an approximate near-axis normal perpendicular to $\Bvec$ does not uniquely define the normal to the true MFS flux surface, we initialize $\Pvec(0)$ directly from the reconstructed MFS flux surface: launching at $\mathbf{x}_0$ in the $\varphi_{\mathrm{cyl}}=0$ plane ($\chi_0=0, \phi=0$), we trace $60$ field periods using 8th-order \texttt{DOP853} continuous dense output and root-finding (\texttt{brentq}, tolerance $10^{-12}$) to eliminate chord-sagitta errors, fit a 6-harmonic periodic Fourier curve $(R(\theta), Z(\theta))$ to the exact Poincar\'e punctures to obtain the in-surface tangent $\tvec_{\mathrm{Poinc}}$, and set $\Pvec(0) = (\tvec_{\mathrm{Poinc}}\times\Bvec(\mathbf{x}_0))/|\tvec_{\mathrm{Poinc}}\times\Bvec(\mathbf{x}_0)|$.
+
+\subsection{Boundary area-defect impact, analytical versus feedback fixes, and convergence checks}\label{subsec:area_defect}
+
+As noted by Landreman and Sengupta,\cite{LandremanSengupta2019} truncating $(X,Y)$ at $O(r_b^2)$ omits third-order flux-conserving shaping terms and leaves an $O(r_b^2)$ relative cross-sectional area defect:
+\begin{align}
+  \frac{A_\perp(\phi)}{\pi r_b^2} &= 1 + r_b^2\,\alpha_{\mathrm{area}}(\phi), \label{eq:area_defect}\\
+  \alpha_{\mathrm{area}}(\phi) &= 2\big(X_{2c}Y_{2s} - X_{2s}Y_{2c}\big), \label{eq:alpha_area}
+\end{align}
+which forces a spurious $O(r_b^2)$ on-axis mirror ripple $\delta B_{\mathrm{ax}}(\phi) \approx -r_b^2\tilde{\alpha}_{\mathrm{area}}(\phi)$ via toroidal flux conservation. Here we quantify the impact of this truncation artefact on the Nemov effective ripple $\epseff$ and compare three boundary constructions head-to-head on the reference $\Nfp=4$ QH equilibrium (Table~\ref{tab:mfs_scan} and Fig.~\ref{fig:fig3}): (i)~the raw truncated $O(r^2)$ boundary (`Raw MFS`), (ii)~a purely analytical one-step area correction rescaling perpendicular boundary offsets by $s_{\mathrm{ana}}(\phi) = [1 + r_b^2\alpha_{\mathrm{area}}(\phi)]^{-1/2}$ (`AnaArea`), and (iii)~two iterations of an MFS on-axis field feedback rescaling by $\sqrt{B_{\mathrm{ax}}(\phi)/\langle B_{\mathrm{ax}}\rangle}$ (`Feedback`, strictly $O(r_b^3)$ in position).
+
+\begin{table*}[t]
+  \caption{True 3D Cartesian MFS vacuum verification (zero VMEC, zero NEO, exact Poincar\'e-reconstructed $\nabla\psi$ normal) on the reference $\Nfp=4$ QH equilibrium at $r_{\mathrm{eval}}=0.75\,r_b$, comparing Raw $O(r^2)$, purely analytical area-fixed (`AnaArea`), and MFS feedback-fixed (`Feedback`) boundaries.}
+  \label{tab:mfs_scan}
+  \begin{ruledtabular}
+  \begin{tabular}{ccccccccc}
+    $r_b$ & Ana.~$\epseff$ & Raw MFS & $\delta B_{\mathrm{ax}}^{\mathrm{raw}}$ & AnaArea MFS & $\delta B_{\mathrm{ax}}^{\mathrm{ana}}$ & Feedback MFS & Rel.~Err & $\mathrm{RMS}(\Bvec\cdot\nvec)$ \\
+    \hline
+    0.0020 & $3.579\times 10^{-6}$ & $5.727\times 10^{-5}$ & $6.43\times 10^{-4}$ & $2.587\times 10^{-6}$ & $8.13\times 10^{-5}$ & $3.476\times 10^{-6}$ & $2.96\%$  & $8.38\times 10^{-9}$ \\
+    0.0030 & $9.218\times 10^{-6}$ & $2.230\times 10^{-4}$ & $1.41\times 10^{-3}$ & $9.816\times 10^{-6}$ & $1.64\times 10^{-4}$ & $9.987\times 10^{-6}$ & $7.70\%$  & $2.62\times 10^{-8}$ \\
+    0.0045 & $2.374\times 10^{-5}$ & $8.449\times 10^{-4}$ & $3.14\times 10^{-3}$ & $3.807\times 10^{-5}$ & $3.55\times 10^{-4}$ & $3.343\times 10^{-5}$ & $28.97\%$ & $1.12\times 10^{-7}$ \\
+    0.0065 & $5.600\times 10^{-5}$ & $2.145\times 10^{-3}$ & $6.52\times 10^{-3}$ & $1.289\times 10^{-4}$ & $7.26\times 10^{-4}$ & $1.099\times 10^{-4}$ & $49.03\%$ & $3.62\times 10^{-7}$ \\
+  \end{tabular}
+  \end{ruledtabular}
+\end{table*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.92\textwidth]{outputs/fig3_sympy_and_mfs_flux_fix.pdf}
+  \caption{Verification of the \texttt{SymPy} second-order Garren--Boozer solver and equilibrium-free 3D MFS vacuum pipeline. (a)~3D Cartesian Maxwell residual convergence of Eq.~\eqref{eq:four_eqs} ($r^{1.97}, r^{3.00}, r^{2.97}, r^{3.00}$). (b)~Differential radial ripple $\langle B_{\mathrm{MFS}}\rangle_\chi - B_{\mathrm{ax}}$ at $r_b=0.002$ versus \texttt{SymPy} $r^2\tilde{B}_{20}(\phi)$ ($R = +0.99999$). (c)~On-axis mirror ripple $\delta B_{\mathrm{ax}}(\phi)$ comparing Raw $O(r^2)$ MFS, the analytical area-defect prediction $-r_b^2\tilde{\alpha}_{\mathrm{area}}$ ($R=+0.9936$), the one-step analytical area fix $s_{\mathrm{ana}}(\phi)$, and MFS feedback refinement. (d)~True 3D MFS real-space $\epseff$: raw boundaries are inflated by $16\times$, whereas MFS feedback converges to within $2.96\%$ of analytical theory at $r_b=0.002$.}
+  \label{fig:fig3}
+\end{figure*}
+
+At $r_b=0.002$ [root-mean-square (RMS) boundary error $\mathrm{RMS}(\Bvec\cdot\nvec) = 8.38\times 10^{-9}$], the raw truncated boundary exhibits $\delta B_{\mathrm{ax}}^{\mathrm{raw}} = 6.43\times 10^{-4}$ (correlating with $-r_b^2\tilde{\alpha}_{\mathrm{area}}$ at $R=+0.99359$, while $\langle B_{\mathrm{MFS}}\rangle_\chi - B_{\mathrm{ax}}$ matches \texttt{SymPy} $r^2\tilde{B}_{20}$ to $R=+0.99999$) and inflates true 3D $\epseff$ by $16.0\times$ ($5.727\times 10^{-5}$ vs $3.579\times 10^{-6}$). The purely analytical one-step fix $s_{\mathrm{ana}}(\phi)$ already removes $87\%$ of the spurious axis ripple ($\delta B_{\mathrm{ax}}^{\mathrm{ana}} = 8.13\times 10^{-5}$) and lowers $\epseff$ by $22.1\times$ to $2.587\times 10^{-6}$, leaving a small residual from $Z_2$ tilt and finite-$r_b$ Laplace penetration. MFS feedback further flattens the axis ripple to $\delta B_{\mathrm{ax}}^{\mathrm{fix}} = 3.72\times 10^{-6}$ (with $|\nabla\cdot\Bvec|/\|\nabla\Bvec\| = 6.49\times 10^{-12}$ and $|\nabla\times\Bvec|=0$) and brings true 3D MFS $\epseff$ to $3.476\times 10^{-6}$---within $2.96\%$ of analytical theory (and $7.70\%$ at $r_b=0.003$).
+
+Numerical convergence tests at $r_b=0.002$ confirm robustness across initialization and sampling: the Poincar\'e-reconstructed normal agrees with the near-axis normal to $0.013^\circ$ ($3.4762\times 10^{-6}$ vs $3.4624\times 10^{-6}$, $0.40\%$ difference); doubling the field-line integration length from $28$ to $56$ bounce periods changes $\epseff$ by only $0.16\%$ ($3.4816\times 10^{-6}$); and shifting the starting field line to $\chi_0 = 1.7$ yields $3.5647\times 10^{-6}$ ($2.5\%$ difference).
+
+For completeness, we also tested a smooth $\Nfp=2$ QA equilibrium ($R(\varphi)=1+0.11\cos 2\varphi$, $Z(\varphi)=0.11\sin 2\varphi$, $\etabar=-0.75$, $B_{2c}=0.5$, $R_0=1.02405$, $\iota_0=-0.3458$, $\mathrm{std}(B_{20})=0.3981$) with fixed Frenet source tube $R_{\mathrm{src}}=0.14$. At $r_b=0.0095$ ($\mathrm{RMS}(\Bvec\cdot\nvec) = 3.82\times 10^{-6}$), MFS feedback flattens $\delta B_{\mathrm{ax}}$ by $600\times$ ($2.56\times 10^{-3} \to 4.27\times 10^{-6}$) and reduces true 3D $\epseff$ by $38.5\times$ ($2.343\times 10^{-4} \to 6.082\times 10^{-6}$, remaining $15.3\times$ above the $3.984\times 10^{-7}$ second-order analytical estimate due to finite-$r_b$ third-order breaking). However, shrinking $r_b$ down to $0.0030$ at fixed $R_{\mathrm{src}}=0.14$ pushes the source-to-boundary ratio to $R_{\mathrm{src}}/r_b \approx 47$, causing the Tikhonov-regularized 4-step feedback loop to become ill-conditioned ($\delta B_{\mathrm{ax}}$ grows to $5.01\times 10^{-2}$). Thus, quantitative asymptotic $r_b\to 0$ 3D vacuum validation in this study is established by the thoroughly converged QH benchmark above, while the QA scan illustrates the practical $R_{\mathrm{src}}/r_b$ conditioning window of single-layer Frenet-tube MFS.
+
+% ==============================================================================
+\section{Spectral Optimization and Direct 3D Boozer Decomposition}\label{sec:opt}
+% ==============================================================================
+
+Because Eq.~\eqref{eq:b20_diag} expresses $\epseff^{3/2}$ as a weighted sum of squares of harmonics $B_{20,n}$, minimizing $\epseff$ maps directly onto nonlinear least squares (\texttt{scipy.optimize.least\_squares}). Optimizing six degrees of freedom $\mathbf{x} = [R_1, R_2, Z_1, Z_2, \etabar, B_{2c}]$ of our $\Nfp=4$ QH stellarator from $\mathbf{x}_0 = [0.17, -0.018, 0.158, -0.015, -2.0, 0.0]$ under identical compactness penalties ($\mathrm{rms}(X_2)$, $\mathrm{rms}(Y_2)$, elongation $>3.2$, and $|\iota_0|<1$), we compare traditional unweighted $\mathrm{std}(B_{20})$ minimization (Method A) against our $\omega_n\sqrt{\Wker(\omega_n/|\iotaN|)}/(\Ggeom|\iotaN|)$-weighted spectral bounce-filter objective (Method B).
+
+\begin{table*}[t]
+  \caption{Comparison of 3D $\Nfp=4$ QH near-axis optimizations ($1.34\,\mathrm{s}$) and true 3D MFS verification (Poincar\'e-reconstructed normal) at $r_b = 0.015$ ($r_{\mathrm{eval}} = 0.01125$). The three distinct comparisons (A vs B, B $\to$ C single-parameter scan, and 0 $\to$ C combined gain) are reported separately.}
+  \label{tab:opt_comp}
+  \begin{ruledtabular}
+  \begin{tabular}{lccccccc}
+    Configuration & $\iota_0$ & Elong. & $\mathrm{rms}(X_2)$ & $\mathrm{std}(B_{20})$ & $|a_1|\,/\,|a_2|\,/\,|a_3|$ & Ana.~$\epseff$ & 3D MFS $\epseff$ \\
+    \hline
+    0: Initial QH             & $-2.203$ & 4.26 & 15.26 & 6.9073 & $9.440\,/\,2.185\,/\,1.173$ & $3.941\times 10^{-4}$ & $2.053\times 10^{-3}$ \\
+    A: Trad.~$\mathrm{std}(B_{20})$ & $-2.250$ & 3.16 & 4.88  & 0.4317 & $0.378\,/\,0.294\,/\,0.314$ & $9.456\times 10^{-6}$ & $1.615\times 10^{-4}$ \\
+    B: Spectral $\Wker(\nu)$  & $-2.216$ & 3.16 & 4.90  & 0.2607 & $0.064\,/\,0.127\,/\,0.242$ & $3.304\times 10^{-6}$ & $1.851\times 10^{-4}$ \\
+    C: B + $B_{2c}=+0.025$    & $-2.216$ & 3.16 & 4.90  & 1.3630 & Lowest sampled point        & $6.096\times 10^{-5}$ & $\mathbf{9.224\times 10^{-5}}$ \\
+  \end{tabular}
+  \end{ruledtabular}
+\end{table*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.98\textwidth]{outputs/fig4_spectral_optimization.pdf}
+  \caption{Fast ($1.34\,\mathrm{s}$) spectral bounce-filter optimization of a 3D $\Nfp=4$ QH stellarator. (a)~Toroidal harmonic spectrum $|B_{20,n}|$: Method B suppresses the low-frequency $n=1$ mode $5.9\times$ further than unweighted $\mathrm{std}(B_{20})$ optimization at identical elongation ($3.16$) and $\mathrm{rms}(X_2)\approx 4.9$. (b)~$\tilde{B}_{20}(\phi)$ profiles over one field period. (c)~Flux-surface cross-sections at $\phi=0$, $r=0.04$.}
+  \label{fig:fig4}
+\end{figure*}
+
+Both optimizations converge in $1.34\,\mathrm{s}$ total, reaching
+\begin{align}
+  \mathbf{x}_A^* &= [0.2800,\, -0.0125,\, 0.2800,\, -0.0129,\, -1.8080,\, -1.3323], \nonumber\\
+  \mathbf{x}_B^* &= [0.2800,\, -0.0105,\, 0.2800,\, -0.0114,\, -1.8599,\, -1.3253]. \nonumber
+\end{align}
+At identical elongation ($3.16$) and shaping norm ($\mathrm{rms}(X_2)\approx 4.9$), Method B suppresses the low-frequency $n=1$ harmonic $|a_1|$ by $5.9\times$ more than Method A ($0.0642$ vs $0.3778$), lowering second-order analytical $\epseff$ by $2.86\times$ relative to Method A and $119\times$ relative to Initial QH (Table~\ref{tab:opt_comp} and Fig.~\ref{fig:fig4}).
+
+However, true 3D MFS evaluation at $r_b=0.015$ ($\mathrm{RMS}(\Bvec\cdot\nvec) = 3.40\times 10^{-6}$) reveals an instructive reversal: Method A achieves a slightly lower true 3D $\epseff$ ($1.615\times 10^{-4}$) than Method B ($1.851\times 10^{-4}$, ratio $\mathrm{A}/\mathrm{B} = 0.872$), and both remain roughly $17\times\text{--}56\times$ above their second-order analytical estimates because third-order symmetry breaking dominates once $B_{20}$ is driven small.
+
+To diagnose the true 3D physics directly as $B_{2c}$ is varied around Method B, we exploit an exact vacuum Boozer identity: because the single-valued MFS monopoles carry zero net toroidal circulation, $G(\psi) \equiv G_0$ identically everywhere, so the exact Boozer toroidal angle along any traced 3D MFS field line is simply
+\begin{equation}\label{eq:phiB_exact}
+  \phi_B(s) = \frac{1}{G_0}\int_0^s B(s')\,\dd s'.
+\end{equation}
+Fitting the exact surface rotational transform $\iotaN$ and anchoring $\chi_B(s) = \chi_{B,0} + \iotaN\phi_B(s)$ to the primary $\cos\chi_B$ well bottom (amplitude $\epsilon_1 = r_{\mathrm{eff}}|\etabar|$) allows linear least-squares extraction of all phase-resolved dimensionless Boozer harmonics $C_{mn}, S_{mn}$ ($n=1\text{--}3$, $|m|\le 3$, fit RMS $\approx 8\times 10^{-5}$) directly from the true 3D MFS field. Substituting $r^{p_{mn}}c_{mn} \to C_{mn}$, $r^{p_{mn}}s_{mn} \to S_{mn}$, and the fitted surface $\epsilon_1$ and $\iotaN$ into Eq.~\eqref{eq:master_spectral} decomposes $\epseff^{3/2}$ explicitly into the $m=0$ self-term ($S_{m=0}$), the helical $m\neq 0$ self-term ($S_{m\neq 0}$), and the cross-order interference term ($S_{\mathrm{cross}}$):
+\begin{equation}\label{eq:budget_decomp}
+  \epseff^{3/2,\mathrm{spec}} = S_{m=0} + S_{m\neq 0} + S_{\mathrm{cross}}.
+\end{equation}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.99\textwidth]{outputs/fig5_mfs_poincare_and_detuning.pdf}
+  \caption{True 3D MFS verification and direct 3D Boozer spectral decomposition ($r_b=0.015$, zero VMEC/NEO). (a)~Poincar\'e punctures at $\varphi=0$ over $110$ field periods for the lowest sampled point (Config C, $B_{2c}=+0.025$): the four sampled trajectories trace smooth nested cross-sections without discernible island chains at this sampling resolution. (b)~True 3D MFS $\epseff$ (blue) versus second-order NAE (green) and the 3D-extracted spectral reconstruction Eq.~\eqref{eq:budget_decomp} (orange): both true 3D MFS and spectral reconstruction locate the identical lowest sampled point $B_{2c}=+0.025$. (c)~Zoomed direct budget decomposition of $\epseff^{3/2}$ into $S_{m=0}$, $S_{m\neq 0}$, and $S_{\mathrm{cross}}$ (shaded region marks destructive interference $S_{\mathrm{cross}} < 0$), showing that the minimum at $B_{2c}=+0.025$ is governed by a $16\times$ drop in $S_{m\neq 0}$ (while $S_{\mathrm{cross}} > 0$ adds $+19.6\%$), whereas destructive cross-order interference suppresses the outer wings ($B_{2c} \ge +0.425$ and $B_{2c} \le -1.825$) by up to $28.1\%$.}
+  \label{fig:fig5}
+\end{figure*}
+
+\begin{table*}[t]
+  \caption{Direct 3D Boozer spectral decomposition along the $B_{2c}$ scan around Method B at $r_b = 0.015$ ($r_{\mathrm{eval}} = 0.01125$). Here $S_{m=0}$, $S_{m\neq 0}$, and $S_{\mathrm{cross}}$ are exact contributions to $\epseff^{3/2}$ in Eq.~\eqref{eq:budget_decomp}. Both true 3D MFS and the 3D-extracted spectral functional attain their lowest sampled value at $B_{2c}=+0.025$.}
+  \label{tab:b2c_sweep}
+  \begin{ruledtabular}
+  \begin{tabular}{ccccccccc}
+    $B_{2c}$ & $\mathrm{std}(B_{20})$ & 2nd Ana. & 3D-Spec & True 3D MFS & $S_{m=0}$ & $S_{m\neq 0}$ & $S_{\mathrm{cross}}$ & Fit RMS \\
+    \hline
+    $-3.325$ & 1.8208 & $9.285\times 10^{-5}$ & $4.675\times 10^{-4}$ & $2.682\times 10^{-4}$ & $8.457\times 10^{-7}$ & $1.102\times 10^{-5}$ & $-1.759\times 10^{-6}$ & $6.68\times 10^{-5}$ \\
+    $-2.575$ & 1.1279 & $4.868\times 10^{-5}$ & $3.373\times 10^{-4}$ & $2.433\times 10^{-4}$ & $3.345\times 10^{-7}$ & $6.728\times 10^{-6}$ & $-8.684\times 10^{-7}$ & $7.07\times 10^{-5}$ \\
+    $-1.825$ & 0.4685 & $1.371\times 10^{-5}$ & $1.888\times 10^{-4}$ & $2.255\times 10^{-4}$ & $5.531\times 10^{-8}$ & $2.771\times 10^{-6}$ & $-2.327\times 10^{-7}$ & $7.57\times 10^{-5}$ \\
+    $-1.325$ & \textbf{0.2607} & $\mathbf{3.304\times 10^{-6}}$ & $1.300\times 10^{-4}$ & $1.851\times 10^{-4}$ & $1.563\times 10^{-9}$ & $1.478\times 10^{-6}$ & $+3.349\times 10^{-9}$ & $7.83\times 10^{-5}$ \\
+    $-0.825$ & 0.5972 & $1.850\times 10^{-5}$ & $9.919\times 10^{-5}$ & $1.368\times 10^{-4}$ & $6.185\times 10^{-8}$ & $7.919\times 10^{-7}$ & $+1.341\times 10^{-7}$ & $8.08\times 10^{-5}$ \\
+    $-0.325$ & 1.0419 & $4.191\times 10^{-5}$ & $8.041\times 10^{-5}$ & $1.004\times 10^{-4}$ & $2.413\times 10^{-7}$ & $3.178\times 10^{-7}$ & $+1.619\times 10^{-7}$ & $8.31\times 10^{-5}$ \\
+    $\mathbf{+0.025}$ & 1.3630 & $6.096\times 10^{-5}$ & $\mathbf{7.397\times 10^{-5}}$ & $\mathbf{9.224\times 10^{-5}}$ & $4.396\times 10^{-7}$ & $9.236\times 10^{-8}$ & $+1.042\times 10^{-7}$ & $8.47\times 10^{-5}$ \\
+    $+0.175$ & 1.5016 & $6.966\times 10^{-5}$ & $7.430\times 10^{-5}$ & $9.390\times 10^{-5}$ & $5.431\times 10^{-7}$ & $4.087\times 10^{-8}$ & $+5.648\times 10^{-8}$ & $8.53\times 10^{-5}$ \\
+    $+0.425$ & 1.7333 & $8.480\times 10^{-5}$ & $8.064\times 10^{-5}$ & $1.030\times 10^{-4}$ & $7.408\times 10^{-7}$ & $3.998\times 10^{-8}$ & $-5.664\times 10^{-8}$ & $8.64\times 10^{-5}$ \\
+    $+0.675$ & 1.9657 & $1.007\times 10^{-4}$ & $9.509\times 10^{-5}$ & $1.187\times 10^{-4}$ & $9.703\times 10^{-7}$ & $1.706\times 10^{-7}$ & $-2.136\times 10^{-7}$ & $8.76\times 10^{-5}$ \\
+    $+1.175$ & 2.4318 & $1.343\times 10^{-4}$ & $1.469\times 10^{-4}$ & $1.650\times 10^{-4}$ & $1.526\times 10^{-6}$ & $9.168\times 10^{-7}$ & $-6.636\times 10^{-7}$ & $9.05\times 10^{-5}$ \\
+    $+1.675$ & 2.8989 & $1.703\times 10^{-4}$ & $2.225\times 10^{-4}$ & $2.292\times 10^{-4}$ & $2.216\times 10^{-6}$ & $2.397\times 10^{-6}$ & $-1.295\times 10^{-6}$ & $9.41\times 10^{-5}$ \\
+  \end{tabular}
+  \end{ruledtabular}
+\end{table*}
+
+Table~\ref{tab:b2c_sweep} and Fig.~\ref{fig:fig5} present the resulting 3D decomposition across $B_{2c} \in [-3.325, +1.675]$. Both true 3D MFS and the 3D-extracted spectral reconstruction Eq.~\eqref{eq:budget_decomp} attain their lowest sampled value at the identical point $B_{2c}=+0.025$ (Config C: true 3D MFS $\epseff = 9.224\times 10^{-5}$, spectral reconstruction $7.397\times 10^{-5}$), achieving a $2.01\times$ single-parameter reduction below Method B ($1.851\times 10^{-4}$) and a $22.25\times$ combined reduction below Initial QH ($2.053\times 10^{-3}$). Across the valley and high-$B_{2c}$ wing ($B_{2c} \ge -0.325$), Eq.~\eqref{eq:budget_decomp} tracks true 3D MFS $\epseff$ within $3\%\text{--}20\%$; the remaining quantitative offset (increasing at large negative $B_{2c}$) arises from finite-$r$ effects omitted in the leading-order asymptotic kernel, chiefly the $B_{2c}\cos 2\chi$ modification of the primary trapping well shape, higher-order corrections to $\langle|\nabla\psi|\rangle$ beyond $\Ggeom$, and harmonic truncation ($n\le 3, |m|\le 3$).
+
+Importantly, the explicit budget decomposition [Fig.~\ref{fig:fig5}(c)] clarifies the actual 3D mechanism behind the U-shaped curve. At the lowest sampled point $B_{2c}=+0.025$, the cross-order term is \emph{positive} ($S_{\mathrm{cross}} = +1.042\times 10^{-7}$, increasing $S_{m=0}+S_{m\neq 0}$ by $+19.6\%$); hence the $2.01\times$ reduction from Method B to Config C is driven not by destructive cross-order cancellation at $B_{2c}=+0.025$, but by the $16\times$ collapse of the third-order helical self-term $S_{m\neq 0}$ (from $1.478\times 10^{-6}$ down to $9.236\times 10^{-8}$, reaching a $37\times$ drop at $B_{2c}=+0.425$) outweighing the growth of $S_{m=0}$. Meanwhile, genuine destructive cross-order interference ($S_{\mathrm{cross}} < 0$) emerges directly in the true 3D field across both outer wings: for $B_{2c} \ge +0.425$, $S_{\mathrm{cross}}$ cancels up to $28.1\%$ of $S_{m=0}+S_{m\neq 0}$ (at $B_{2c}=+1.675$), and for $B_{2c} \le -1.825$ it cancels up to $14.8\%$ (at $B_{2c}=-3.325$). Finally, tracing four trajectories ($r \in \{0.003, 0.006, 0.009, 0.012\}$) over $110$ field periods in the 3D MFS field of Config C [Fig.~\ref{fig:fig5}(a)] confirms that the sampled trajectories form smooth nested cross-sections without discernible island chains at this sampling resolution.
+
+% ==============================================================================
+\section{Conclusions}\label{sec:conclusions}
+% ==============================================================================
+
+We have derived and verified an analytical spectral theory of the $1/\nu$ effective ripple $\epseff$ for near-quasisymmetric stellarators, cleanly separating analytical proof, controlled Boozer-spectrum verification, and genuine 3D vacuum validation:
+(1)~From the exact Boozer symmetry-breaking identity, Eq.~\eqref{eq:Hj_exact_boozer}, we obtained the closed-form bilinear spectral functional, Eq.~\eqref{eq:master_spectral}, governed by the universal cross-mode bounce-filter kernel $\Wcross(\nu_1,\nu_2)$ with exact asymptotics $\frac{8}{9}-c_2\nu^2$ and $c_\infty\nu^{-3}$.
+(2)~For near-axis-regular harmonics, the theory establishes the scaling laws $\epseff\propto r^{7/3}$ ($B_{20}$-dominated) and $r^{11/3}$ ($\delta B_3$-dominated, $|m|=1,3$), clarifies the downward shift of the transport peak relative to the kernel zero-detuning point $\iota_0 = N+n\Nfp/m$, and demonstrates in controlled Boozer fields why cross-order destructive bounce interference is $10\times\text{--}17\times$ stronger in QH ($\rho\approx 0.99$) than in QA ($\rho\approx 0.51$).
+(3)~Using an automated \texttt{SymPy} second-order Garren--Boozer compiler and an equilibrium-free 3D MFS and Poincar\'e-normal tangent-map Nemov pipeline, we quantified the $16\times$ $\epseff$ inflation caused by truncated-boundary area defects and verified $2.96\%$ convergence to analytical theory on a QH equilibrium at $r_b=0.002$, while documenting the $R_{\mathrm{src}}/r_b$ conditioning window of single-layer Frenet-tube MFS in a QA diagnostic.
+(4)~By extracting exact vacuum Boozer spectra via $\phi_B(s)=G_0^{-1}\int B\,\dd s$ in true 3D MFS equilibria, we demonstrated that minimizing $B_{20}(\phi)$ alone does not minimize finite-radius $\epseff$: tuning $B_{2c}$ achieves a $2.01\times$ further reduction ($22.25\times$ overall) at $B_{2c}=+0.025$---predicted identically by our 3D-extracted spectral functional---driven at the minimum by third-order $S_{m\neq 0}$ suppression and accompanied by up to $28.1\%$ destructive cross-order interference in the outer wings.
+
+Extending Eq.~\eqref{eq:Hj_exact_boozer} to finite-$\beta$ near-axis equilibria ($p_2, I_2 \neq 0$) is straightforward because Eq.~\eqref{eq:Hj_exact_boozer} already retains arbitrary $I(\psi)$ and $G(\psi)$ non-perturbatively. Likewise, extending our \texttt{SymPy} compiler to extract third-order breaking harmonics $\delta B_3(\chi,\phi)$ directly as functions of axis parameters will enable joint second- and third-order spectral optimization inside sub-second near-axis loops.
+
+\section*{Data Availability}
+All analytical verifications, symbolic compilations, 3D MFS equilibria, Poincar\'e reconstructions, and figures presented in this study are reproducible from the self-contained pure-Python script (\texttt{run\_paper\_pipeline\_v4.py}, requiring only \texttt{NumPy}, \texttt{SciPy}, \texttt{SymPy}, and \texttt{Matplotlib}, with a \texttt{--replot} mode for rapid figure regeneration).
+
+\section*{Consolidated Declaration}
+\textbf{Authorship, AI use, and acknowledgement.} The Python source code and the complete LaTeX manuscript of this work were written directly by generative-AI models (Gemini 4 Neon; GPT Astra 6.2/6.3; Kimi; DeepSeek, as applicable to each paper). The author supplied only the research direction and performed a preliminary review and spot checks, but has not carried out a complete verification. No AI model is named as an author, since it cannot take responsibility for the content.
+
+\textbf{Status and disclaimer.} This manuscript is an interim output of a lightweight, unpublished experiment intended to let peers judge the boundaries of AI capability in fusion-physics research. The quality of the paper itself is part of the experimental result: some papers may contain errors or possess only limited novelty. The archive contains only the original Python code, the LaTeX source, and the generated PDF; no details of the AI-assisted process are released. This manuscript has not been peer reviewed. Readers are invited to reproduce, inspect, and evaluate it. The views expressed are those of the author and do not necessarily represent the position of any institution.
+
+% ==============================================================================
+\appendix
+\section{Derivation of the Exact Boozer Identity, Spectral Formula, and Kernel Asymptotics}\label{app:derivations}
+% ==============================================================================
+
+\subsection{Exact Boozer identity and spectral assembly}
+Using $\Bvec = G\nabla\phi + I\nabla\theta + \beta_*\nabla\psi$, $\nabla\psi\cdot(\nabla\theta\times\nabla\phi) = \sqrt{g}^{-1} = B^2/(G+\iota I)$, and $\dd s/B = [(G+\iota I)/B^2]\,\dd\phi$, we evaluate
+\begin{equation}
+\begin{aligned}
+  |\nabla\psi| k_G \frac{\dd s}{B} &= \frac{(\Bvec\times\nabla B)\cdot\nabla\psi}{B^2}\frac{\dd s}{B} \\
+  &= \frac{-G\,\partial_\theta B + I\,\partial_\phi B}{B^2}\,\dd\phi.
+\end{aligned}
+\end{equation}
+Transforming to $\chi = \theta - N\phi$ gives $\left.\partial_\theta B\right|_\phi = \left.\partial_\chi B\right|_\phi$ and $\left.\partial_\phi B\right|_\theta = \left.\partial_\phi B\right|_\chi - N\left.\partial_\chi B\right|_\phi$. Along a field line, $\dd B/\dd\phi = \iotaN\left.\partial_\chi B\right|_\phi + \left.\partial_\phi B\right|_\chi$, so eliminating $\left.\partial_\chi B\right|_\phi$ yields
+\begin{equation}
+\begin{aligned}
+  -G\left.\partial_\theta B\right|_\phi + I\left.\partial_\phi B\right|_\theta
+  &= -\frac{G+NI}{\iotaN}\frac{\dd B}{\dd\phi} \\
+  &\quad + \frac{G+\iota I}{\iotaN}\left.\partial_\phi B\right|_\chi.
+\end{aligned}
+\end{equation}
+Since $B(\phi_{j,1}) = B(\phi_{j,2}) = B_0 b'$ at the turning points of every well $j$, $\int_{\phi_{j,1}}^{\phi_{j,2}} F(B)(\dd B/\dd\phi)\,\dd\phi = \int_{B_0 b'}^{B_0 b'} F(B)\,\dd B \equiv 0$, yielding Eq.~\eqref{eq:Hj_exact_boozer} identically.
+
+At leading order in $r$ ($I=0$, $G_0 = B_0 R_0$, $4/b - 1/b' \to 3$, $\dd\phi = \dd u/|\iotaN|$), setting $u = \chi - \chi_{\min} = \iotaN(\phi-\phi_c)$ and $b'-b = 2r|\etabar|[k^2-\sin^2(u/2)]$ gives
+\begin{align}
+  \hat{I}_j(k) &= \frac{R_0\sqrt{2r|\etabar|}}{B_0|\iotaN|} I_0(k), \\
+  \hat{H}_j(k) &= \frac{3R_0\sqrt{2r|\etabar|}}{\iotaN|\iotaN|}
+  \sum_{n=1}^{\infty} \omega_n \big[ -\sin(\omega_n\phi_c)\,\mathcal{A}_n(k) \nonumber\\
+  &\quad + \cos(\omega_n\phi_c)\,\mathcal{B}_n(k) \big],
+\end{align}
+where $\mathcal{A}_n(k) = \sum_m r^{p_{mn}}\tilde{c}_{mn} C(\tilde{\nu}_{mn},k)$ and $\mathcal{B}_n(k) = \sum_m r^{p_{mn}}\tilde{s}_{mn} C(\tilde{\nu}_{mn},k)$. On an irrational surface, ergodic averaging over $\phi_c$ decouples $n\neq n'$ while preserving cross-$m$ coherence within each $n$: $\langle \hat{H}_j^2(k) \rangle_j = \frac{9 R_0^2 r|\etabar|}{\iotaN^4}\sum_n \omega_n^2 [\mathcal{A}_n(k)^2 + \mathcal{B}_n(k)^2]$. Substituting $\dd b' = 4r|\etabar|k\,\dd k$, $\langle|\nabla\psi|\rangle = B_0 r\Ggeom$, and $j_{\max}/(\int \dd s/B) = B_0|\iotaN|/(2\pi R_0)$ into Eq.~\eqref{eq:nemov_exact} cancels $\pi$, $\sqrt{2}$, and $B_0$ identically to yield Eq.~\eqref{eq:master_spectral} with exact prefactor $\frac{9}{8}$.
+
+\subsection{Small-$\nu$ and large-$\nu$ asymptotics of $\Wker(\nu)$}
+Writing $C(\nu,k) = \int_{-u_0(k)}^{u_0(k)} \sqrt{k^2 - \sin^2(u/2)}\cos(\nu u)\,\dd u$ ($u_0 = 2\arcsin k$), expanding $\cos(\nu u) = 1 - \frac{1}{2}\nu^2 u^2 + O(\nu^4)$ gives $C(\nu,k)^2/I_0(k) = I_0(k) - \nu^2 I_2(k) + O(\nu^4)$ with $I_2(k) = \int_{-u_0}^{u_0} u^2\sqrt{k^2-\sin^2(u/2)}\,\dd u$. Setting $u = 2v$ and reversing the order of integration over $k\in[\sin v,1]$ and $v\in[0,\pi/2]$ gives
+\begin{align}
+  \Wker(0) &= 4\int_0^{\pi/2}\dd v\int_{\sin v}^1 k\sqrt{k^2-\sin^2 v}\,\dd k \nonumber\\
+  &= \frac{4}{3}\int_0^{\pi/2}\cos^3 v\,\dd v = \frac{8}{9}, \\
+  c_2 &= 16\int_0^{\pi/2} v^2\,\dd v\int_{\sin v}^1 k\sqrt{k^2-\sin^2 v}\,\dd k \nonumber\\
+  &= \frac{16}{3}\int_0^{\pi/2} v^2\cos^3 v\,\dd v \nonumber\\
+  &= \frac{16}{3}\left(\frac{\pi^2}{6} - \frac{40}{27}\right) = \frac{8\pi^2}{9} - \frac{640}{81}.
+\end{align}
+
+For $\nu \gg 1$, $C(\nu,k)$ is dominated by the $\delta^{1/2}$ algebraic endpoint singularities at $u = \pm(u_0 - \delta)$ ($\delta \to 0^+$), where $k^2 - \sin^2((u_0-\delta)/2) \approx \delta\,k\sqrt{1-k^2}$. Applying Erd\'elyi's lemma with $\int_0^\infty \delta^{1/2}\mathrm{e}^{-\mathrm{i}\nu\delta}\,\dd\delta = \frac{\sqrt{\pi}}{2}\nu^{-3/2}\mathrm{e}^{-\mathrm{i}3\pi/4}$ gives
+\begin{equation}
+  C(\nu,k) \sim \frac{\sqrt{\pi k\sqrt{1-k^2}}}{\nu^{3/2}}
+  \cos\!\left(\nu u_0(k) - \frac{3\pi}{4}\right).
+\end{equation}
+Squaring and applying the Riemann--Lebesgue lemma to replace the rapidly oscillating factor $\cos^2(\nu u_0(k) - 3\pi/4)$ by $\frac{1}{2}$ inside Eq.~\eqref{eq:Wcross} yields $\Wker(\nu) \sim c_\infty/\nu^3$ with $c_\infty$ given by Eq.~\eqref{eq:cinf_exact}.
+
+% ==============================================================================
+\begin{thebibliography}{99}
+
+\bibitem{Nemov1999}
+V.~V. Nemov, S.~V. Kasilov, W.~Kernbichler, and M.~F. Heyn, ``Evaluation of $1/\nu$ neoclassical transport in stellarators,'' Phys. Plasmas \textbf{6}, 4622--4632 (1999).
+
+\bibitem{Boozer1983}
+A.~H. Boozer, ``Transport and isomorphic equilibria,'' Phys. Fluids \textbf{26}, 496--499 (1983).
+
+\bibitem{Nuhrenberg1988}
+J.~N\"uhrenberg and R.~Zille, ``Quasi-helically symmetric toroidal stellarators,'' Phys. Lett. A \textbf{129}, 113--117 (1988).
+
+\bibitem{LandremanPaul2022}
+M.~Landreman and E.~Paul, ``Magnetic fields with precise quasisymmetry for plasma confinement,'' Phys. Rev. Lett. \textbf{128}, 035001 (2022).
+
+\bibitem{Panici2026}
+D.~G. Panici, E.~Rodr\'iguez, R.~Conlin, D.~W. Dudt, and E.~Kolemen, ``Extending near-axis equilibria in \texttt{DESC},'' J. Plasma Phys. \textbf{91}, E149 (2026).
+
+\bibitem{GarrenBoozer1991a}
+D.~A. Garren and A.~H. Boozer, ``Magnetic field strength of toroidal plasma equilibria,'' Phys. Fluids B \textbf{3}, 2805--2821 (1991).
+
+\bibitem{GarrenBoozer1991b}
+D.~A. Garren and A.~H. Boozer, ``Existence of quasihelically symmetric stellarators,'' Phys. Fluids B \textbf{3}, 2822--2834 (1991).
+
+\bibitem{LandremanSengupta2018}
+M.~Landreman and W.~Sengupta, ``Direct construction of optimized stellarator shapes. Part 1. Theory in cylindrical coordinates,'' J. Plasma Phys. \textbf{84}, 905840616 (2018).
+
+\bibitem{LandremanSengupta2019}
+M.~Landreman and W.~Sengupta, ``Constructing stellarators with quasisymmetry to high order,'' J. Plasma Phys. \textbf{85}, 815850601 (2019).
+
+\bibitem{RodriguezPlunkJorge2025}
+E.~Rodr\'iguez, G.~G. Plunk, and R.~Jorge, ``Near-axis description of stellarator-symmetric quasi-isodynamic stellarators to second order,'' J. Plasma Phys. \textbf{91}, E59 (2025).
+
+\bibitem{RodriguezPlunk2025}
+E.~Rodr\'iguez and G.~G. Plunk, ``Near-axis measures of quasi-isodynamic configurations,'' J. Plasma Phys. \textbf{91}, E112 (2025).
+
+\bibitem{RodriguezPlunk2026}
+E.~Rodr\'iguez and G.~G. Plunk, ``Near-axis quasi-isodynamic database,'' J. Plasma Phys. \textbf{92}, E64 (2026).
+
+\bibitem{Velasco2024}
+J.~L. Velasco, I.~Calvo, F.~J. Escoto, E.~S\'anchez, H.~Thienpondt, and F.~I. Parra, ``Piecewise omnigenous stellarators,'' Phys. Rev. Lett. \textbf{133}, 185101 (2024).
+
+\bibitem{Jorge2020}
+R.~Jorge, W.~Sengupta, and M.~Landreman, ``Near-axis expansion of stellarator equilibrium at arbitrary order in the distance to the axis,'' J. Plasma Phys. \textbf{86}, 905860106 (2020).
+
+\bibitem{Landreman2022}
+M.~Landreman, ``Mapping the space of quasisymmetric stellarators using optimized near-axis expansion,'' J. Plasma Phys. \textbf{88}, 905880616 (2022).
+
+\bibitem{Fairweather1998}
+G.~Fairweather and A.~Karageorghis, ``The method of fundamental solutions for elliptic boundary value problems,'' Adv. Comput. Math. \textbf{9}, 69--101 (1998).
+
+\end{thebibliography}
+
+\end{document}

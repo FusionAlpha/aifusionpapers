@@ -1,0 +1,97 @@
+==============================================================================
+PART 1: SYMPY DERIVATION OF C_q^2 * M_pol AND alpha_tilde_m (N = 2)
+==============================================================================
+C_q^2 * M_pol = [(kappa^2+1)/2] * (1 + delta_pol^(1) + delta_pol^(2)):
+  [0]        = (kappa**2 + 1)/2
+  delta^(1)  = -(2*kappa**2*s2 - kappa**2*s_k + 2*s2 + s_k)/(4*(kappa**2 + 1))
+  [PASS] Pure-c0 invariance in C_q^2 * M_pol through O(lambda^2) (c0^2 coeff == 0)!
+  [PASS] Exact flux-surface volume eps-shift: Vol - Vol(0) = eps*dR0/2 - 3*eps*s1/8 - eps*rs1p/8!
+
+==============================================================================
+PART 2: UNIVERSAL ELLIPTIC CONSTANTS (TRUE CIRCULAR BASELINE + f_t BASIS)
+==============================================================================
+  Circular I_RH  / eps^(3/2) = 1.636475 + (+0.499998)*sqrt(eps) + (+0.360967)*eps
+  Circular f_t   / eps^(1/2) = 1.462429 + (-0.208768)*eps + (-0.800587)*eps^(3/2)
+  Circular I_FBW / eps^(5/2) = 0.332838 + (-0.000118)*sqrt(eps) + (+0.649437)*eps
+
+  Harmonic sensitivities (I_RH in [1, sqrt(e), e]; f_t in [1, e, e^1.5]):
+    m=1: c_m^RH=(+0.72175, +0.0007, +0.0849) c_mm=-0.2121 | d_m^t=(+0.39795, -0.7989, +0.1507) d_mm=-0.0394 | b_m^FBW=+0.29297
+    m=2: c_m^RH=(+0.31458, +0.2500, -0.1257) c_mm=-0.0140 | d_m^t=(-0.02073, -0.0517, -0.3262) d_mm=-0.0005 | b_m^FBW=+0.09897
+    m=3: c_m^RH=(-0.06180,  0.0000, -0.1000) c_mm=-0.0039 | d_m^t=(+0.00430, -0.0026, +0.0152) d_mm= 0.0000 | b_m^FBW=-0.03199
+    m=4: c_m^RH=(+0.02519,  0.0000, +0.0274) c_mm=-0.0017 | d_m^t=(-0.00142, +0.0009, -0.0005) d_mm= 0.0000 | b_m^FBW=+0.00836
+    Cross (m=1,2): c_12^RH = +0.07703, d_12^t = +0.00780
+
+  Small-shaping relative sensitivity d(ln S_neo)/d(param) at kappa=1, eps->0:
+    d(ln S_neo)/d(kappa)        = -1.0000
+    d(ln S_neo)/d(R_0')         = +0.4410
+    d(ln S_neo)/d(s_1) [rs1'=s1]= -0.4410
+    d(ln S_neo)/d(s_1) [rs1'=0] = -0.3308
+
+==============================================================================
+PART 3: ANALYTICAL vs EXACT LONG-WAVELENGTH BENCHMARK (eps=0.2, q=2.0)
+==============================================================================
+Config                   | RZF(Bt) RZF(Bp) RZF(An) ErrBt% | ft(Bt) ft(An) Errft% | M-1(Ex) M-1(An)
+------------------------------------------------------------------------------------------------------------
+Circular (k=1)           |  0.0601  0.0601  0.0598  0.36% | 0.6129 0.6033  1.57% |  1.0000  1.0000
+Pure Ellipse (k=1.5)     |  0.0950  0.0942  0.0946  0.38% | 0.6129 0.6033  1.57% |  1.2123  1.2123
+Pure Ellipse (k=2.0)     |  0.1397  0.1368  0.1392  0.38% | 0.6129 0.6033  1.57% |  1.3729  1.3729
+Elong. shear (s_k=0.3)   |  0.1008  0.0989  0.1002  0.59% | 0.6139 0.6050  1.44% |  1.4427  1.3600
+Shafranov (dR0=-0.2)     |  0.1175  0.1190  0.1152  2.00% | 0.5888 0.5807  1.38% |  1.2593  1.2220
+PT (s1=+0.30)            |  0.1129  0.1131  0.1124  0.48% | 0.5758 0.5657  1.77% |  1.2313  1.2120
+NT (s1=-0.30)            |  0.0812  0.0801  0.0803  1.04% | 0.6442 0.6318  1.92% |  1.1612  1.1414
+Squareness (s2=-0.20)    |  0.1003  0.0990  0.0980  2.32% | 0.6114 0.5995  1.94% |  1.3149  1.2883
+Pure Tilt (c0=+0.20)     |  0.0949  0.0941  0.0946  0.24% | 0.6129 0.6033  1.57% |  1.1970  1.1887
+Up-Down Asym (c1=0.25)   |  0.0976  0.0968  0.0970  0.62% | 0.6132 0.6046  1.41% |  1.1897  1.1488
+Single-Null Full MXH     |  0.1425  0.1452  0.1342  5.82% | 0.5513 0.5421  1.67% |  1.3266  1.2257
+
+==============================================================================
+PART 4: O(lambda^3) CONVERGENCE TABLE (ALL 14 SMALL PARAMETERS)
+==============================================================================
+  lam=1.00 | |d(Cq^2*Mpol)|=2.91e-01 | |dC_q|=9.38e-03 | |dM_pol|=6.58e-02
+  lam=0.50 | |d(Cq^2*Mpol)|=1.78e-02 | |dC_q|=1.26e-03 | |dM_pol|=1.43e-02
+  lam=0.25 | |d(Cq^2*Mpol)|=1.39e-03 | |dC_q|=1.62e-04 | |dM_pol|=2.20e-03
+  lam=0.10 | |d(Cq^2*Mpol)|=5.95e-05 | |dC_q|=1.06e-05 | |dM_pol|=1.58e-04
+  lam=0.05 | |d(Cq^2*Mpol)|=6.23e-06 | |dC_q|=1.33e-06 | |dM_pol|=2.06e-05
+
+==============================================================================
+PART 5: ARBITRARY-k_r UNIFIED PADE BENCHMARK (eps=0.2, q=2.0, Bp OFF)
+==============================================================================
+  k_r*rho_ti0 :  0.001 |   0.05 |   0.15 |    0.4 |      1 |      3
+  Circular (k=1)         Ex : 0.0601 | 0.0615 | 0.0728 | 0.1411 | 0.4059 | 0.8171  (|R(1e-4)-R0|=5.1e-09)
+  Circular (k=1)         An : 0.0600 | 0.0612 | 0.0710 | 0.1342 | 0.4000 | 0.8101  (max=4.9%)
+  Pure Ellipse (k=1.5)   Ex : 0.0950 | 0.0960 | 0.1040 | 0.1545 | 0.3558 | 0.7750  (|R(1e-4)-R0|=2.8e-09)
+  Pure Ellipse (k=1.5)   An : 0.0949 | 0.0957 | 0.1022 | 0.1447 | 0.3450 | 0.7695  (max=6.4%)
+  PT (s1=+0.35)          Ex : 0.1161 | 0.1172 | 0.1259 | 0.1796 | 0.3848 | 0.7782  (|R(1e-4)-R0|=2.5e-09)
+  PT (s1=+0.35)          An : 0.1165 | 0.1173 | 0.1237 | 0.1658 | 0.3649 | 0.7712  (max=7.7%)
+  NT (s1=-0.35)          Ex : 0.0794 | 0.0805 | 0.0894 | 0.1462 | 0.3690 | 0.7941  (|R(1e-4)-R0|=3.6e-09)
+  NT (s1=-0.35)          An : 0.0775 | 0.0784 | 0.0856 | 0.1326 | 0.3499 | 0.7847  (max=9.3%)
+  Squareness (s2=-0.20)  Ex : 0.1003 | 0.1012 | 0.1080 | 0.1519 | 0.3328 | 0.7573  (|R(1e-4)-R0|=1.9e-09)
+  Squareness (s2=-0.20)  An : 0.1013 | 0.1020 | 0.1075 | 0.1437 | 0.3221 | 0.7531  (max=5.4%)
+  Pure Tilt (c0=+0.20)   Ex : 0.0949 | 0.0959 | 0.1042 | 0.1565 | 0.3618 | 0.7778  (|R(1e-4)-R0|=3.0e-09)
+  Pure Tilt (c0=+0.20)   An : 0.0946 | 0.0955 | 0.1022 | 0.1463 | 0.3519 | 0.7741  (max=6.5%)
+  Single-Null Full MXH   Ex : 0.1425 | 0.1436 | 0.1524 | 0.2051 | 0.3884 | 0.7611  (|R(1e-4)-R0|=1.9e-09)
+  Single-Null Full MXH   An : 0.1390 | 0.1397 | 0.1457 | 0.1854 | 0.3763 | 0.7673  (max=9.6%)
+
+==============================================================================
+PART 6: GENERATING ALL 5 PUBLICATION FIGURES (PNG + PDF)
+==============================================================================
+Generated rzf_fig1_shapes_conv_eps.png and rzf_fig1_shapes_conv_eps.pdf
+Generated rzf_fig2_pt_nt_and_shafranov.png and rzf_fig2_pt_nt_and_shafranov.pdf
+Generated rzf_fig3_squareness_and_asymmetry.png and rzf_fig3_squareness_and_asymmetry.pdf
+  Crossover Wavenumbers (k_r*rho_ti0)* [Exact vs. Analytical Pade] (37-pt grid):
+    PT/NT crossover       : Exact = 1.3764 | Pade = 1.6077
+    Ellipse/Circ crossover: Exact = 0.5486 | Pade = 0.4945
+    Square/Ellip crossover: Exact = 0.3167 | Pade = 0.3679
+Generated rzf_fig4_wavelength_crossover.png and rzf_fig4_wavelength_crossover.pdf
+  Fig. 5(b) Exact numerical PT/NT crossover vs |s1|:
+    |s1| = 0.05 : (k_r*rho_ti0)* = 1.3869
+    |s1| = 0.10 : (k_r*rho_ti0)* = 1.3855
+    |s1| = 0.15 : (k_r*rho_ti0)* = 1.3833
+    |s1| = 0.20 : (k_r*rho_ti0)* = 1.3802
+    |s1| = 0.25 : (k_r*rho_ti0)* = 1.3762
+    |s1| = 0.30 : (k_r*rho_ti0)* = 1.3714
+    |s1| = 0.35 : (k_r*rho_ti0)* = 1.3658
+    |s1| = 0.40 : (k_r*rho_ti0)* = 1.3594
+Generated rzf_fig5_2d_maps.png and rzf_fig5_2d_maps.pdf
+
+ALL RZF v4 DERIVATIONS, BENCHMARKS, AND FIGURES COMPLETED SUCCESSFULLY!

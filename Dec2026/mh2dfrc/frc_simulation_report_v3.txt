@@ -1,0 +1,24 @@
+====================================================================================================================
+FRC MERGING & MAGNETIC COMPRESSION FEASIBILITY STUDY REPORT V3 (MODE = HIGH_RES)
+====================================================================================================================
+Normalization: R_w=0.5 m, L_z=2.5 m, B0=2.5 T, n0=5.00e+21 m^-3, v_A0=487.73 km/s, t_A0=1.0252 us
+Mach Audit (v=439.0 km/s, M_A=0.90): Core c_s0=767.3 km/s => M_s(single)=0.57, M_s(rel)=1.14; Edge M_s=1.10
+Resistivity Audit: Sim eta0=6.129e-05 Ohm*m vs Classical Spitzer(4.61keV)=4.936e-09 Ohm*m (Ratio=1.24e+04)
+Radiation Crossovers: D-T alpha=4.31 keV | D-3He=31.12 keV (iso), 27.31 keV (2x hot), 3x=51.25 keV
+
+[SECTION 1A] FLAGSHIP C_B = 4.0x FULL-ENDTIME GRID CONVERGENCE
+     24x72 | P_cor= 322.1 MW, Ef_c=0.248 kJ, Phi_ed=  0.0 mWb, FlEc=0.0000, Eraw/net=0.79%/0.00%
+    36x108 | P_cor= 459.0 MW, Ef_c=0.367 kJ, Phi_ed= 26.0 mWb, FlEc=0.0000, Eraw/net=1.11%/0.00%
+    48x144 | P_cor= 584.6 MW, Ef_c=0.416 kJ, Phi_ed= 56.0 mWb, FlEc=0.0000, Eraw/net=9.95%/0.00%
+
+[SECTION 1B] POSITIVITY FLOOR SENSITIVITY TEST (C_B = 4.0x)
+  floor_default : P_cor= 459.0 MW, Ef_c=0.367 kJ, Phi_ed= 26.0 mWb, FlM_o=13.95%
+  floor_tight   : P_cor= 456.4 MW, Ef_c=0.366 kJ, Phi_ed= 25.7 mWb, FlM_o=3.06%
+
+[SECTION 2] PARTITIONED COMPRESSION SWEEP ON MAIN GRID
+   1.0x | P_cor=  29.4 (83.6%), P_opn=   5.8, Ef_c=0.055 kJ, Eth_c=1.39 MJ, Phi=167.0 mWb
+   2.0x | P_cor= 178.1 (26.6%), P_opn= 490.4, Ef_c=0.123 kJ, Eth_c=1.40 MJ, Phi=87.2 mWb
+   3.0x | P_cor= 354.0 (35.9%), P_opn= 631.6, Ef_c=0.257 kJ, Eth_c=1.49 MJ, Phi=79.8 mWb
+   4.0x | P_cor= 584.6 (42.3%), P_opn= 796.7, Ef_c=0.416 kJ, Eth_c=1.72 MJ, Phi=76.9 mWb
+
+[SECTION 4] 2D PARAMETRIC MERGING SCAN

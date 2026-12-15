@@ -1,0 +1,552 @@
+\documentclass[aip,pop,reprint,amsmath,amssymb,superscriptaddress]{revtex4-2}
+
+\usepackage{graphicx}
+\usepackage{bm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, linkcolor=blue, citecolor=blue, urlcolor=blue}
+
+\begin{document}
+
+\title{Collisionless residual zonal flows at arbitrary radial wavelengths in Miller extended harmonic tokamak geometry}
+
+\author{FusionAlpha}
+\email{huashengxie@gmail.com}
+\affiliation{Beijing VeloAlpha Technology Co.\ Ltd, Beijing 100080, People's Republic of China}
+
+\date{\today}
+
+\begin{abstract}
+An analytical and numerical gyrokinetic theory of the collisionless Rosenbluth--Hinton residual zonal flow (RZF) level $\mathcal{R}_{\mathrm{ZF}}(k_r)$ and effective trapped-particle fraction $f_t$ is formulated at arbitrary radial wavelengths in general shaped, up-down asymmetric tokamaks described by the Miller extended harmonic (MXH) parameterization. By transforming flux-surface bounce and transit averages from the geometric poloidal angle $\theta$ to the MXH major-radius angle $\theta_R$, the low-$\beta$ toroidal magnetic field $B(\theta_R)=B_0/(1+\epsilon\cos\theta_R)$ retains its exact circular functional form while all flux-surface shaping enters solely through the even Fourier weights $\tilde{\alpha}_m = 2\langle\cos(m\theta_R)\rangle_{\mathrm{FS}}$, avoiding any inversion of $\theta(\theta_R)$. Under this transformation, up-down asymmetric harmonics obey a strict parity selection rule, vanishing identically at first order in the neoclassical shielding integral $\mathcal{I}_{\mathrm{RH}}$ and $f_t$. Retaining arbitrary elongation $\kappa$ while expanding all 14 remaining $N=2$ MXH and toroidal parameters to $\mathcal{O}(\lambda^2)$, we derive closed-form analytical expressions for the classical polarization denominator $C_q^2 M_{\mathrm{pol}}$, the weights $\tilde{\alpha}_m$ ($m=1,\dots,4$), the long-wavelength shielding $\mathcal{S}_{\mathrm{neo}}^{(0)}$, the $\mathcal{O}(k_r^4)$ finite-banana-width (FBW) shielding integral $\mathcal{I}_{\mathrm{FBW}}$, the $\epsilon$-separated short-wavelength inverse-metric factor $M_{-1}$, and a unified arbitrary-wavelength Pad\'e formula $\mathcal{R}_{\mathrm{ZF}}^{\mathrm{an}}(k_r)$ matching the long-wavelength, $\mathcal{O}(k_r^4)$ FBW, and short-wavelength ($k_r\rho_{ti0}\gg 1$) asymptotes. Benchmarked against a cancellation-free, turning-point-desingularized 2D numerical solver (with both $B=B_t$ and exact $B=\sqrt{B_t^2+B_p^2}$, agreeing with direct long-wavelength integrals to $\le 5.1\times 10^{-9}$ at $k_r\rho_{ti0}=10^{-4}$), the analytical theory achieves $0.24\%\text{--}2.32\%$ accuracy in $\mathcal{R}_{\mathrm{ZF}}(0)$ across all individual shaping scans and $1.38\%\text{--}1.94\%$ accuracy in $f_t$ across all 11 equilibria at $\epsilon=0.2$, $q=2.0$, and $4.9\%\text{--}9.6\%$ maximum error across $k_r\rho_{ti0}\in[10^{-3},3.0]$. Four physical results emerge: (i) $\Delta\tilde{\alpha}_1^{(1)}=R_0'-\frac{3}{4}s_1-\frac{1}{4}r s_1'$ analytically explains why negative triangularity (NT) enhances $f_t$ and suppresses long-wavelength $\mathcal{R}_{\mathrm{ZF}}(0)$ relative to positive triangularity (PT); (ii) squareness $s_2$ modulates $\mathcal{R}_{\mathrm{ZF}}(0)$ at first order primarily through $C_q^2 M_{\mathrm{pol}}$; (iii) pure MXH tilt $c_0$ leaves $\mathcal{I}_{\mathrm{RH}}$ and $f_t$ strictly invariant non-perturbatively under $B=B_t$ (and leaves $\mathcal{R}_{\mathrm{ZF}}(0)$ invariant through $\mathcal{O}(\lambda^2)$), whereas finite-Larmor-radius (FLR) effects break this invariance at short wavelength; and (iv) shaping undergoes a systematic \textit{wavelength reversal}, with NT overtaking PT above a nearly amplitude-independent threshold $k_r^*\rho_{ti0}\simeq 1.36\text{--}1.39$ (driven analytically by the flux-surface volume shift in $M_{-1}$), circular overtaking elongated ($\kappa=1.5$) above $0.55$, and ellipse overtaking negative squareness ($s_2=-0.20$) above $0.32$.
+\end{abstract}
+
+\maketitle
+
+%===============================================================================
+\section{Introduction}
+\label{sec:intro}
+%===============================================================================
+
+Zonal flows—axisymmetric ($n=0$), poloidally symmetric ($m=0$) radial electric field structures driven nonlinearly by drift-wave turbulence—play a central role in regulating anomalous cross-field transport and setting the Dimits shift in tokamak plasmas~\cite{Diamond2005}. In their seminal collisionless gyrokinetic analysis, Rosenbluth and Hinton~\cite{Rosenbluth1998,Hinton1999} demonstrated that an initial zonal potential perturbation $\phi(0)$ is not damped to zero by linear collisionless processes, but relaxes via geodesic acoustic oscillations to a finite residual level $\mathcal{R}_{\mathrm{ZF}} \equiv \phi(\infty)/\phi(0) = [1 + \mathcal{S}_{\mathrm{neo}}]^{-1}$, where neoclassical polarization shielding $\mathcal{S}_{\mathrm{neo}} \simeq 1.635\,q^2/\sqrt{\epsilon}$ in a large-aspect-ratio circular tokamak is governed by trapped-ion banana excursions.
+
+Because $\mathcal{R}_{\mathrm{ZF}}$ directly reflects the plasma's ability to sustain shear flows against microturbulence, understanding its sensitivity to realistic tokamak cross-sectional shaping and finite radial wavelength is essential for confinement prediction. Early analytical extensions by Xiao and Catto~\cite{Xiao2006a} incorporated weak plasma shaping ($\kappa - 1 \ll 1$, small triangularity $\delta$, and Shafranov shift) and finite-$\epsilon$ corrections ($\mathcal{O}(\sqrt{\epsilon})$) at long wavelength, and subsequently extended the collisionless residual theory to arbitrary radial wavelengths $k_r\rho_{\theta i}$~\cite{Xiao2006b,Xiao2007}, showing that finite-banana-width (FBW) phase mixing and finite-Larmor-radius (FLR) effects strongly reduce neoclassical screening and drive $\mathcal{R}_{\mathrm{ZF}}(k_r)\to 1$ as $k_r\rho_{ti}\gg 1$. More recently, interest in negative triangularity (NT) tokamak confinement motivated numerical orbit calculations by Singh and Diamond~\cite{Singh2022}, who uncovered the seemingly counterintuitive result that long-wavelength $\mathcal{R}_{\mathrm{ZF}}$ is \textit{lower} in NT ($\delta<0$) than in positive triangularity (PT, $\delta>0$) because an increased trapped-particle fraction outweighs banana-width modifications. Closely related to $\mathcal{R}_{\mathrm{ZF}}$ is the effective trapped-particle fraction $f_t$~\cite{LinLiu1995,Sauter1999}, which enters neoclassical conductivity, bootstrap current, and trapped-electron-mode drive.
+
+However, a unified closed-form analytical theory of both $\mathcal{R}_{\mathrm{ZF}}(k_r)$ (across long, intermediate, and short radial wavelengths) and $f_t$ that retains \textit{arbitrary elongation} $\kappa$ while simultaneously incorporating positive and negative triangularity, squareness, Shafranov and vertical shifts, and single-null up-down asymmetry has not yet been established. The Miller extended harmonic (MXH) parameterization introduced by Arbon, Candy, and Belli~\cite{Arbon2021} provides an ideal geometric basis for this purpose: by keeping $Z(r,\theta)=Z_0(r)+\kappa r\sin\theta$ purely sinusoidal while expanding the poloidal angle $\theta_R(r,\theta)$ in $R(r,\theta)=R_0(r)+r\cos\theta_R$ as a Fourier series, MXH accurately represents diverted, up-down asymmetric, and strongly shaped tokamak equilibria with a compact set of parameters. Moreover, the MXH poloidal representation has recently been combined with shifted Chebyshev radial basis functions to construct globally smooth fixed-boundary Grad--Shafranov equilibria and the ultrafast variational equilibrium solver VEQ~\cite{Xie2026,Zhang2026}, enabling direct analytical evaluation of radial shaping profiles and their derivatives across entire plasma cross sections.
+
+In this paper, we derive a unified analytical gyrokinetic theory of $\mathcal{R}_{\mathrm{ZF}}(k_r)$ and $f_t$ in $N=2$ MXH geometry covering both the long-wavelength regime ($k_r\rho_{\theta 0}\ll 1$) and arbitrary radial wavelengths ($k_r\rho_{ti0}\sim\mathcal{O}(1)$). A central mathematical insight is that changing the poloidal integration variable from $\theta$ to $\theta_R$ preserves the exact circular magnetic field structure $B(\theta_R)=B_0/(1+\epsilon\cos\theta_R)$ in the low-$\beta$ limit while transferring all MXH shaping into exact flux-surface weights $\tilde{\alpha}_m=2\langle\cos(m\theta_R)\rangle_{\mathrm{FS}}$ without inverting $\theta(\theta_R)$. Combined with an exact $\mathcal{O}(\lambda^2)$ symbolic expansion of the polarization denominator $C_q^2 M_{\mathrm{pol}}$, universal elliptic-integral constants, an $\epsilon$-separated short-wavelength factor $M_{-1}$, and an asymptotically matched arbitrary-wavelength Pad\'e formula, the theory reproduces exact unexpanded numerical benchmarks across all shaping regimes and explains a systematic long-to-short-wavelength shaping reversal for triangularity, elongation, and squareness.
+
+The remainder of the paper is organized as follows. Section~\ref{sec:model} introduces the MXH equilibrium, the general-geometry arbitrary-wavelength RZF formulation, and the $\theta\mapsto\theta_R$ transformation with its parity selection rule. Section~\ref{sec:expansion} presents the $\mathcal{O}(\lambda^2)$ analytical expansion of $C_q^2 M_{\mathrm{pol}}$ and $\tilde{\alpha}_m$, universal elliptic-integral constants, the $\mathcal{O}(k_r^4)$ FBW and short-wavelength asymptotes, the unified arbitrary-$k_r$ Pad\'e closure, and our cancellation-free numerical benchmark. Section~\ref{sec:long} analyzes long-wavelength $\mathcal{R}_{\mathrm{ZF}}(0)$ and $f_t$ across elongation, PT/NT, Shafranov shift, squareness, up-down asymmetry, and finite poloidal magnetic field $B_p^2$. Section~\ref{sec:short} examines arbitrary-wavelength screening, validates the unified Pad\'e formula, and quantifies the wavelength-dependent shaping reversals. Section~\ref{sec:summary} summarizes our conclusions and discusses future extensions and coupling to VEQ.
+
+%===============================================================================
+\section{MXH Geometry and Residual Zonal Flow Formulation}
+\label{sec:model}
+%===============================================================================
+
+\subsection{MXH flux-surface parameterization}
+\label{subsec:mxh}
+
+Following Refs.~\cite{Arbon2021,Xie2026,Zhang2026}, a general axisymmetric flux surface in cylindrical coordinates $(R,\phi,Z)$ is expressed in $N$-harmonic MXH form as
+\begin{align}
+R(r,\theta) &= R_0(r) + r \cos\theta_R(r,\theta), \label{eq:mxh_R}\\
+Z(r,\theta) &= Z_0(r) + \kappa(r) r \sin\theta, \label{eq:mxh_Z}\\
+\theta_R(r,\theta) &= \theta + c_0(r) \nonumber\\
+&\quad + \sum_{n=1}^{N}\bigl[c_n(r)\cos(n\theta) + s_n(r)\sin(n\theta)\bigr]. \label{eq:mxh_thR}
+\end{align}
+We truncate at $N=2$, which accurately represents realistic diverted tokamak cross sections~\cite{Arbon2021,Xie2026}: $\kappa$ is the elongation, $s_1\simeq\arcsin\delta$ is up-down symmetric triangularity ($s_1>0$ for PT, $s_1<0$ for NT), $s_2$ is up-down symmetric squareness, $c_0$ is flux-surface tilt/shear, and $(c_1,c_2)$ capture up-down asymmetric single-null X-point shaping. Dimensionless inverse aspect ratio and radial derivatives are defined by
+\begin{align}
+\epsilon &\equiv \frac{r}{R_0}, \quad s_\kappa \equiv \frac{r}{\kappa}\frac{d\kappa}{dr}, \quad R_0' \equiv \frac{dR_0}{dr}, \nonumber\\
+Z_0' &\equiv \frac{dZ_0}{dr}, \quad r c_n' \equiv r\frac{dc_n}{dr}, \quad r s_n' \equiv r\frac{ds_n}{dr}.
+\label{eq:derivs}
+\end{align}
+
+The cross-sectional Jacobian $\mathcal{J}_{RZ}$, three-dimensional Jacobian $\mathcal{J}$, radial metric $|\nabla r|^2$, and flux-surface average $\langle\cdot\rangle_{\mathrm{FS}}$ are
+\begin{align}
+\mathcal{J}_{RZ} &= R_r Z_\theta - R_\theta Z_r, \qquad \mathcal{J} = R\,\mathcal{J}_{RZ}, \label{eq:jac}\\
+|\nabla r|^2 &= \frac{Z_\theta^2 + R_\theta^2}{\mathcal{J}_{RZ}^2}, \label{eq:gradr2}\\
+\langle A \rangle_{\mathrm{FS}} &\equiv \frac{\oint A\,R\,\mathcal{J}_{RZ}\,d\theta}{\oint R\,\mathcal{J}_{RZ}\,d\theta}. \label{eq:fsa}
+\end{align}
+Writing the axisymmetric magnetic field as $\mathbf{B} = I(\psi)\nabla\phi + \nabla\psi\times\nabla\phi$, we have $B_t = I(\psi)/R$, $B_p = (\psi'/R)|\nabla r|$, and $B = \sqrt{B_t^2 + B_p^2}$. The safety factor $q(r)$ determines $\psi'(r)/I(\psi)$ exactly via
+\begin{equation}
+\frac{\psi'(r)}{I(\psi)} = \frac{C_q r}{q R_0}, \qquad
+C_q \equiv \frac{R_0}{2\pi r}\oint \frac{\mathcal{J}_{RZ}}{R}\,d\theta,
+\label{eq:Cq_def}
+\end{equation}
+so that $B_p/B_0 = (\epsilon C_q/q)|\nabla r|(R_0/R)$ with $B_0 \equiv I(\psi)/R_0$.
+
+\subsection{Exact arbitrary-wavelength gyrokinetic RZF master equation}
+\label{subsec:master}
+
+Consider an initial axisymmetric zonal potential perturbation $\delta\phi(r,t=0)=\phi(0)e^{i S(r)}$ with local radial wavenumber $k_r = dS/dr$ ($k_\psi = k_r/\psi'(r)$) in a single-ion-species Maxwellian deuterium plasma ($v_{ti}=\sqrt{2T_i/m_i}$, $\rho_{ti0}=v_{ti}/\omega_{ci0}$, $\omega_{ci0}=e B_0/m_i$; electron polarization is smaller by $\sim m_e/m_i$ and neglected). By conservation of canonical toroidal angular momentum $p_\phi = e\psi - m_i I v_\parallel/B$ and flux-surface-averaged gyrokinetic quasi-neutrality~\cite{Rosenbluth1998,Xiao2006b,Xiao2007}, the exact collisionless residual zonal flow level at arbitrary $k_r$ is
+\begin{equation}
+\mathcal{R}_{\mathrm{ZF}}(k_r) = \frac{\chi_{\mathrm{cl}}(k_r)}{\chi_{\mathrm{tot}}(k_r)} = \frac{1}{1 + \mathcal{S}_{\mathrm{neo}}(k_r)},
+\label{eq:RZF_master}
+\end{equation}
+where $\mathcal{S}_{\mathrm{neo}}(k_r) = \chi_{\mathrm{neo}}(k_r)/\chi_{\mathrm{cl}}(k_r)$, $\chi_{\mathrm{tot}} = \chi_{\mathrm{cl}} + \chi_{\mathrm{neo}}$, and the classical (FLR) and total gyrokinetic susceptibilities are
+\begin{align}
+\frac{\chi_{\mathrm{cl}}(k_r)}{n_0 e^2/T_i} &= \left\langle 1 - \Gamma_0\bigl(b_i(\theta)\bigr) \right\rangle_{\mathrm{FS}}, \label{eq:chi_cl}\\
+\frac{\chi_{\mathrm{tot}}(k_r)}{n_0 e^2/T_i} &= \biggl\langle \int \frac{d^3v}{n_0}\,F_{0i} \nonumber\\
+&\quad \times \left(1 - \left|\overline{J_0(k_\perp\rho_i)\,e^{i Q}}\right|^2\right) \biggr\rangle_{\mathrm{FS}}. \label{eq:chi_tot}
+\end{align}
+Here $\Gamma_0(b)=I_0(b)e^{-b}$, $b_i(\theta)=\frac{1}{2}k_r^2\rho_{ti0}^2(B_0^2/B^2)|\nabla r|^2$, $k_\perp\rho_i = (v/v_{ti})k_r\rho_{ti0}|\nabla r|(B_0/B)\sqrt{\Lambda B}$ with pitch-angle variable $\Lambda \equiv v_\perp^2/(v^2 B)$, and $\overline{(\cdot)}$ denotes the bounce (trapped) or transit (passing) orbit average weighted by $dl/|v_\parallel|$. Using Eq.~\eqref{eq:Cq_def}, the dimensionless drift-orbit excursion phase $Q$ takes the transparent MXH form
+\begin{align}
+Q(\theta; v,\Lambda,\sigma) &\equiv k_\psi\frac{m_i I}{e}\frac{v_\parallel}{B} \nonumber\\
+&= \frac{k_r\rho_{\theta 0}}{C_q}\,\frac{v_\parallel}{v_{ti}}\,\frac{B_0}{B(\theta)},
+\label{eq:Q_def}
+\end{align}
+where $\rho_{\theta 0} \equiv (q/\epsilon)\rho_{ti0}$ is the nominal poloidal gyroradius and $v_\parallel = \sigma v\sqrt{1-\Lambda B}$ ($\sigma=\pm 1$).
+
+Note an exact symmetry property valid even in arbitrarily up-down asymmetric MXH equilibria: for any trapped particle bouncing between turning points $\theta_1$ and $\theta_2$ ($B(\theta_{1,2})=1/\Lambda$), the dwell measure $dl/|v_\parallel|$ is identical on the co-going ($\sigma=+1$) and counter-going ($\sigma=-1$) legs while $Q$ reverses sign, so
+\begin{equation}
+\overline{J_0(k_\perp\rho_i)\,e^{i Q}}_{\mathrm{trap}} = \overline{J_0(k_\perp\rho_i)\cos|Q|}_{\mathrm{trap}} \in \mathbb{R}
+\label{eq:trap_real}
+\end{equation}
+is strictly real.
+
+\subsection{Long-wavelength reduction, $\theta\mapsto\theta_R$ transformation, and parity selection rule}
+\label{subsec:long_red}
+
+Expanding Eqs.~\eqref{eq:chi_cl}--\eqref{eq:chi_tot} to $\mathcal{O}(k_r^2)$ ($k_r\rho_{\theta 0}\ll 1$, $k_r\rho_{ti0}\ll 1$) yields $\chi_{\mathrm{cl}}/(n_0 e^2/T_i) = \frac{1}{2}k_r^2\rho_{ti0}^2 M_{\mathrm{pol}}$ and $\chi_{\mathrm{neo}}/(n_0 e^2/T_i) = \frac{1}{2}(k_r^2\rho_{\theta 0}^2/C_q^2)\mathcal{I}_{\mathrm{RH}}$, giving the exact long-wavelength shielding ratio
+\begin{align}
+\mathcal{S}_{\mathrm{neo}}^{(0)} &= \frac{q^2}{\epsilon^2\,C_q^2 M_{\mathrm{pol}}}\,\mathcal{I}_{\mathrm{RH}}, \label{eq:Sneo0}\\
+M_{\mathrm{pol}} &\equiv \left\langle \frac{B_0^2}{B^2}|\nabla r|^2 \right\rangle_{\mathrm{FS}}, \label{eq:Mpol_def}
+\end{align}
+where the neoclassical shielding integral $\mathcal{I}_{\mathrm{RH}}$ and companion effective trapped-particle fraction $f_t$~\cite{LinLiu1995,Sauter1999} are
+\begin{align}
+\mathcal{I}_{\mathrm{RH}} &\equiv B_0^2\left[ \left\langle \frac{1}{B^2} \right\rangle_{\mathrm{FS}} - \frac{3}{2}\int_0^{1/B_{\max}} \frac{d\Lambda}{\left\langle \frac{B}{\sqrt{1-\Lambda B}} \right\rangle_{\mathrm{FS}}} \right], \label{eq:I_RH}\\
+f_t &\equiv 1 - \frac{3}{4}\langle B^2 \rangle_{\mathrm{FS}}\int_0^{1/B_{\max}} \frac{\Lambda\,d\Lambda}{\left\langle \sqrt{1-\Lambda B} \right\rangle_{\mathrm{FS}}}. \label{eq:ft_def}
+\end{align}
+
+In the low-$\beta$, large-aspect-ratio analytical model ($B_p^2/B_t^2 \sim \epsilon^2/q^2 \ll 1$, so $B \simeq B_t = B_0 R_0/R$; finite-$B_p^2$ effects are evaluated directly in Sec.~\ref{sec:long}), transforming the integration variable from $\theta$ to the MXH angle $\theta_R$ brings a major simplification:
+\begin{align}
+B(\theta_R) &= \frac{B_0}{1 + \epsilon\cos\theta_R}, \nonumber\\
+B_{\max} &= \frac{B_0}{1-\epsilon}, \qquad B_{\min} = \frac{B_0}{1+\epsilon}.
+\label{eq:B_thR}
+\end{align}
+Thus $B(\theta_R)$ and its extrema are \textit{identically circular} for arbitrary MXH shaping, while all geometric shaping enters the flux-surface average solely through the transformed weight $W_{\mathrm{FS}}(\theta_R) \equiv R(\theta_R)\,\mathcal{J}_{RZ}(\theta(\theta_R))/(\partial_\theta\theta_R)$:
+\begin{equation}
+\frac{W_{\mathrm{FS}}(\theta_R)}{\langle W_{\mathrm{FS}}\rangle}
+= 1 + \sum_{m=1}^{\infty}\bigl[\tilde{\alpha}_m\cos(m\theta_R) + \tilde{\beta}_m\sin(m\theta_R)\bigr].
+\label{eq:W_fourier}
+\end{equation}
+Crucially, because $W_{\mathrm{FS}}(\theta_R)\,d\theta_R = R(\theta)\,\mathcal{J}_{RZ}(\theta)\,d\theta$ cancels $\partial_\theta\theta_R$ identically, the exact Fourier weights require \textit{no inversion} of $\theta(\theta_R)$:
+\begin{align}
+\tilde{\alpha}_m &= 2\bigl\langle \cos\bigl(m\theta_R(\theta)\bigr) \bigr\rangle_{\mathrm{FS}}, \nonumber\\
+\tilde{\beta}_m &= 2\bigl\langle \sin\bigl(m\theta_R(\theta)\bigr) \bigr\rangle_{\mathrm{FS}}.
+\label{eq:am_exact}
+\end{align}
+Furthermore, because $B(\theta_R)$ in Eq.~\eqref{eq:B_thR} is strictly even in $\theta_R$, every odd harmonic $\tilde{\beta}_m\sin(m\theta_R)$ integrates identically to zero against any function of $B(\theta_R)$:
+\begin{equation}
+\oint F\bigl(B(\theta_R)\bigr)\,\sin(m\theta_R)\,d\theta_R \equiv 0.
+\label{eq:parity_rule}
+\end{equation}
+Equation~\eqref{eq:parity_rule} establishes an exact \textit{parity selection rule}: under $B=B_t$, up-down asymmetric MXH harmonics $(c_0,c_1,c_2,Z_0')$ cannot enter $\mathcal{I}_{\mathrm{RH}}$ or $f_t$ at first order $\mathcal{O}(\lambda)$, appearing only at $\mathcal{O}(\lambda^2)$ through their quadratic even-parity contributions to $\tilde{\alpha}_m$ and $C_q^2 M_{\mathrm{pol}}$.
+
+%===============================================================================
+\section{Analytical $\mathcal{O}(\lambda^2)$ Expansion and Arbitrary-Wavelength Pad\'e Closure}
+\label{sec:expansion}
+%===============================================================================
+
+\subsection{Classical polarization denominator $C_q^2 M_{\mathrm{pol}}$ and pure-$c_0$ invariance}
+\label{subsec:Cq2Mpol}
+
+Retaining arbitrary elongation $\kappa\sim\mathcal{O}(1)$ exactly and ordering all 14 remaining $N=2$ MXH and toroidal parameters by a single small shaping parameter $\lambda \ll 1$,
+\begin{align}
+&\epsilon, \; R_0', \; Z_0', \; s_\kappa, \; c_0, \; c_1, \; s_1, \nonumber\\
+&c_2, \; s_2, \; r c_0', \; r c_1', \; r s_1', \; r c_2', \; r s_2' \sim \mathcal{O}(\lambda),
+\label{eq:ordering}
+\end{align}
+the zeroth-order Jacobian $\mathcal{J}_{RZ}^{(0)}=\kappa r$ is independent of $\theta$, enabling exact symbolic expansion through $\mathcal{O}(\lambda^2)$.
+
+For the safety-factor normalization $C_q/\kappa = 1 + C_q^{(1)} + C_q^{(2)} + \mathcal{O}(\lambda^3)$, we obtain
+\begin{align}
+C_q^{(1)} &= \frac{1}{2}s_\kappa - \frac{1}{2}s_2 - \frac{1}{4}r s_2', \label{eq:Cq1}\\
+C_q^{(2)} &= \frac{1}{2}\epsilon^2 - \frac{1}{2}\epsilon R_0' + \frac{3}{8}\epsilon s_1 + \frac{1}{8}\epsilon r s_1' \nonumber\\
+&\quad - \frac{1}{8}s_1^2 - \frac{1}{8}s_1 r s_1' - \frac{1}{4}s_2^2 - \frac{1}{4}s_2 r s_2' - \frac{1}{4}s_2 s_\kappa \nonumber\\
+&\quad - \frac{1}{2}c_0^2 - \frac{1}{2}c_0 c_2 - \frac{1}{2}c_0 r c_0' - \frac{1}{4}c_0 r c_2' \nonumber\\
+&\quad - \frac{3}{8}c_1^2 - \frac{3}{8}c_1 r c_1' - \frac{1}{4}c_2^2 - \frac{1}{4}c_2 r c_0' - \frac{1}{4}c_2 r c_2'. \label{eq:Cq2}
+\end{align}
+
+For the classical polarization denominator entering Eq.~\eqref{eq:Sneo0}, $r s_2'$ cancels identically at first order, yielding
+\begin{equation}
+C_q^2 M_{\mathrm{pol}} = \frac{\kappa^2 + 1}{2}\bigl[1 + \delta_{\mathrm{pol}}^{(1)} + \delta_{\mathrm{pol}}^{(2)} + \mathcal{O}(\lambda^3)\bigr],
+\label{eq:Cq2Mpol}
+\end{equation}
+where
+\begin{equation}
+\delta_{\mathrm{pol}}^{(1)} = \frac{\kappa^2 - 1}{4(\kappa^2 + 1)}s_\kappa - \frac{1}{2}s_2,
+\label{eq:dpol1}
+\end{equation}
+and the complete 30-monomial second-order correction $\delta_{\mathrm{pol}}^{(2)} = \delta_{\mathrm{pol,tor}}^{(2)} + \delta_{\mathrm{pol,sym}}^{(2)} + \delta_{\mathrm{pol,asym}}^{(2)}$ decomposes cleanly into
+\begin{align}
+\delta_{\mathrm{pol,tor}}^{(2)} &= \frac{13\kappa^2+7}{4(\kappa^2+1)}\epsilon^2 - \frac{3(5\kappa^2+3)}{4(\kappa^2+1)}\epsilon R_0' \nonumber\\
+&\quad + \frac{3\kappa^2+1}{4(\kappa^2+1)}(R_0')^2 + \frac{3}{2(\kappa^2+1)}\epsilon s_1 + \frac{3}{4}\epsilon r s_1' \nonumber\\
+&\quad + \frac{\kappa^2-3}{4(\kappa^2+1)}R_0' s_1 - \frac{1}{4}R_0' r s_1' + \frac{1}{4(\kappa^2+1)}s_\kappa^2, \label{eq:dpol2_tor}\\
+\delta_{\mathrm{pol,sym}}^{(2)} &= \frac{29-5\kappa^2}{64(\kappa^2+1)}s_1^2 + \frac{11-3\kappa^2}{32(\kappa^2+1)}s_1 r s_1' \nonumber\\
+&\quad + \frac{3\kappa^2+5}{64(\kappa^2+1)}(r s_1')^2 + \frac{1}{2(\kappa^2+1)}s_2^2 + \frac{1}{32}(r s_2')^2 \nonumber\\
+&\quad + \frac{3-\kappa^2}{16(\kappa^2+1)}s_2 r s_2' - \frac{\kappa^2-1}{2(\kappa^2+1)}s_2 s_\kappa, \label{eq:dpol2_sym}\\
+\delta_{\mathrm{pol,asym}}^{(2)} &= \frac{13\kappa^2-21}{64(\kappa^2+1)}c_1^2 + \frac{11\kappa^2-3}{32(\kappa^2+1)}c_1 r c_1' \nonumber\\
+&\quad + \frac{5\kappa^2+3}{64(\kappa^2+1)}(r c_1')^2 + \frac{\kappa^2}{2(\kappa^2+1)}c_2^2 + \frac{1}{32}(r c_2')^2 \nonumber\\
+&\quad + \frac{3\kappa^2-1}{16(\kappa^2+1)}c_2 r c_2' + \frac{1}{4}c_0 r c_0' + \frac{1}{8}(r c_0')^2 \nonumber\\
+&\quad + \frac{\kappa^2-3}{2(\kappa^2+1)}c_0 c_2 + \frac{\kappa^2-1}{4(\kappa^2+1)}c_0 r c_2' \nonumber\\
+&\quad + \frac{5(\kappa^2-1)}{8(\kappa^2+1)}c_2 r c_0' + \frac{\kappa^2-1}{16(\kappa^2+1)}r c_0' r c_2' \nonumber\\
+&\quad + \frac{\kappa^2+3}{4\kappa^2(\kappa^2+1)}(Z_0')^2 - \frac{3\kappa^2-1}{4\kappa(\kappa^2+1)}Z_0' c_1 \nonumber\\
+&\quad - \frac{1}{4\kappa}Z_0' r c_1'. \label{eq:dpol2_asym}
+\end{align}
+
+Remarkably, $c_0^2$ vanishes identically from Eq.~\eqref{eq:dpol2_asym}. For a pure MXH tilt ($c_0\neq 0$ with all other shaping parameters zero), $\mathcal{J}_{RZ}=\kappa r\cos c_0$ is independent of $\theta$ and $d\theta_R = d\theta$, so under $B=B_t$ the weight $W_{\mathrm{FS}}(\theta_R)/\langle W_{\mathrm{FS}}\rangle = 1+\epsilon\cos\theta_R$ is strictly independent of $c_0$ even at arbitrary finite $\epsilon$, making $\mathcal{I}_{\mathrm{RH}}$ and $f_t$ \textit{non-perturbatively invariant to arbitrary $c_0$}. Meanwhile, $C_q \propto \cos c_0$ and $M_{\mathrm{pol}}|_{\epsilon=0} \propto 1/\cos^2 c_0$ cancel identically in $C_q^2 M_{\mathrm{pol}}$ in the $\epsilon\to 0$ limit (and through $\mathcal{O}(\lambda^2)$ at finite $\epsilon$), while at finite $\epsilon$ an $\mathcal{O}(\epsilon^2 c_0^2)$ coupling between $(R/R_0)^3$ and $Z_\theta^2=\kappa^2 r^2\cos^2(\theta_R-c_0)$ introduces only a $\sim 0.1\%$ shift in $\mathcal{R}_{\mathrm{ZF}}(0)$. As shown in Sec.~\ref{sec:short}, however, FLR effects at finite $k_r\rho_{ti0}$ depend on $M_{\mathrm{pol}}\propto 1/\cos^2 c_0$ alone and visibly break pure-$c_0$ invariance at short wavelengths.
+
+\subsection{Even $\theta_R$-weights $\tilde{\alpha}_m$ and universal elliptic constants}
+\label{subsec:weights_univ}
+
+Evaluating Eq.~\eqref{eq:am_exact} symbolically through $\mathcal{O}(\lambda^2)$ gives four non-vanishing even weights $\tilde{\alpha}_m = \tilde{\alpha}_m^{(1)} + \tilde{\alpha}_m^{(2)}$ ($m=1,\dots,4$). At first order:
+\begin{align}
+\tilde{\alpha}_1^{(1)} &= \epsilon + R_0' - \frac{3}{4}s_1 - \frac{1}{4}r s_1', \label{eq:a1_1}\\
+\tilde{\alpha}_2^{(1)} &= -s_2 - \frac{1}{2}s_\kappa, \label{eq:a2_1}\\
+\tilde{\alpha}_3^{(1)} &= -\frac{1}{4}(s_1 - r s_1'), \qquad
+\tilde{\alpha}_4^{(1)} = -\frac{1}{2}s_2 + \frac{1}{4}r s_2'. \label{eq:a34_1}
+\end{align}
+At second order, up-down asymmetric harmonics $(c_0,c_1,c_2)$ enter alongside symmetric cross-terms:
+\begin{align}
+\tilde{\alpha}_1^{(2)} &= -\frac{3}{2}c_0 c_1 - \frac{1}{2}c_0 r c_1' - \frac{3}{2}c_1 c_2 - \frac{1}{2}c_1 r c_0' \nonumber\\
+&\quad - \frac{1}{2}c_1 r c_2' - \frac{1}{2}c_2 r c_1' + \frac{1}{4}R_0' r s_2' - \frac{1}{2}R_0' s_\kappa \nonumber\\
+&\quad - \frac{1}{2}\epsilon s_2 - \frac{1}{4}\epsilon s_\kappa - \frac{1}{16}r s_1' r s_2' - \frac{1}{8}r s_1' s_2 \nonumber\\
+&\quad + \frac{1}{8}r s_1' s_\kappa - \frac{3}{16}s_1 r s_2' - \frac{3}{8}s_1 s_2 + \frac{1}{8}s_1 s_\kappa, \label{eq:a1_2}\\
+\tilde{\alpha}_2^{(2)} &= -3 c_0 c_2 + \frac{1}{2}c_0 r c_0' - \frac{1}{2}c_0 r c_2' - \frac{3}{4}c_1^2 - \frac{3}{4}c_2^2 \nonumber\\
+&\quad - \frac{1}{2}c_2 r c_0' - \frac{1}{8}c_2 r c_2' + \frac{1}{2}\epsilon R_0' - R_0' s_1 \nonumber\\
+&\quad - \frac{1}{2}\epsilon s_1 + \frac{1}{2}s_1 r s_1' + \frac{3}{8}s_2 r s_2' - \frac{1}{8}r s_2' s_\kappa \nonumber\\
+&\quad + \frac{3}{4}s_1^2 + \frac{1}{4}s_2^2 + \frac{1}{4}s_2 s_\kappa + \frac{1}{4}s_\kappa^2, \label{eq:a2_2}
+\end{align}
+with analogous closed-form expressions for $\tilde{\alpha}_3^{(2)}$ and $\tilde{\alpha}_4^{(2)}$ retained in our symbolic suite.
+
+Separating the circular toroidal weight $w_{\mathrm{circ}}(\theta_R) = 1 + \epsilon\cos\theta_R$ from the pure shaping deviations $\Delta\tilde{\alpha}_1 \equiv \tilde{\alpha}_1 - \epsilon$ and $\Delta\tilde{\alpha}_m \equiv \tilde{\alpha}_m$ ($m\ge 2$), the integrals $\mathcal{I}_{\mathrm{RH}}$ and $f_t$ expand in terms of \textit{device-independent universal elliptic-integral constants}:
+\begin{align}
+\frac{\mathcal{I}_{\mathrm{RH}}}{\epsilon^{3/2}} &= c_0^{\mathrm{RH}}(\epsilon) + \sum_{m=1}^{4}\bigl[ c_m^{\mathrm{RH}}(\epsilon)\Delta\tilde{\alpha}_m + c_{mm}^{\mathrm{RH}}(\Delta\tilde{\alpha}_m)^2 \bigr] \nonumber\\
+&\quad + c_{12}^{\mathrm{RH}}\Delta\tilde{\alpha}_1\Delta\tilde{\alpha}_2, \label{eq:I_RH_exp}\\
+\frac{f_t}{\sqrt{\epsilon}} &= d_0^t(\epsilon) + \sum_{m=1}^{4}\bigl[ d_m^t(\epsilon)\Delta\tilde{\alpha}_m + d_{mm}^t(\Delta\tilde{\alpha}_m)^2 \bigr] \nonumber\\
+&\quad + d_{12}^t\Delta\tilde{\alpha}_1\Delta\tilde{\alpha}_2, \label{eq:ft_exp}
+\end{align}
+where $c_m^{\mathrm{RH}}(\epsilon) = c_{(0)} + c_{(1)}\sqrt{\epsilon} + c_{(2)}\epsilon$, while for $f_t/\sqrt{\epsilon}$ the $\mathcal{O}(\sqrt{\epsilon})$ term vanishes identically (no $\mathcal{O}(\epsilon)$ term in $f_t$) so the true asymptotic basis is $d_m^t(\epsilon) = d_{(0)} + d_{(2)}\epsilon + d_{(3)}\epsilon^{3/2}$. Table~\ref{tab:univ} summarizes all universal constants. Notably, $c_0^{\mathrm{RH}}(\epsilon) = 1.6365 + 0.5000\sqrt{\epsilon} + 0.3610\epsilon$ reproduces both the Rosenbluth--Hinton constant $1.635$~\cite{Rosenbluth1998} and the exact $+0.5\sqrt{\epsilon}$ finite-aspect-ratio coefficient of Xiao and Catto~\cite{Xiao2006a}, $c_2^{\mathrm{RH}}(\epsilon)$ contains an exact $+0.2500\sqrt{\epsilon}$ term, and $d_0^t(0) = 1.4624$ recovers the Lin-Liu--Miller trapped-fraction constant~\cite{LinLiu1995}.
+
+\begin{table*}[t]
+\caption{Device-independent universal elliptic-integral constants for the circular baseline and MXH even-harmonic sensitivities $\Delta\tilde{\alpha}_m$ ($m=1,\dots,4$). Here $\mathcal{I}_{\mathrm{RH}}/\epsilon^{3/2}$ uses the $(1, \sqrt{\epsilon}, \epsilon)$ asymptotic basis, whereas $f_t/\sqrt{\epsilon}$ uses its true $(1, \epsilon, \epsilon^{3/2})$ basis (since the $\mathcal{O}(\sqrt{\epsilon})$ term vanishes identically).}
+\label{tab:univ}
+\footnotesize
+\begin{ruledtabular}
+\begin{tabular}{lccccccccc}
+ & \multicolumn{4}{c}{$\mathcal{I}_{\mathrm{RH}}/\epsilon^{3/2}$ $[1, \sqrt{\epsilon}, \epsilon]$} & \multicolumn{4}{c}{$f_t/\sqrt{\epsilon}$ $[1, \epsilon, \epsilon^{3/2}]$} & $\mathcal{I}_{\mathrm{FBW}}/\epsilon^{5/2}$ \\
+\cmidrule(lr){2-5} \cmidrule(lr){6-9} \cmidrule(lr){10-10}
+Term & $c_{(0)}$ & $c_{(1)}$ & $c_{(2)}$ & $c_{mm}$ & $d_{(0)}$ & $d_{(2)}$ & $d_{(3)}$ & $d_{mm}$ & $b_{(0)}$ \\
+\hline
+Baseline ($m=0$) & $+1.6365$ & $+0.5000$ & $+0.3610$ & --- & $+1.4624$ & $-0.2088$ & $-0.8006$ & --- & $+0.3328^\text{a}$ \\
+$m=1$ ($\Delta\tilde{\alpha}_1$) & $+0.7218$ & $+0.0007$ & $+0.0849$ & $-0.2121$ & $+0.3980$ & $-0.7989$ & $+0.1507$ & $-0.0394$ & $+0.2930$ \\
+$m=2$ ($\Delta\tilde{\alpha}_2$) & $+0.3146$ & $+0.2500$ & $-0.1257$ & $-0.0140$ & $-0.0207$ & $-0.0517$ & $-0.3262$ & $-0.0005$ & $+0.0990$ \\
+$m=3$ ($\Delta\tilde{\alpha}_3$) & $-0.0618$ & $0.0000$ & $-0.1000$ & $-0.0039$ & $+0.0043$ & $-0.0026$ & $+0.0152$ & $0.0000$ & $-0.0320$ \\
+$m=4$ ($\Delta\tilde{\alpha}_4$) & $+0.0252$ & $0.0000$ & $+0.0274$ & $-0.0017$ & $-0.0014$ & $+0.0009$ & $-0.0005$ & $0.0000$ & $+0.0084$ \\
+Cross ($m=1,2$) & \multicolumn{4}{c}{$c_{12}^{\mathrm{RH}} = +0.0770$} & \multicolumn{4}{c}{$d_{12}^t = +0.0078$} & --- \\
+\end{tabular}
+\end{ruledtabular}
+{\raggedright\footnotesize $^\text{a}$Finite-$\epsilon$ baseline: $b_0^{\mathrm{FBW}}(\epsilon) = 0.3328 - 0.0001\sqrt{\epsilon} + 0.6494\epsilon$.\par}
+\end{table*}
+
+\subsection{Finite-banana-width $\mathcal{O}(k_r^4)$ expansion, $\epsilon$-separated $M_{-1}$, and unified Pad\'e closure}
+\label{subsec:pade}
+
+To extend the MXH theory to arbitrary radial wavelengths, we evaluate both the $\mathcal{O}(k_r^4)$ FBW correction and the $k_r\rho_{ti0}\gg 1$ short-wavelength asymptote. Expanding Eq.~\eqref{eq:chi_tot} to $\mathcal{O}(k_r^4\rho_{\theta 0}^4)$ (which dominates over $\mathcal{O}(k_r^4\rho_{ti0}^4)$ FLR terms by $q^4/\epsilon^{3/2}\gg 1$) gives
+\begin{equation}
+\frac{\chi_{\mathrm{neo}}(k_r)}{n_0 e^2/T_i} = \frac{k_r^2\rho_{\theta 0}^2}{2 C_q^2}\mathcal{I}_{\mathrm{RH}} - \frac{k_r^4\rho_{\theta 0}^4}{C_q^4}\mathcal{I}_{\mathrm{FBW}} + \mathcal{O}(k_r^6),
+\label{eq:chineo_k4}
+\end{equation}
+where $\hat{q}\equiv\sigma\sqrt{1-\Lambda B}(B_0/B)$ and
+\begin{align}
+\mathcal{I}_{\mathrm{FBW}} &\equiv \frac{15}{8}\biggl\langle \int_0^{1/B}\frac{B\,d\Lambda}{\sqrt{1-\Lambda B}} \nonumber\\
+&\quad \times \left[\frac{1}{12}\overline{\hat{q}^4} + \frac{1}{4}(\overline{\hat{q}^2})^2 - \frac{1}{3}\overline{\hat{q}}\,\overline{\hat{q}^3}\right] \biggr\rangle_{\mathrm{FS}},
+\label{eq:I_FBW_def}
+\end{align}
+with $\overline{(\cdot)}$ denoting the transit average for passing particles ($\Lambda < 1/B_{\max}$) and the bounce average (where $\overline{\hat{q}}=\overline{\hat{q}^3}=0$) for trapped particles ($\Lambda > 1/B_{\max}$). In $\theta_R$-coordinates, $\mathcal{I}_{\mathrm{FBW}}/\epsilon^{5/2} = b_0^{\mathrm{FBW}}(\epsilon) + \sum_{m=1}^{4} b_m^{\mathrm{FBW}}\Delta\tilde{\alpha}_m$ (Table~\ref{tab:univ}). Because $C_q\simeq\kappa$, the relative FBW reduction of neoclassical shielding scales as
+\begin{equation}
+\frac{\delta\chi_{\mathrm{neo}}^{(4)}}{\chi_{\mathrm{neo}}^{(2)}} = -\frac{2\mathcal{I}_{\mathrm{FBW}}}{\mathcal{I}_{\mathrm{RH}}}\,\frac{k_r^2\rho_{\theta 0}^2}{C_q^2} \propto -\frac{k_r^2 q^2\rho_{ti0}^2}{\epsilon\,\kappa^2},
+\label{eq:fbw_scaling}
+\end{equation}
+capturing the $1/\kappa^2$ reduction of squared banana width with elongation alongside full MXH shaping modulation.
+
+At ultra-short wavelengths ($k_r\rho_{ti0}\gg 1$), $J_0(k_\perp\rho_i)\to 0$ drives $\chi_{\mathrm{tot}}\to n_0 e^2/T_i$ faster than $\Gamma_0(b_i)\simeq (2\pi b_i)^{-1/2}$, yielding the exact MXH short-wavelength asymptote:
+\begin{align}
+\mathcal{R}_{\mathrm{ZF}}(k_r\rho_{ti0}\gg 1) &\simeq 1 - \frac{M_{-1}}{\sqrt{\pi}\,k_r\rho_{ti0}}, \label{eq:short_asymp}\\
+M_{-1} &\equiv \left\langle \frac{B}{B_0|\nabla r|} \right\rangle_{\mathrm{FS}}. \label{eq:Minv1_def}
+\end{align}
+Under $B=B_t=B_0 R_0/R$, $R$ cancels $1/R$ identically in the numerator of $M_{-1}$:
+\begin{equation}
+M_{-1} = \frac{\left\langle \mathcal{J}_{RZ}^2 / \sqrt{Z_\theta^2 + R_\theta^2} \right\rangle_\theta}{\left\langle (R/R_0)\,\mathcal{J}_{RZ} \right\rangle_\theta}.
+\label{eq:Minv1_exact}
+\end{equation}
+Because the numerator of Eq.~\eqref{eq:Minv1_exact} is strictly independent of $\epsilon$, \textit{all} $\mathcal{O}(\epsilon\lambda)$ dependence of $M_{-1}$ arises exclusively from the normalized flux-surface volume denominator $\mathcal{V}_{\mathrm{norm}}\equiv\langle(R/R_0)\mathcal{J}_{RZ}\rangle_\theta/(\kappa r)$, whose exact symbolic $\epsilon$-shift is $\mathcal{V}_{\mathrm{norm}}-\mathcal{V}_{\mathrm{norm}}|_{\epsilon=0}=\frac{1}{2}\epsilon R_0'-\frac{3}{8}\epsilon s_1-\frac{1}{8}\epsilon r s_1'$. Adopting the parameter convention $K(m)\equiv\int_0^{\pi/2}(1-m\sin^2\theta)^{-1/2}\,d\theta$ for the complete elliptic integral of the first kind, the exact elliptical baseline ($\kappa\ge 1$) is $M_{-1}^{\mathrm{ell}}=(2/\pi)K(1-\kappa^{-2})$, and combining it with the exact volume ratio yields
+\begin{align}
+M_{-1} &\simeq M_{-1}^{\mathrm{ell}}\sqrt{\frac{M_{\mathrm{pol}}^{\mathrm{ell}}}{M_{\mathrm{pol}}\big|_{\epsilon=0}}} \nonumber\\
+&\quad \times \left(1 - \frac{1}{2}\epsilon R_0' + \frac{3}{8}\epsilon s_1 + \frac{1}{8}\epsilon r s_1'\right).
+\label{eq:Minv1_ana}
+\end{align}
+Equation~\eqref{eq:Minv1_ana} is exact for arbitrary pure ellipses, preserves exact $M_{-1}\propto\cos c_0$ scaling for pure tilt $c_0$, and immediately predicts that PT ($s_1>0$) \textit{increases} $M_{-1}$ whereas NT ($s_1<0$) \textit{decreases} $M_{-1}$—the exact physical mechanism driving the short-wavelength PT/NT reversal.
+
+Matching all three asymptotic regimes—$\mathcal{O}(k_r^2)$, $\mathcal{O}(k_r^4)$ FBW, and $k_r\rho_{ti0}\gg 1$—yields our unified arbitrary-wavelength MXH Pad\'e closure:
+\begin{align}
+\bar{\chi}_{\mathrm{cl}}(k_r) &= \gamma_{\mathrm{FLR}}\bigl[1 - \Gamma_0(\bar{b})\bigr] \nonumber\\
+&\quad + (1-\gamma_{\mathrm{FLR}})\bigl(1 - e^{-\bar{b}}\bigr), \label{eq:pade_cl}\\
+\bar{\chi}_{\mathrm{neo}}(k_r) &= \frac{(1-\bar{\chi}_{\mathrm{cl}})\,\chi_{\mathrm{neo}}^{(2)}}{(1-\bar{\chi}_{\mathrm{cl}})\bigl[1 + \Gamma_{\mathrm{FBW}}(k_r)\bigr] + \chi_{\mathrm{neo}}^{(2)}}, \label{eq:pade_neo}\\
+\mathcal{R}_{\mathrm{ZF}}^{\mathrm{an}}(k_r) &= \frac{\bar{\chi}_{\mathrm{cl}}(k_r)}{\bar{\chi}_{\mathrm{cl}}(k_r) + \bar{\chi}_{\mathrm{neo}}(k_r)}, \label{eq:pade_RZF}
+\end{align}
+where $\bar{b}\equiv\frac{1}{2}k_r^2\rho_{ti0}^2 M_{\mathrm{pol}}$, $\gamma_{\mathrm{FLR}}\equiv M_{-1}\sqrt{M_{\mathrm{pol}}}$, $\chi_{\mathrm{neo}}^{(2)}\equiv\frac{k_r^2\rho_{\theta 0}^2}{2 C_q^2}\mathcal{I}_{\mathrm{RH}}$, and $\Gamma_{\mathrm{FBW}}(k_r)\equiv\max\!\bigl(\frac{2\mathcal{I}_{\mathrm{FBW}}}{\mathcal{I}_{\mathrm{RH}}} - \frac{1}{2}\mathcal{I}_{\mathrm{RH}},\,0\bigr)\frac{k_r^2\rho_{\theta 0}^2}{C_q^2}$. Equation~\eqref{eq:pade_RZF} recovers Eq.~\eqref{eq:Sneo0} at $k_r\to 0$, Eq.~\eqref{eq:chineo_k4} at $\mathcal{O}(k_r^4)$, and Eq.~\eqref{eq:short_asymp} at $k_r\rho_{ti0}\gg 1$.
+
+\subsection{Cancellation-free numerical benchmark and $\mathcal{O}(\lambda^3)$ convergence}
+\label{subsec:num_bench}
+
+Evaluating Eq.~\eqref{eq:chi_tot} numerically at small $k_r\rho_{ti0}\ll 1$ via $1 - \langle\int F_{0i}|\overline{J_0 e^{iQ}}|^2\rangle$ suffers from catastrophic cancellation and turning-point singularity errors. To construct an accurate reference solver across $k_r\rho_{ti0}\in[10^{-4}, 4.0]$ for arbitrary up-down asymmetric MXH equilibria (with either $B=B_t$ or exact $B=\sqrt{B_t^2+B_p^2}$), we combine three numerical methods:
+\begin{enumerate}
+\item \textit{Cancellation-free phase-centered integrand}: For passing particles, shifting $Q$ by its exact transit average ($\tilde{Q}=Q-\overline{Q}$, $|e^{i\overline{Q}}|^2\equiv 1$) and writing $\cos\tilde{Q}=1-2\sin^2(\tilde{Q}/2)$ yields $1-|\overline{J_0 e^{iQ}}|^2 = 2\delta_R - \delta_R^2 - \delta_I^2$ with $\delta_R\equiv\overline{(1-J_0)+2 J_0\sin^2(\tilde{Q}/2)}\ge 0$, eliminating subtraction error down to $k_r\rho_{ti0}=10^{-6}$.
+\item \textit{Turning-point desingularization}: For each trapped $\Lambda$, exact turning points $\theta_1<\theta_{\min}<\theta_2$ ($1-\Lambda B(\theta_{1,2})=0$) are bracketed to $10^{-13}$ and mapped via $\theta(\psi)=\frac{\theta_1+\theta_2}{2}+\frac{\theta_2-\theta_1}{2}\sin\psi$ ($\psi\in[-\pi/2,\pi/2]$), canceling both $1/\sqrt{1-\Lambda B}$ singularities identically.
+\item \textit{Hyperbolic passing clustering}: Barely passing integrals near $\theta_{\max}$ are resolved with a smooth $\theta(s)=\theta_{\max}+\pi\sinh(10 s)/\sinh(10)$ Gauss--Legendre grid.
+\end{enumerate}
+Across all seven test geometries in Table~\ref{tab:kr_bench}, the arbitrary-$k_r$ solver evaluated at $k_r\rho_{ti0}=10^{-4}$ agrees with the direct long-wavelength integral Eq.~\eqref{eq:Sneo0} to $|\mathcal{R}_{\mathrm{ZF}}(10^{-4})-\mathcal{R}_{\mathrm{ZF}}(0)|\le 5.1\times 10^{-9}$, with total phase-space normalization error $<4.7\times 10^{-8}$.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{rzf_fig1_shapes_conv_eps.pdf}
+\caption{(a) Representative $N=2$ MXH flux surfaces analyzed in this work, including pure elongation ($\kappa=1.5$), PT ($s_1=+0.35$), NT ($s_1=-0.35$), squareness ($s_2=-0.20$), pure tilt ($c_0=+0.20$), and the unified single-null full MXH equilibrium. (b) Log--log asymptotic $\mathcal{O}(\lambda^3)$ convergence of $C_q^2 M_{\mathrm{pol}}$, $C_q$, and $M_{\mathrm{pol}}$ across all 14 small parameters scaled uniformly by $\lambda$ along two independent directions (PT/single-null Table~\ref{tab:conv} and NT-dominated). (c) Elongation and finite-$\epsilon$ scaling of $\mathcal{R}_{\mathrm{ZF}}(0)$ at $q=2.0$ compared with exact numerical MXH and the circular Rosenbluth--Hinton limit $1.635 q^2/\sqrt{\epsilon}$~\cite{Rosenbluth1998}.}
+\label{fig:shapes_conv_eps}
+\end{figure*}
+
+Figure~\ref{fig:shapes_conv_eps}(a) illustrates the six representative $N=2$ MXH flux surfaces studied below. Figure~\ref{fig:shapes_conv_eps}(b) and Table~\ref{tab:conv} verify exact $\mathcal{O}(\lambda^3)$ convergence of our closed-form expressions for $C_q^2 M_{\mathrm{pol}}$, $C_q$, and $M_{\mathrm{pol}}$ across all 14 small parameters simultaneously along both a PT/single-null direction ($\kappa=1.6$, $s_\kappa=0.3$, $\epsilon=0.2$, $R_0'=-0.2$, $Z_0'=0.1$, $c_0=r c_0'=0.1$, $c_1=r c_1'=0.15$, $s_1=r s_1'=0.3$, $c_2=r c_2'=0.1$, $s_2=r s_2'=-0.15$) and an independent NT-dominated direction ($\kappa=1.4$).
+
+\begin{table*}[t]
+\caption{Asymptotic $\mathcal{O}(\lambda^3)$ truncation errors of the analytical $\mathcal{O}(\lambda^2)$ formulas for $C_q^2 M_{\mathrm{pol}}$, $C_q$, and $M_{\mathrm{pol}}$ as all 14 small parameters (shared PT/single-null object with Fig.~\ref{fig:shapes_conv_eps}(b), $\kappa=1.6$) are scaled uniformly by $\lambda$.}
+\label{tab:conv}
+\begin{ruledtabular}
+\begin{tabular}{cccc}
+$\lambda$ & $|\Delta(C_q^2 M_{\mathrm{pol}})|$ & $|\Delta C_q|$ & $|\Delta M_{\mathrm{pol}}|$ \\
+\hline
+1.00 & $2.91\times 10^{-1}$ & $9.38\times 10^{-3}$ & $6.58\times 10^{-2}$ \\
+0.50 & $1.78\times 10^{-2}$ & $1.26\times 10^{-3}$ & $1.43\times 10^{-2}$ \\
+0.25 & $1.39\times 10^{-3}$ & $1.62\times 10^{-4}$ & $2.20\times 10^{-3}$ \\
+0.10 & $5.95\times 10^{-5}$ & $1.06\times 10^{-5}$ & $1.58\times 10^{-4}$ \\
+0.05 & $6.23\times 10^{-6}$ & $1.33\times 10^{-6}$ & $2.06\times 10^{-5}$ \\
+\end{tabular}
+\end{ruledtabular}
+\end{table*}
+
+%===============================================================================
+\section{Long-Wavelength Residual Zonal Flows and Trapped Fraction}
+\label{sec:long}
+%===============================================================================
+
+\subsection{Elongation, finite-$\epsilon$, and PT/NT--Shafranov shift physics}
+\label{subsec:long_ptnt}
+
+Figure~\ref{fig:shapes_conv_eps}(c) shows the elongation and finite-$\epsilon$ scaling of $\mathcal{R}_{\mathrm{ZF}}(0)$ for $\kappa\in\{1.0, 1.5, 2.0\}$ at $q=2.0$. Increasing elongation strongly raises $\mathcal{R}_{\mathrm{ZF}}(0)$ via the $2/(\kappa^2+1)$ scaling of $\mathcal{S}_{\mathrm{neo}}^{(0)}$ (at $\epsilon=0.2$, $\mathcal{R}_{\mathrm{ZF}}(0)$ rises from $0.0601$ at $\kappa=1.0$ to $0.0950$ at $\kappa=1.5$ and $0.1397$ at $\kappa=2.0$), while retaining $+0.5000\sqrt{\epsilon}+0.3610\epsilon$ in $c_0^{\mathrm{RH}}(\epsilon)$ reproduces exact unexpanded numerical curves within $0.38\%$ up to $\epsilon=0.32$. In the small-shaping, small-$\epsilon$ limit around $\kappa=1$~\cite{Xiao2006a}, our analytical formulas yield the relative neoclassical shielding sensitivities $\partial\ln\mathcal{S}_{\mathrm{neo}}^{(0)}/\partial\kappa = -1.000$, $\partial\ln\mathcal{S}_{\mathrm{neo}}^{(0)}/\partial R_0' = +0.441$, and $\partial\ln\mathcal{S}_{\mathrm{neo}}^{(0)}/\partial s_1 = -0.441$ (for $r s_1'=s_1$, or $-0.331$ for $r s_1'=0$), in direct agreement with weak-shaping theory~\cite{Xiao2006a}.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.90\textwidth]{rzf_fig2_pt_nt_and_shafranov.pdf}
+\caption{Long-wavelength (a) residual zonal flow $\mathcal{R}_{\mathrm{ZF}}(0)$ and (b) effective trapped-particle fraction $f_t$ versus triangularity $s_1$ ($r s_1' = s_1$) for Shafranov shift gradients $R_0'=0.0$, $-0.15$, $-0.30$ ($\kappa=1.5$, $\epsilon=0.2$, $q=2.0$). Solid lines: unexpanded numerical MXH ($B=B_t$); open circles: analytical MXH formulas.}
+\label{fig:pt_nt}
+\end{figure*}
+
+Figure~\ref{fig:pt_nt} displays $\mathcal{R}_{\mathrm{ZF}}(0)$ and $f_t$ versus triangularity $s_1\in[-0.42,+0.42]$ ($r s_1'=s_1$) for $R_0'\in\{0.0,-0.15,-0.30\}$ at $\kappa=1.5$, $\epsilon=0.2$, $q=2.0$. Both panels are governed transparently by Eq.~\eqref{eq:a1_1},
+\begin{equation}
+\Delta\tilde{\alpha}_1^{(1)} = R_0' - \frac{3}{4}s_1 - \frac{1}{4}r s_1',
+\label{eq:a1_phys}
+\end{equation}
+multiplied by the positive universal sensitivities $c_1^{\mathrm{RH}}\simeq +0.722$ and $d_1^t\simeq +0.398$:
+\begin{itemize}
+\item In \textit{negative triangularity} ($s_1, r s_1' < 0$), $\Delta\tilde{\alpha}_1^{(1)} > 0$ shifts flux-surface volume toward the outboard low-field side ($\theta_R=0$), increasing $f_t$ ($0.613\to 0.644$ at $s_1=-0.30$) and enhancing neoclassical shielding $\mathcal{I}_{\mathrm{RH}}$, thereby \textit{lowering} $\mathcal{R}_{\mathrm{ZF}}(0)$ ($0.0950\to 0.0812$).
+\item In \textit{positive triangularity} ($s_1, r s_1' > 0$) and under outward Shafranov shift ($R_0'<0$), $\Delta\tilde{\alpha}_1^{(1)} < 0$ concentrates flux-surface volume on the high-field side ($\theta_R=\pi$), lowering $f_t$ ($0.576$ at $s_1=+0.30$) and raising $\mathcal{R}_{\mathrm{ZF}}(0)$ ($0.1129$, or $0.1175$ for $R_0'=-0.20$ alone).
+\end{itemize}
+Equation~\eqref{eq:a1_phys} provides a compact analytical explanation of the NT zonal-flow screening enhancement identified numerically by Singh and Diamond~\cite{Singh2022}.
+
+\subsection{Squareness, up-down asymmetry, and finite poloidal field $B_p^2$}
+\label{subsec:long_sq_asym}
+
+Figure~\ref{fig:sq_asym} and Table~\ref{tab:lw_bench} quantify squareness, elongation shear, up-down asymmetry, finite poloidal magnetic field $B_p^2$, and the accuracy of Eq.~\eqref{eq:Minv1_ana} for $M_{-1}$ at $\epsilon=0.2$, $q=2.0$.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.90\textwidth]{rzf_fig3_squareness_and_asymmetry.pdf}
+\caption{(a) Long-wavelength $\mathcal{R}_{\mathrm{ZF}}(0)$ versus squareness $s_2$ ($r s_2'=s_2$) for $s_\kappa=0.0$ and $0.3$ ($\kappa=1.5$, $\epsilon=0.2$, $q=2.0$), comparing exact $B_t$-only (solid), exact $B=\sqrt{B_t^2+B_p^2}$ (dashed), and analytical MXH (circles). (b) Verification of the parity selection rule across up-down asymmetric parameters $c_0$, $c_1$ ($r c_1'=c_1$), and $c_2$ ($r c_2'=c_2$): pure tilt $c_0$ is nearly invariant (within $\sim 0.1\%$ at $\epsilon=0.2$) while $c_1, c_2$ enter only at $\mathcal{O}(\lambda^2)$.}
+\label{fig:sq_asym}
+\end{figure*}
+
+\begin{table*}[t]
+\caption{Long-wavelength ($\epsilon=0.2$, $q=2.0$) benchmark comparing unexpanded numerical MXH with $B=B_t$ ($\mathcal{R}_{\mathrm{ZF}}^{B_t}$, $f_t^{B_t}$, $M_{-1}^{\mathrm{ex}}$), exact $B=\sqrt{B_t^2+B_p^2}$ ($\mathcal{R}_{\mathrm{ZF}}^{B_p}$), and analytical MXH formulas ($\mathcal{R}_{\mathrm{ZF}}^{\mathrm{an}}$, $f_t^{\mathrm{an}}$, $M_{-1}^{\mathrm{an}}$).}
+\label{tab:lw_bench}
+\footnotesize
+\begin{ruledtabular}
+\begin{tabular}{lccccccccc}
+Configuration & $\mathcal{R}_{\mathrm{ZF}}^{B_t}$ & $\mathcal{R}_{\mathrm{ZF}}^{B_p}$ & $\mathcal{R}_{\mathrm{ZF}}^{\mathrm{an}}$ & Err$_\mathcal{R}$ & $f_t^{B_t}$ & $f_t^{\mathrm{an}}$ & Err$_{f_t}$ & $M_{-1}^{\mathrm{ex}}$ & $M_{-1}^{\mathrm{an}}$ \\
+\hline
+Circular ($\kappa=1.0$) & 0.0601 & 0.0601 & 0.0598 & $0.36\%$ & 0.6129 & 0.6033 & $1.57\%$ & 1.0000 & 1.0000 \\
+Pure ellipse ($\kappa=1.5$) & 0.0950 & 0.0942 & 0.0946 & $0.38\%$ & 0.6129 & 0.6033 & $1.57\%$ & 1.2123 & 1.2123 \\
+Pure ellipse ($\kappa=2.0$) & 0.1397 & 0.1368 & 0.1392 & $0.38\%$ & 0.6129 & 0.6033 & $1.57\%$ & 1.3729 & 1.3729 \\
+Elong.\ shear ($s_\kappa=0.3$) & 0.1008 & 0.0989 & 0.1002 & $0.59\%$ & 0.6139 & 0.6050 & $1.44\%$ & 1.4427 & 1.3600 \\
+Shafranov ($R_0'=-0.20$) & 0.1175 & 0.1190 & 0.1152 & $2.00\%$ & 0.5888 & 0.5807 & $1.38\%$ & 1.2593 & 1.2220 \\
+PT ($s_1=+0.30$) & 0.1129 & 0.1131 & 0.1124 & $0.48\%$ & 0.5758 & 0.5657 & $1.77\%$ & 1.2313 & 1.2120 \\
+NT ($s_1=-0.30$) & 0.0812 & 0.0801 & 0.0803 & $1.04\%$ & 0.6442 & 0.6318 & $1.92\%$ & 1.1612 & 1.1414 \\
+Squareness ($s_2=-0.20$) & 0.1003 & 0.0990 & 0.0980 & $2.32\%$ & 0.6114 & 0.5995 & $1.94\%$ & 1.3149 & 1.2883 \\
+Pure tilt ($c_0=+0.20$) & 0.0949 & 0.0941 & 0.0946 & $0.24\%$ & 0.6129 & 0.6033 & $1.57\%$ & 1.1970 & 1.1887 \\
+Up-down asym.\ ($c_1=0.25$) & 0.0976 & 0.0968 & 0.0970 & $0.62\%$ & 0.6132 & 0.6046 & $1.41\%$ & 1.1897 & 1.1488 \\
+Single-null full MXH$^\text{a}$ & 0.1425 & 0.1452 & 0.1342 & $5.82\%$ & 0.5513 & 0.5421 & $1.67\%$ & 1.3266 & 1.2257 \\
+\end{tabular}
+\end{ruledtabular}
+{\raggedright\footnotesize $^\text{a}$Unified single-null equilibrium shared with Fig.~\ref{fig:shapes_conv_eps}(a) and Table~\ref{tab:kr_bench}: $\kappa=1.5$, $R_0'=-0.15$, $Z_0'=0.05$, $s_1=r s_1'=0.30$, $s_2=r s_2'=-0.10$, $c_0=0.06$, $c_1=r c_1'=0.15$, $c_2=r c_2'=0.08$. Relative errors $\mathrm{Err}_\mathcal{R}=|\mathcal{R}_{\mathrm{ZF}}^{\mathrm{an}}-\mathcal{R}_{\mathrm{ZF}}^{B_t}|/\mathcal{R}_{\mathrm{ZF}}^{B_t}$ and $\mathrm{Err}_{f_t}=|f_t^{\mathrm{an}}-f_t^{B_t}|/f_t^{B_t}$.\par}
+\end{table*}
+
+Three conclusions follow directly from Fig.~\ref{fig:sq_asym} and Table~\ref{tab:lw_bench}:
+\begin{enumerate}
+\item \textit{Squareness and elongation shear}: Negative squareness ($s_2=-0.20$, more rectangular cross section) raises $\mathcal{R}_{\mathrm{ZF}}(0)$ by $+5.6\%$ ($0.0950\to 0.1003$) even though $f_t$ changes by less than $0.25\%$ ($0.6129\to 0.6114$), because $d_2^t=-0.021$ is tiny whereas $s_2$ enters $\delta_{\mathrm{pol}}^{(1)}=-\frac{1}{2}s_2$ strongly at first order (partially offset by $c_2^{\mathrm{RH}}\Delta\tilde{\alpha}_2 \simeq -0.315 s_2$). Positive elongation shear ($s_\kappa=0.3$) similarly raises $\mathcal{R}_{\mathrm{ZF}}(0)$ ($+6.1\%$).
+\item \textit{Up-down asymmetry and parity selection}: In Fig.~\ref{fig:sq_asym}(b), pure tilt $c_0$ produces a nearly flat curve (varying by only $\sim 0.1\%$ at $\epsilon=0.2$, $c_0=0.20$ due to the $\mathcal{O}(\epsilon^2 c_0^2)$ shift in $M_{\mathrm{pol}}$), while $c_1$ and $c_2$ introduce purely even parabolic $\mathcal{O}(\lambda^2)$ shifts ($+2.7\%$ for $c_1=0.25$), confirming Eq.~\eqref{eq:parity_rule}.
+\item \textit{Analytical precision and $B_p^2$ sensitivity}: Across all 10 individual shaping configurations in Table~\ref{tab:lw_bench}, $\mathcal{R}_{\mathrm{ZF}}^{\mathrm{an}}$ matches unexpanded $B_t$-only numerics within $0.24\%\text{--}2.32\%$ (and $5.82\%$ for the strongly shaped 12-parameter single-null case); $f_t^{\mathrm{an}}$ agrees within $1.38\%\text{--}1.94\%$ across \textit{all 11} equilibria; and Eq.~\eqref{eq:Minv1_ana} accurately captures the $M_{-1}$ trends across PT, NT, squareness, and pure tilt. Including exact $B_p^2$ modifies $\mathcal{R}_{\mathrm{ZF}}(0)$ by only $0.2\%\text{--}2.1\%$ at $\epsilon=0.2$, $q=2.0$, and shifts pure-$c_0$ invariance by less than $0.1\%$.
+\end{enumerate}
+
+%===============================================================================
+\section{Arbitrary-Wavelength Screening and Shaping Reversal}
+\label{sec:short}
+%===============================================================================
+
+\subsection{Full-wavelength Pad\'e validation}
+\label{subsec:pade_bench}
+
+Table~\ref{tab:kr_bench} and Fig.~\ref{fig:crossover}(a) benchmark our unified analytical MXH Pad\'e formula Eq.~\eqref{eq:pade_RZF} against exact cancellation-free 2D numerical solutions across $k_r\rho_{ti0}\in[10^{-3}, 3.0]$ for seven representative MXH geometries ($\epsilon=0.2$, $q=2.0$, $B=B_t$), using the identical unified single-null parameter object as Table~\ref{tab:lw_bench}. Across three and a half orders of magnitude in $k_r\rho_{ti0}$, the closed-form Pad\'e formula reproduces every curve within $4.9\%\text{--}9.6\%$ maximum relative error (peaking near the steepest FBW transition knee $k_r\rho_{ti0}\simeq 0.4$, while remaining within $0.2\%\text{--}2.5\%$ in the long- and short-wavelength limits). Crucially, with Eq.~\eqref{eq:Minv1_ana} for $M_{-1}$, the analytical Pad\'e formula faithfully reproduces the short-wavelength overtaking of PT by NT at $k_r\rho_{ti0}=3.0$ ($0.7847$ vs.\ $0.7712$, matching exact $0.7941$ vs.\ $0.7782$).
+
+\begin{table*}[t]
+\caption{Arbitrary-wavelength benchmark comparing exact unexpanded numerical solutions (Ex) and the unified analytical MXH Pad\'e formula Eq.~\eqref{eq:pade_RZF} (An) across $k_r\rho_{ti0}\in[10^{-3}, 3.0]$ ($\epsilon=0.2$, $q=2.0$, $B=B_t$).}
+\label{tab:kr_bench}
+\footnotesize
+\begin{ruledtabular}
+\begin{tabular}{llccccccc}
+Geometry & Model & $0.001$ & $0.05$ & $0.15$ & $0.40$ & $1.00$ & $3.00$ & Max err \\
+\hline
+Circular ($\kappa=1.0$) & Ex & 0.0601 & 0.0615 & 0.0728 & 0.1411 & 0.4059 & 0.8171 & --- \\
+                        & An & 0.0600 & 0.0612 & 0.0710 & 0.1342 & 0.4000 & 0.8101 & $4.9\%$ \\
+Pure ellipse ($\kappa=1.5$) & Ex & 0.0950 & 0.0960 & 0.1040 & 0.1545 & 0.3558 & 0.7750 & --- \\
+                            & An & 0.0949 & 0.0957 & 0.1022 & 0.1447 & 0.3450 & 0.7695 & $6.4\%$ \\
+PT ($s_1=+0.35$) & Ex & 0.1161 & 0.1172 & 0.1259 & 0.1796 & 0.3848 & 0.7782 & --- \\
+                 & An & 0.1165 & 0.1173 & 0.1237 & 0.1658 & 0.3649 & 0.7712 & $7.7\%$ \\
+NT ($s_1=-0.35$) & Ex & 0.0794 & 0.0805 & 0.0894 & 0.1462 & 0.3690 & 0.7941 & --- \\
+                 & An & 0.0775 & 0.0784 & 0.0856 & 0.1326 & 0.3499 & 0.7847 & $9.3\%$ \\
+Squareness ($s_2=-0.20$) & Ex & 0.1003 & 0.1012 & 0.1080 & 0.1519 & 0.3328 & 0.7573 & --- \\
+                         & An & 0.1013 & 0.1020 & 0.1075 & 0.1437 & 0.3221 & 0.7531 & $5.4\%$ \\
+Pure tilt ($c_0=+0.20$) & Ex & 0.0949 & 0.0959 & 0.1042 & 0.1565 & 0.3618 & 0.7778 & --- \\
+                        & An & 0.0946 & 0.0955 & 0.1022 & 0.1463 & 0.3519 & 0.7741 & $6.5\%$ \\
+Single-null full MXH$^\text{a}$ & Ex & 0.1425 & 0.1436 & 0.1524 & 0.2051 & 0.3884 & 0.7611 & --- \\
+                                & An & 0.1390$^\text{b}$ & 0.1397 & 0.1457 & 0.1854 & 0.3763 & 0.7673 & $9.6\%$ \\
+\end{tabular}
+\end{ruledtabular}
+{\raggedright\footnotesize $^\text{a}$Identical unified single-null parameter object as Table~\ref{tab:lw_bench}. $^\text{b}$Differs from Table~\ref{tab:lw_bench}'s $0.1342$ at $\mathcal{O}(\lambda^3)$ because Eq.~\eqref{eq:pade_RZF} evaluates $C_q$ and $M_{\mathrm{pol}}$ individually rather than their truncated $\mathcal{O}(\lambda^2)$ product $C_q^2 M_{\mathrm{pol}}$.\par}
+\end{table*}
+
+\subsection{Wavelength-dependent shaping reversal and 2D stability maps}
+\label{subsec:crossover}
+
+Figure~\ref{fig:crossover}(b) demonstrates a striking, systematic feature shared across all major MXH shaping parameters: a \textit{long-wavelength to short-wavelength shaping reversal (crossover)}.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.90\textwidth]{rzf_fig4_wavelength_crossover.pdf}
+\caption{(a) Full-wavelength residual zonal flow $\mathcal{R}_{\mathrm{ZF}}(k_r)$ across $k_r\rho_{ti0}\in[3\times 10^{-3}, 4.0]$ ($\epsilon=0.2$, $q=2.0$, $B=B_t$) comparing exact numerical solutions (lines) and the unified MXH Pad\'e closure Eq.~\eqref{eq:pade_RZF} (circles). (b) Residual zonal flow ratios highlighting the systematic wavelength-dependent shaping reversals for PT/NT ($k_r^*\rho_{ti0}=1.38$), elongation ($0.55$), and squareness ($0.32$), marked by open circles on the unity reference line.}
+\label{fig:crossover}
+\end{figure*}
+
+\begin{itemize}
+\item \textit{PT vs.\ NT reversal at $k_r^*\rho_{ti0}\simeq 1.37\text{--}1.38$}: At long wavelength, PT ($s_1=+0.35$) exceeds NT ($s_1=-0.35$) by $+46\%$ ($0.1161$ vs.\ $0.0794$). As $k_r\rho_{ti0}$ increases, trapped orbits phase-mix and short-wavelength FLR screening takes over; above $k_r^*\rho_{ti0}=1.376$ on the 37-point scan of Fig.~\ref{fig:crossover} (Pad\'e: $1.608$; and $1.366$ on the targeted local probe of Fig.~\ref{fig:2d_maps}(b)), NT overtakes PT ($0.7941$ vs.\ $0.7782$ at $k_r\rho_{ti0}=3.0$) because the larger flux-surface volume in NT reduces $M_{-1}$ via Eq.~\eqref{eq:Minv1_ana}.
+\item \textit{Elongation reversal at $k_r^*\rho_{ti0} = 0.55$}: While elongation $\kappa=1.5$ enhances long-wavelength $\mathcal{R}_{\mathrm{ZF}}(0)$ by $+58\%$ over a circle ($0.0950$ vs.\ $0.0601$), the $1/\kappa^2$ reduction of squared banana width in Eq.~\eqref{eq:fbw_scaling} delays FBW screening saturation in elongated plasmas, and larger $M_{-1}^{\mathrm{ell}}=(2/\pi)K(1-\kappa^{-2})>1$ lowers the short-wavelength asymptote; consequently, circular plasmas overtake $\kappa=1.5$ above $k_r^*\rho_{ti0}=0.549$ (Pad\'e: $0.495$).
+\item \textit{Squareness reversal at $k_r^*\rho_{ti0} = 0.32$}: Negative squareness ($s_2=-0.20$) enhances $\mathcal{R}_{\mathrm{ZF}}(0)$ by $+5.6\%$ via $C_q^2 M_{\mathrm{pol}}$, yet falls below the pure ellipse above $k_r^*\rho_{ti0}=0.317$ (Pad\'e: $0.368$) due to its larger $M_{-1}$ ($1.3149$ vs.\ $1.2123$).
+\item \textit{FLR breaking of pure-$c_0$ invariance}: As seen in Table~\ref{tab:kr_bench}, pure tilt $c_0=+0.20$ differs from the untitled ellipse by only $0.1\%$ at $k_r\rho_{ti0}=0.001$ ($0.0949$ vs.\ $0.0950$), yet exceeds it at $k_r\rho_{ti0}=1.0$ ($0.3618$ vs.\ $0.3558$) because $b_i\propto|\nabla r|^2\propto 1/\cos^2 c_0$ increases the effective FLR wavenumber and reduces $M_{-1}\propto\cos c_0$.
+\end{itemize}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{rzf_fig5_2d_maps.pdf}
+\caption{(a) Analytical long-wavelength $\mathcal{R}_{\mathrm{ZF}}(0)$ in the $(s_1, s_2)$ shaping plane ($\kappa=1.5$, $\epsilon=0.2$, $R_0'=-0.15$, $q=2.0$). (b) PT-vs.-NT asymmetry $[\mathcal{R}_{\mathrm{ZF}}(+|s_1|)-\mathcal{R}_{\mathrm{ZF}}(-|s_1|)]/\mathcal{R}_{\mathrm{ZF}}(0)$ (\%) in the $(|s_1|, k_r\rho_{ti0})$ plane from the unified analytical Pad\'e formula (color map and black solid $0\%$ contour), overlaid with exact 2D numerical $0\%$ crossover points (white dashed curve with circles), revealing a nearly amplitude-independent reversal threshold $k_r^*\rho_{ti0}\simeq 1.36\text{--}1.39$.}
+\label{fig:2d_maps}
+\end{figure*}
+
+Figure~\ref{fig:2d_maps} maps these combined shaping and wavelength dependencies in two-dimensional parameter space. In Fig.~\ref{fig:2d_maps}(a), long-wavelength $\mathcal{R}_{\mathrm{ZF}}(0)$ is maximized by combining positive triangularity ($s_1>0$) with negative squareness ($s_2<0$). In Fig.~\ref{fig:2d_maps}(b), the PT-vs.-NT asymmetry $[\mathcal{R}_{\mathrm{ZF}}(+|s_1|)-\mathcal{R}_{\mathrm{ZF}}(-|s_1|)]/\mathcal{R}_{\mathrm{ZF}}(0)$ is mapped across $(|s_1|, k_r\rho_{ti0})$. Remarkably, the exact 2D numerical $0\%$ crossover contour (white dashed curve) stays nearly horizontal across the entire triangularity scan—decreasing gently from $k_r^*\rho_{ti0}=1.387$ at $|s_1|=0.05$ through $1.380$ ($|s_1|=0.20$) to $1.359$ at $|s_1|=0.40$—and is tracked closely by the analytical Pad\'e $0\%$ contour (black solid line). This near-invariance arises because both the long-wavelength neoclassical splitting ($\propto\Delta\tilde{\alpha}_1\propto s_1$) and the short-wavelength FLR splitting ($\propto\frac{1}{2}\epsilon s_1$ in $M_{-1}$) are linear in $s_1$, so $|s_1|$ approximately cancels out of the zero-crossing condition.
+
+%===============================================================================
+\section{Summary and Discussion}
+\label{sec:summary}
+%===============================================================================
+
+We have formulated and benchmarked a unified analytical and numerical gyrokinetic theory of collisionless residual zonal flows $\mathcal{R}_{\mathrm{ZF}}(k_r)$ and the effective trapped-particle fraction $f_t$ at arbitrary radial wavelengths in $N=2$ Miller extended harmonic (MXH) tokamak equilibria. Transforming bounce and transit averages to the MXH angle $\theta_R$ preserves the exact circular form of $B(\theta_R)$ under $B=B_t$, maps all shaping into exact no-inversion weights $\tilde{\alpha}_m=2\langle\cos(m\theta_R)\rangle_{\mathrm{FS}}$, and establishes a strict parity selection rule for up-down asymmetry.
+
+Combining exact $\mathcal{O}(\lambda^2)$ symbolic expansions (arbitrary $\kappa$ and all 14 remaining parameters) with device-independent universal elliptic-integral constants, the exact $\epsilon$-separated short-wavelength factor $M_{-1}$, and an asymptotically matched arbitrary-$k_r$ Pad\'e closure establishes four main conclusions:
+\begin{enumerate}
+\item At long wavelength, $\Delta\tilde{\alpha}_1^{(1)}=R_0'-\frac{3}{4}s_1-\frac{1}{4}r s_1'$ analytically accounts for the enhanced trapped fraction and reduced $\mathcal{R}_{\mathrm{ZF}}(0)$ in NT relative to PT and outward Shafranov shift, while negative squareness $s_2<0$ and positive elongation shear $s_\kappa>0$ raise $\mathcal{R}_{\mathrm{ZF}}(0)$ at first order via $C_q^2 M_{\mathrm{pol}}$.
+\item Under $B=B_t$, pure MXH tilt $c_0$ leaves $\mathcal{I}_{\mathrm{RH}}$ and $f_t$ strictly invariant non-perturbatively and leaves $\mathcal{R}_{\mathrm{ZF}}(0)$ invariant through $\mathcal{O}(\lambda^2)$ (varying by only $\sim 0.1\%$ at $\epsilon=0.2$, $c_0=0.20$), whereas up-down asymmetric harmonics $(c_1,c_2)$ enter only at $\mathcal{O}(\lambda^2)$. Finite poloidal magnetic field $B_p^2$ modifies $\mathcal{R}_{\mathrm{ZF}}(0)$ by $\lesssim 2.1\%$ at $\epsilon=0.2$, $q=2.0$.
+\item Across arbitrary wavelengths $k_r\rho_{ti0}\in[10^{-3},3.0]$, our unified MXH Pad\'e formula reproduces exact cancellation-free 2D numerical solutions within $4.9\%\text{--}9.6\%$ across all seven representative geometries, while accurately capturing the short-wavelength overtaking of PT by NT.
+\item Plasma shaping exhibits systematic wavelength reversals: NT overtakes PT above a nearly $|s_1|$-independent threshold $k_r^*\rho_{ti0}\simeq 1.36\text{--}1.39$ (governed analytically by the volume factor $1+\frac{3}{8}\epsilon s_1+\frac{1}{8}\epsilon r s_1'$ in $M_{-1}$), circular overtakes $\kappa=1.5$ above $0.55$, and ellipse overtakes $s_2=-0.20$ above $0.32$, while FLR effects break pure-$c_0$ invariance at $k_r\rho_{ti0}\sim 1$.
+\end{enumerate}
+
+The present analysis focuses on linear collisionless electrostatic gyrokinetic screening; extending the MXH formulation to include collisional zonal-flow damping~\cite{Hinton1999,Xiao2007}, finite-$\beta$ electromagnetic modifications, and nonlinear turbulence benchmarks in 5D gyrokinetic simulations represents natural future work. Together with fast global MXH--Chebyshev Grad--Shafranov equilibrium solvers such as VEQ~\cite{Xie2026,Zhang2026}, the closed-form expressions derived here enable rapid, end-to-end radial profiling of $\mathcal{R}_{\mathrm{ZF}}(r, k_r)$ and $f_t(r)$ across realistic diverted and negative-triangularity tokamak discharges.
+
+%===============================================================================
+\section*{Consolidated Declaration}
+%===============================================================================
+
+\noindent\textit{Authorship, AI use, and acknowledgement.} The Python source code and the complete LaTeX manuscript of this work were written directly by generative-AI models (Gemini 4 Neon; GPT Astra 6.2/6.3; Kimi; DeepSeek, as applicable to each paper). The author supplied only the research direction and performed a preliminary review and spot checks, but has not carried out a complete verification. No AI model is named as an author, since it cannot take responsibility for the content.
+
+\medskip
+\noindent\textit{Status and disclaimer.} This manuscript is an interim output of a lightweight, unpublished experiment intended to let peers judge the boundaries of AI capability in fusion-physics research. The quality of the paper itself is part of the experimental result: some papers may contain errors or possess only limited novelty. The archive contains only the original Python code, the LaTeX source, and the generated PDF; no details of the AI-assisted process are released. This manuscript has not been peer reviewed. Readers are invited to reproduce, inspect, and evaluate it. The views expressed are those of the author and do not necessarily represent the position of any institution.
+
+%===============================================================================
+\begin{thebibliography}{99}
+
+\bibitem{Diamond2005}
+P. H. Diamond, S.-I. Itoh, K. Itoh, and T. S. Hahm,
+Plasma Phys. Control. Fusion \textbf{47}, R35 (2005).
+
+\bibitem{Rosenbluth1998}
+M. N. Rosenbluth and F. L. Hinton,
+Phys. Rev. Lett. \textbf{80}, 724 (1998).
+
+\bibitem{Hinton1999}
+F. L. Hinton and M. N. Rosenbluth,
+Plasma Phys. Control. Fusion \textbf{41}, A653 (1999).
+
+\bibitem{Xiao2006a}
+Y. Xiao and P. J. Catto,
+Phys. Plasmas \textbf{13}, 082307 (2006).
+
+\bibitem{Xiao2006b}
+Y. Xiao and P. J. Catto,
+Phys. Plasmas \textbf{13}, 102311 (2006).
+
+\bibitem{Xiao2007}
+Y. Xiao, P. J. Catto, and W. Dorland,
+Phys. Plasmas \textbf{14}, 055910 (2007).
+
+\bibitem{Singh2022}
+R. Singh and P. H. Diamond,
+Nucl. Fusion \textbf{62}, 126073 (2022).
+
+\bibitem{LinLiu1995}
+Y. R. Lin-Liu and R. L. Miller,
+Phys. Plasmas \textbf{2}, 1666 (1995).
+
+\bibitem{Sauter1999}
+O. Sauter, C. Angioni, and Y. R. Lin-Liu,
+Phys. Plasmas \textbf{6}, 2834 (1999).
+
+\bibitem{Arbon2021}
+R. Arbon, J. Candy, and E. A. Belli,
+Plasma Phys. Control. Fusion \textbf{63}, 012001 (2021).
+
+\bibitem{Xie2026}
+H. S. Xie and Y. Y. Li,
+Plasma Phys. Control. Fusion \textbf{68}, 085021 (2026).
+
+\bibitem{Zhang2026}
+R. H. Zhang, H. S. Xie, Y. Y. Li, W. Q. Meng, F. Wang, and Z. X. Wang,
+``VEQ: a fast parametric Grad--Shafranov solver for fixed-boundary tokamak equilibria with flexible source profiles,''
+arXiv:2606.11821 (2026).
+
+\end{thebibliography}
+
+\end{document}
