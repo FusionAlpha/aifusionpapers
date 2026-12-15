@@ -1,0 +1,589 @@
+\documentclass[aip,pop,reprint,amsmath,amssymb,superscriptaddress]{revtex4-2}
+
+\usepackage{graphicx}
+\usepackage{bm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, linkcolor=blue, citecolor=blue, urlcolor=blue}
+
+\begin{document}
+
+\title{Geodesic acoustic modes and EGAMs in Miller extended harmonic tokamak geometry}
+
+\author{FusionAlpha}
+\email{huashengxie@gmail.com}
+\affiliation{Beijing VeloAlpha Technology Co.\ Ltd, Beijing 100080, People's Republic of China}
+
+\date{\today}
+
+\begin{abstract}
+A unified analytical gyrokinetic theory of thermal geodesic acoustic modes (GAMs) and energetic-particle-induced geodesic acoustic modes (EGAMs) is developed in general shaped, up-down asymmetric tokamak equilibria described by the Miller extended harmonic (MXH) parameterization. By introducing a strictly $2\pi$-periodic transit-time poloidal angle $\eta$ and applying a unitary volume-weighting map $\hat{f}=\sqrt{w}\,f$ ($w=R/\langle R\rangle_\eta$) to formulate a Hermitian-symmetrized deeply-passing closure, the linear electrostatic gyrokinetic dispersion relation for axisymmetric ($n=0$) modes is cast into a compact multi-harmonic form that preserves Parseval's identity in the high-$q$ limit and guarantees non-negative Maxwellian Landau damping for arbitrary shaping. For passing slowing-down energetic particles (EPs), we retain the birth-energy step-cutoff boundary term explicitly via a switch $\sigma_b\in\{0,1\}$, clarifying that $\sigma_b=1$ matches the narrow-cutoff limit of smoothed slowing-down distributions whereas $\sigma_b=0$ reproduces the circular EGAM dispersion relation of Qiu, Zonca, and Chen [Plasma Phys.\ Control.\ Fusion \textbf{52}, 095003 (2010)] identically. Retaining arbitrary elongation $\kappa$ while expanding all 14 remaining $N=2$ MXH and toroidal parameters to $\mathcal{O}(\lambda^2)$, we derive closed-form expressions for the high-$q$ geometric frequency factor $\mathcal{F}_{\mathrm{geom}}$, the effective safety factor $q_{\mathrm{eff}}$, the harmonic weights $w_m$ ($m=1,\dots,5$), and the up-down asymmetric fundamental phase shift $\alpha_1^{\mathrm{mid}}$. Four key findings emerge: (i) in the high-$q$ factor $\mathcal{F}_{\mathrm{geom}}$ at $\mathcal{O}(\lambda^2)$, isolated symmetric harmonics $(s_1,s_2)$ and asymmetric harmonics $(c_1,c_2)$ enter with identical coefficients and opposite signs, while pure MXH tilt $c_0$ leaves the $\epsilon=0$ dispersion relation invariant non-perturbatively; (ii) triangularity $s_1$ and the Shafranov shift $R_0'<0$ interfere destructively in the $m=2$ geodesic curvature for negative triangularity (NT) and constructively for positive triangularity (PT), reducing collisionless GAM damping by over two orders of magnitude ($\sim 146\times$ at $R_0'=-0.30, s_1=\pm 0.35$) near $s_1^*\simeq(12R_0'-3\epsilon)/12$ in NT; (iii) squareness $s_2$ drives strong $m=3$ geometric Landau damping at moderate-to-high $q$, while up-down asymmetry shifts the sideband potential phase; and (iv) for EGAMs, $m=2$ interference lowers the fundamental $m=1$ excitation threshold in NT and suppresses it in PT, whereas at high $q$ ($\bar{\omega}_{tb}<\Omega_r<2\bar{\omega}_{tb}$) strong PT destabilizes an $m=2$-dominated high-frequency geometric-resonance branch. Analytical formulas are verified symbolically via Parseval's identity and benchmarked numerically against unexpanded spectral MXH integrals across multiple shaping directions, confirming exact $\mathcal{O}(\lambda^3)$ convergence.
+\end{abstract}
+
+\maketitle
+
+%===============================================================================
+\section{Introduction}
+\label{sec:intro}
+%===============================================================================
+
+Geodesic acoustic modes (GAMs) are the high-frequency, toroidally symmetric ($n=0$) oscillatory branch of zonal flows in toroidal magnetic confinement devices~\cite{Winsor1968,Diamond2005,Conway2022}. Driven nonlinearly by drift-wave turbulence, GAMs regulate anomalous cross-field transport via radial $\mathbf{E}\times\mathbf{B}$ velocity shearing and provide an important collisionless dissipation channel through ion Landau damping~\cite{Sugama2006,Zonca2008}. In plasmas containing a population of energetic particles (EPs) with velocity-space anisotropy—such as those produced by neutral beam injection (NBI) or ion cyclotron heating—axisymmetric energetic-particle-induced geodesic acoustic modes (EGAMs) can be linearly destabilized via wave-particle transit resonance~\cite{Nazikian2008,Fu2008,Qiu2010,Berk2010,Chen2020}. Because EGAMs can channel energy directly from fast ions to bulk ions and interact nonlinearly with microturbulence, accurately predicting their frequencies, damping rates, and stability thresholds in realistic tokamak geometries is of major practical importance.
+
+Modern tokamaks and next-generation fusion pilot plants operate with strongly shaped, often up-down asymmetric single-null divertor cross sections, as well as novel confinement regimes such as negative triangularity (NT) plasmas. Extensive experimental, numerical, and theoretical studies have demonstrated that plasma shaping profoundly alters both GAMs and EGAMs. For thermal GAMs, gyrokinetic analyses based on the standard Miller local equilibrium~\cite{Miller1998} showed that elongation $\kappa$ strongly reduces the GAM frequency ($\omega_{\mathrm{GAM}}^2 \propto 2/(\kappa^2+1)$) and enhances Landau damping~\cite{Gao2008,Gao2009,Gao2010}, while inverse aspect ratio $\epsilon$, Shafranov shift gradient $R_0'$, and triangularity $\delta$ introduce secondary frequency shifts and higher-harmonic resonances~\cite{Gao2010}. For EGAMs, gyrokinetic simulations~\cite{DiSiena2018} and recent analytical Miller-equilibrium calculations~\cite{Chen2024} have quantified the stabilizing role of plasma elongation $\kappa$ and its radial gradient $s_\kappa$, while magnetohydrodynamic (MHD) studies have addressed electromagnetic GAM perturbations in up-down asymmetric cross sections~\cite{Chen2025}.
+
+Despite this progress, a unified gyrokinetic analytical theory that simultaneously captures elongation, positive and negative triangularity, squareness, Shafranov and vertical shifts, and up-down asymmetry—and treats thermal GAMs and passing-EP EGAMs within a single consistent dispersion framework—is still lacking. A primary obstacle with ad hoc extensions of the conventional Miller form is that introducing squareness and up-down asymmetry into both $R(r,\theta)$ and $Z(r,\theta)$ rapidly yields intractable rational trigonometric denominators. Recently, Arbon, Candy, and Belli~\cite{Arbon2021} introduced the Miller extended harmonic (MXH) parameterization, which retains a purely sinusoidal vertical coordinate $Z(r,\theta)=Z_0(r)+\kappa r\sin\theta$ while expanding the poloidal angle in $R(r,\theta)$ as a rapidly convergent Fourier series. Beyond its widespread adoption in local gyrokinetic flux-tube codes, the MXH poloidal representation has recently been combined with shifted Chebyshev radial basis functions to construct compact, infinitely differentiable global fixed-boundary Grad--Shafranov equilibria and the ultrafast variational equilibrium solver VEQ~\cite{Xie2026,Zhang2026}. This global MXH--Chebyshev framework directly supplies smooth radial profiles of all MXH shaping harmonics and their exact radial derivatives across diverted and up-down asymmetric tokamak equilibria, making an analytical GAM/EGAM theory formulated natively in MXH coordinates immediately applicable to integrated tokamak modeling.
+
+In this work, we exploit the clean analytical structure of MXH geometry to derive a unified electrostatic gyrokinetic dispersion relation for GAMs and EGAMs. Because $n=0$ axisymmetric modes carry zero binormal wavenumber, local magnetic shear drops out at leading order and all required metric and curvature operators follow directly from first radial derivatives of the MXH flux surface. By introducing a strictly periodic transit-time poloidal angle $\eta$ and formulating a Hermitian-symmetrized deeply-passing closure that preserves exact finite-$\epsilon$ flux-surface weighting at high $q$, we obtain a multi-harmonic dispersion relation that rigorously respects Parseval's theorem and guarantees non-negative Maxwellian damping. Expanding in a unified small shaping parameter $\lambda$ while retaining arbitrary elongation $\kappa$, we obtain closed-form analytical expressions that uncover striking physical mechanisms—most notably the destructive versus constructive interference between triangularity and the Shafranov shift, the high-$q$ antisymmetry between symmetric and asymmetric MXH harmonics, squareness-driven $m=3$ Landau damping, and an $m=2$-dominated high-frequency geometric-resonance EGAM branch.
+
+The remainder of the paper is organized as follows. Section~\ref{sec:model} presents the MXH local equilibrium, the transit-time coordinate transformation, the explicit derivation and scope of the Hermitian-symmetrized closure, and the unified gyrokinetic dispersion relation (with explicit birth-energy cutoff tracking $\sigma_b\in\{0,1\}$). Section~\ref{sec:expansion} carries out the analytical $\mathcal{O}(\lambda^2)$ asymptotic expansion, states exact symmetry and invariance theorems precisely, and benchmarks the asymptotic $\mathcal{O}(\lambda^3)$ convergence against unexpanded numerical MXH integrals along multiple shaping directions. Section~\ref{sec:gam} analyzes shaping effects on thermal GAM real frequencies, multi-harmonic Landau damping, and the exact kinetic sideband potential phase shift. Section~\ref{sec:egam} examines EGAM excitation across positive/negative triangularity, squareness, and single-null MXH equilibria for both $\sigma_b=1$ and $\sigma_b=0$, and characterizes the $m=2$-dominated high-frequency geometric-resonance branch. Section~\ref{sec:summary} summarizes the main conclusions and discusses model limitations and coupling to global MXH solvers such as VEQ.
+
+%===============================================================================
+\section{MXH Geometry and Unified Gyrokinetic Model}
+\label{sec:model}
+%===============================================================================
+
+\subsection{MXH flux-surface parameterization and metric quantities}
+\label{subsec:mxh}
+
+Following Arbon, Candy, and Belli~\cite{Arbon2021} and its global MXH--Chebyshev equilibrium formulation~\cite{Xie2026,Zhang2026}, an arbitrarily shaped, up-down asymmetric flux surface in cylindrical coordinates $(R,\phi,Z)$ is parameterized in the $N$-harmonic MXH form as
+\begin{align}
+R(r,\theta) &= R_0(r) + r \cos\theta_R(r,\theta), \label{eq:mxh_R}\\
+Z(r,\theta) &= Z_0(r) + \kappa(r) r \sin\theta, \label{eq:mxh_Z}\\
+\theta_R(r,\theta) &= \theta + \Delta\theta(r,\theta), \label{eq:mxh_thR}\\
+\Delta\theta(r,\theta) &= c_0(r) \nonumber\\
+&\quad + \sum_{n=1}^{N} \bigl[ c_n(r)\cos(n\theta) + s_n(r)\sin(n\theta) \bigr].
+\label{eq:mxh_dth}
+\end{align}
+Truncation at $N=2$ captures realistic diverted tokamak equilibria with high fidelity~\cite{Arbon2021,Xie2026}: $s_1 \simeq \arcsin\delta$ measures up-down symmetric triangularity ($s_1>0$ for PT, $s_1<0$ for NT), $s_2$ measures up-down symmetric squareness, $c_0$ describes flux-surface tilt/shear, and $(c_1, c_2)$ represent up-down asymmetric deformations characteristic of single-null divertor X-points. We define the dimensionless inverse aspect ratio and radial derivatives as
+\begin{align}
+\epsilon &\equiv \frac{r}{R_0}, \quad s_\kappa \equiv \frac{r}{\kappa}\frac{d\kappa}{dr}, \quad R_0' \equiv \frac{dR_0}{dr}, \nonumber\\
+Z_0' &\equiv \frac{dZ_0}{dr}, \quad r c_n' \equiv r\frac{dc_n}{dr}, \quad r s_n' \equiv r\frac{ds_n}{dr}.
+\label{eq:rad_derivs}
+\end{align}
+When coupled to a global MXH--Chebyshev equilibrium solver such as VEQ~\cite{Xie2026,Zhang2026}, all radial profiles in Eq.~\eqref{eq:mxh_dth} and their exact radial derivatives in Eq.~\eqref{eq:rad_derivs} are available analytically on every flux surface.
+
+Using subscripts $r$ and $\theta$ for partial derivatives, the cross-sectional Jacobian $\mathcal{J}_{RZ}$, three-dimensional Jacobian $\mathcal{J}$, radial metric $|\nabla r|^2$, and flux-surface average $\langle\cdot\rangle_{\mathrm{FS}}$ are
+\begin{align}
+\mathcal{J}_{RZ} &= R_r Z_\theta - R_\theta Z_r, \qquad \mathcal{J} = R\,\mathcal{J}_{RZ}, \label{eq:jac}\\
+|\nabla r|^2 &= \frac{Z_\theta^2 + R_\theta^2}{\mathcal{J}_{RZ}^2}, \label{eq:gradr2}\\
+\langle A \rangle_{\mathrm{FS}} &\equiv \frac{\oint A(\theta)\, R\,\mathcal{J}_{RZ}\,d\theta}{\oint R\,\mathcal{J}_{RZ}\,d\theta}, \label{eq:fsa}
+\end{align}
+where $Z_\theta = \kappa r \cos\theta$ remains strictly a single poloidal harmonic regardless of $N$. We adopt the axisymmetric magnetic field representation $\mathbf{B} = I(\psi)\nabla\phi + \nabla\psi\times\nabla\phi$, with toroidal field $B_t = I(\psi)/R$ and poloidal field $B_p = (\psi'/R)|\nabla r|$. In the low-$\beta$, large-aspect-ratio ordering ($B_p^2/B_t^2 \sim \epsilon^2/q^2 \ll 1$), we have $B \simeq B_t = B_0 R_0/R$ and cyclotron frequency $\omega_{cs} = e_s B / m_s \simeq \omega_{cs0} R_0/R$. Crucially, for axisymmetric ($n=0$) radial modes with $\mathbf{k}_\perp = k_r \nabla r$, the binormal wavenumber vanishes identically; hence local magnetic shear does not enter the radial magnetic drift frequency $\omega_{ds} = k_r \mathbf{v}_{ds}\cdot\nabla r$, and Eqs.~\eqref{eq:mxh_R}--\eqref{eq:fsa} completely specify the equilibrium operators without requiring second radial derivatives from the local Grad--Shafranov equation.
+
+\subsection{Transit-time angle and Hermitian-symmetrized closure}
+\label{subsec:eta}
+
+The safety factor $q(r)$ is related to $\psi'(r)/I(\psi)$ through
+\begin{equation}
+q(r) = \frac{1}{2\pi}\oint \frac{\mathbf{B}\cdot\nabla\phi}{\mathbf{B}\cdot\nabla\theta}\,d\theta
+= \frac{I(\psi)}{\psi'(r)} \frac{r}{R_0} C_q,
+\label{eq:safety_q}
+\end{equation}
+with $C_q \equiv (R_0/2\pi r)\oint (\mathcal{J}_{RZ}/R)\,d\theta$. The parallel streaming operator along magnetic field lines therefore reads
+\begin{equation}
+v_\parallel \mathbf{b}\cdot\nabla = v_\parallel \frac{\psi'(r)}{B R \mathcal{J}_{RZ}}\frac{\partial}{\partial\theta}
+\simeq \frac{v_\parallel}{q R_0}\left(\frac{C_q r}{\mathcal{J}_{RZ}}\right)\frac{\partial}{\partial\theta}.
+\label{eq:bgrad_th}
+\end{equation}
+To transform Eq.~\eqref{eq:bgrad_th} into a constant-coefficient derivative while maintaining strict $2\pi$-periodicity at finite $\epsilon$, we introduce the transit-time poloidal angle $\eta(\theta)$ defined by
+\begin{equation}
+\frac{d\eta}{d\theta} = \frac{\mathcal{J}_{RZ}}{C_\eta r}, \qquad \eta(0) = 0,
+\label{eq:eta_def}
+\end{equation}
+where $C_\eta \equiv (2\pi r)^{-1}\oint \mathcal{J}_{RZ}\,d\theta$. This guarantees $\eta(\theta+2\pi)=\eta(\theta)+2\pi$ for arbitrary MXH shaping and arbitrary $\epsilon$. Within the deeply passing approximation (neglecting mirror-force variation of $v_\parallel$ along field lines, $v_\parallel \simeq \mathrm{const}$), parallel streaming simplifies to
+\begin{align}
+v_\parallel \mathbf{b}\cdot\nabla &= \omega_{ts}\frac{\partial}{\partial\eta}, \qquad
+\omega_{ts} \equiv \frac{v_\parallel}{q_{\mathrm{eff}} R_0}, \nonumber\\
+q_{\mathrm{eff}} &\equiv q \frac{C_\eta}{C_q}.
+\label{eq:bgrad_eta}
+\end{align}
+
+In the same low-$\beta$ limit where $\nabla B/B \simeq -\hat{\mathbf{R}}/R$ and $\mathbf{b}\times\nabla B/(\omega_{cs} B) \simeq -\hat{\mathbf{Z}}/(\omega_{cs0} R_0)$ (with the $1/R$ factors in $\nabla B/B$ and $\omega_{cs}$ canceling identically), the radial magnetic drift frequency is
+\begin{equation}
+\omega_{ds}(\eta) = \hat{\omega}_{ds}\, G(\eta), \qquad
+\hat{\omega}_{ds} \equiv \frac{k_r(v_\parallel^2 + v_\perp^2/2)}{\omega_{cs0} R_0},
+\label{eq:wd_def}
+\end{equation}
+where the geometric geodesic curvature factor $G$ satisfies the exact identity
+\begin{equation}
+G(\eta) \equiv -\frac{R_\theta}{\mathcal{J}_{RZ}} = -\frac{1}{C_\eta r}\frac{\partial R}{\partial\eta}.
+\label{eq:G_exact}
+\end{equation}
+
+Under Eq.~\eqref{eq:eta_def}, the flux-surface inner product takes the volume-weighted form $\langle A, B \rangle_{\mathrm{FS}} = \langle w(\eta)\,A^*(\eta) B(\eta) \rangle_\eta$, where $\langle\cdot\rangle_\eta \equiv (2\pi)^{-1}\oint(\cdot)\,d\eta$ and $w(\eta) \equiv R(\eta)/\langle R \rangle_\eta$. Under periodic boundary conditions in $\eta$, the operator $-i\partial_\eta$ is not self-adjoint with respect to $\langle\cdot,\cdot\rangle_{\mathrm{FS}}$; rather, $(-i\partial_\eta)^\dagger = -i\partial_\eta - i(\partial_\eta\ln w)$. To examine the exact pairing of source, response, and projection, we apply the unitary isometry $\hat{f}(\eta) \equiv \sqrt{w(\eta)}\,f(\eta)$ mapping $L^2_{\mathrm{FS}}$ onto standard $L^2_\eta$ ($\langle A, B\rangle_{\mathrm{FS}} = \langle \hat{A}, \hat{B}\rangle_\eta$). Multiplying the first-order deeply-passing drift-kinetic equation $(\omega + i\omega_{ts}\partial_\eta)\delta H_s^{(1)} = \hat{\omega}_{ds} G\,\delta H_s^{(0)} - \omega e\delta\tilde{\phi}\,(\partial F_{0s}/\partial E)|_\mu$ by $\sqrt{w(\eta)}$ transforms:
+\begin{itemize}
+\item the curvature source and sideband potential to $\mathcal{G}(\eta) \equiv \sqrt{w(\eta)}\,G(\eta)$ and $\delta\hat{\phi}(\eta) \equiv \sqrt{w(\eta)}\,\delta\tilde{\phi}(\eta)$;
+\item the non-adiabatic response to $\delta\hat{H}_s^{(1)} \equiv \sqrt{w(\eta)}\,\delta H_s^{(1)}$;
+\item the $m=0$ flux-surface-averaged curvature projection to $\langle G\,\delta H_s^{(1)}\rangle_{\mathrm{FS}} = \langle \mathcal{G}\,\delta\hat{H}_s^{(1)}\rangle_\eta$;
+\item and the parallel streaming operator exactly to
+\begin{align}
+\sqrt{w}\,(i\omega_{ts}\partial_\eta)\!\left(\frac{\delta\hat{H}_s^{(1)}}{\sqrt{w}}\right)
+&= i\omega_{ts}\partial_\eta\delta\hat{H}_s^{(1)} \nonumber\\
+&\quad - \frac{i}{2}\omega_{ts}(\partial_\eta\ln w)\,\delta\hat{H}_s^{(1)}.
+\label{eq:stream_trans}
+\end{align}
+\end{itemize}
+The second term on the right-hand side of Eq.~\eqref{eq:stream_trans} is anti-Hermitian and of order $\mathcal{O}(\epsilon\omega_{ts})$, arising precisely because $\partial_\eta\ln w = \partial_\eta\ln R = -\partial_\eta\ln B$ matches the mirror-force divergence omitted by the constant-$v_\parallel$ deeply-passing model. Dropping this anti-Hermitian $\mathcal{O}(\epsilon\omega_{ts})$ term defines a \textit{Hermitian-symmetrized deeply-passing closure} in which the propagator $(\omega + i\omega_{ts}\partial_\eta)^{-1}$ remains diagonal in $\eta$-harmonics while the source and projection pair symmetrically through
+\begin{equation}
+\mathcal{G}(\eta) \equiv \sqrt{\frac{R(\eta)}{\langle R \rangle_\eta}}\, G(\eta)
+= \sum_{m \neq 0} \mathcal{G}_m e^{i m \eta}.
+\label{eq:Gcal_def}
+\end{equation}
+Changing the integration variable back to $\theta$ cancels $\mathcal{J}_{RZ}$ identically in the Fourier coefficients:
+\begin{equation}
+\mathcal{G}_m = \frac{1}{2\pi}\oint \sqrt{\frac{R(\theta)}{\langle R \rangle_\eta}} \left(-\frac{R_\theta}{C_\eta r}\right) e^{-i m \eta(\theta)}\,d\theta.
+\label{eq:Gcal_m}
+\end{equation}
+This closure is exact at $\mathcal{O}(\epsilon^0)$ for finite $q$, retains full finite-$\epsilon$ volume weighting in the $q\to\infty$ limit, and satisfies three exact properties for arbitrary closed MXH flux surfaces:
+\begin{enumerate}
+\item \textit{Zero mean}: Using Eq.~\eqref{eq:G_exact} in Eq.~\eqref{eq:Gcal_def} gives
+\begin{equation}
+\mathcal{G}_0 = -\frac{1}{3\pi C_\eta r \sqrt{\langle R\rangle_\eta}} \oint \frac{\partial (R^{3/2})}{\partial\eta}\,d\eta \equiv 0.
+\label{eq:G0_zero}
+\end{equation}
+\item \textit{Parseval's identity}: Defining positive-definite harmonic weights $W_m \equiv 2|\mathcal{G}_m|^2 \ge 0$ ($m\ge 1$), we obtain $\sum_{m=1}^{\infty} W_m = \langle \mathcal{G}^2 \rangle_\eta = \langle G^2 \rangle_{\mathrm{FS}}$ identically, ensuring that the high-$q$ real-frequency limit reproduces the exact flux-surface average $\langle G^2\rangle_{\mathrm{FS}}$.
+\item \textit{Non-negative Maxwellian damping}: Within this Hermitian closure, each harmonic $m\ge 1$ enters the dispersion relation exclusively through $W_m \ge 0$, guaranteeing $\gamma_d \le 0$ for thermal Maxwellian ions across all MXH shapes and safety factors.
+\end{enumerate}
+We emphasize that this closure does not capture full finite-$\epsilon$ mirror-force coupling or trapped-particle bounce dynamics; rather, it provides a self-consistent, energy-conserving deeply-passing kinetic model whose high-$q$ limit is exact in $\epsilon$ and arbitrary MXH shaping.
+
+\subsection{Unified gyrokinetic dispersion relation for GAMs and EGAMs}
+\label{subsec:disp}
+
+We consider a deuterium tokamak plasma comprising thermal Maxwellian bulk ions ($s=i$, temperature $T_i$, thermal speed $v_{ti}=\sqrt{2T_i/m_i}$), adiabatic electrons ($\delta n_e/n_0 = e\delta\tilde{\phi}/T_e$, where $\delta\tilde{\phi} = \delta\phi - \phi_0$, $\phi_0 = \langle\delta\phi\rangle_{\mathrm{FS}}$, and $\tau \equiv T_e/T_i$), and a minority population of passing energetic ions ($s=h$, $m_h = m_i$, $e_h = e$, $n_h/n_0 \ll 1$). Writing the perturbed distribution function for species $s\in\{i,h\}$ as $\delta f_s = e\delta\phi\,(\partial F_{0s}/\partial E)|_\mu + J_0(k_\perp \rho_s)\delta H_s$, the non-adiabatic response $\delta H_s$ satisfies the linear electrostatic gyrokinetic equation
+\begin{align}
+\left(\omega - \omega_{ds} + i \omega_{ts}\partial_\eta\right)\delta H_s &= -\omega e J_0(k_\perp\rho_s)\delta\phi \nonumber\\
+&\quad \times \left.\frac{\partial F_{0s}}{\partial E}\right|_\mu.
+\label{eq:gk}
+\end{align}
+In the zero-orbit-width (ZOW) limit ($\omega_{ds} \ll \omega, \omega_{ts}$) with lowest-order finite-Larmor-radius (FLR) bulk-ion polarization $1 - J_0^2(k_\perp \rho_i) \simeq \frac{1}{2} k_r^2 \rho_{ti0}^2 (R^2/R_0^2) |\nabla r|^2$ (where $\rho_{ti0} = v_{ti}/\omega_{ci0}$ and $R^2/R_0^2$ accounts for the $B^{-2}$ variation of $\rho_i^2$), applying the Hermitian-symmetrized closure of Sec.~\ref{subsec:eta} decouples the poloidal harmonics $m\ge 1$ in $\eta$-space.
+
+For each harmonic $m\ge 1$, quasi-neutrality determines the symmetrized sideband potential $\hat{\phi}_m$ in terms of $\phi_0$ (neglecting the $\mathcal{O}(T_i/E_b)\ll 1$ EP sideband contribution~\cite{Qiu2010}):
+\begin{equation}
+\frac{e\hat{\phi}_m}{T_i} = \frac{k_r \rho_{ti0} q_{\mathrm{eff}}}{m}\,\mathcal{G}_m \frac{P_1(\zeta_m)}{\tau^{-1} - P_0(\zeta_m)}\frac{e\phi_0}{T_i},
+\label{eq:phim}
+\end{equation}
+where $\zeta_m \equiv q_{\mathrm{eff}} \Omega / m$, $\Omega \equiv \omega R_0 / v_{ti}$ is the normalized mode frequency, and the thermal moments are given in terms of the plasma dispersion function $Z(\zeta) = \pi^{-1/2}\int_{-\infty}^\infty e^{-x^2}(x-\zeta)^{-1}\,dx$:
+\begin{align}
+P_0(\zeta) &= -1 - \zeta Z(\zeta), \label{eq:P0}\\
+P_1(\zeta) &= -\zeta - \left(\zeta^2 + \tfrac{1}{2}\right) Z(\zeta), \label{eq:P1}\\
+P_2(\zeta) &= -\zeta^3 - \tfrac{3}{2}\zeta - \left(\zeta^4 + \zeta^2 + \tfrac{1}{2}\right) Z(\zeta). \label{eq:P2}
+\end{align}
+
+To model passing EPs injected by balanced NBI, we adopt the single-pitch-angle slowing-down distribution (symmetric in $\sigma = v_\parallel/|v_\parallel| = \pm 1$)~\cite{Qiu2010,Chen2020,Chen2024},
+\begin{equation}
+F_{0h}(E,\Lambda) = \mathcal{N}_h \frac{\delta(\Lambda - \Lambda_0)}{E^{3/2} + E_c^{3/2}} H(E_b - E),
+\label{eq:F0h}
+\end{equation}
+where $\Lambda \equiv \mu B_0/E$, $E_b$ is the birth energy ($v_{bh} = \sqrt{2E_b/m_i}$), $E_c \ll E_b$ is the critical energy, $H$ is the Heaviside step function, and $L_b \equiv \ln(1 + E_b^{3/2}/E_c^{3/2})$. Under the deeply passing velocity-space measure ($B\simeq B_0$),
+\begin{equation}
+d^3v = \sum_{\sigma=\pm 1} \frac{\sqrt{2}\pi E^{1/2}}{m_i^{3/2}\sqrt{1-\Lambda}}\,dE\,d\Lambda,
+\label{eq:d3v}
+\end{equation}
+normalization $\int d^3v\,F_{0h} = n_h$ fixes $\mathcal{N}_h = 3 m_i^{3/2}\sqrt{1-\Lambda_0}\,n_h / (4\sqrt{2}\pi L_b)$. To clarify the exact role of the birth-energy cutoff, we decompose the velocity-space drive $-\left.\partial F_{0h}/\partial E\right|_\mu = -\left.\partial F_{0h}/\partial E\right|_\Lambda + (\Lambda/E)\left.\partial F_{0h}/\partial\Lambda\right|_E$ explicitly into three terms:
+\begin{align}
+-\left.\frac{\partial F_{0h}}{\partial E}\right|_\mu &= \mathcal{N}_h \Biggl[ \frac{3 E^{1/2}\,H(E_b-E)}{2(E^{3/2}+E_c^{3/2})^2}\delta(\Lambda-\Lambda_0) \nonumber\\
+&\quad + \sigma_b \frac{\delta(E-E_b)}{E_b^{3/2}+E_c^{3/2}}\delta(\Lambda-\Lambda_0) \nonumber\\
+&\quad + \frac{\Lambda}{E}\frac{H(E_b-E)}{E^{3/2}+E_c^{3/2}}\frac{\partial\delta(\Lambda-\Lambda_0)}{\partial\Lambda} \Biggr],
+\label{eq:dF0h_decomp}
+\end{align}
+where $\sigma_b \in \{0, 1\}$ tags the birth-energy step-cutoff boundary term $\delta(E-E_b)$ arising from differentiating $H(E_b-E)$. Taking the $E_c \ll E_b$ limit (in which the combined integrand is regular at $E\to 0$) and integrating over $E\in[0,E_b]$ and $\Lambda\in[0,1]$ yields for each harmonic $m\ge 1$:
+\begin{itemize}
+\item smooth energy slope (first term): $\frac{9(2-\Lambda_0)^2}{8(\Lambda_0-1)}\ln(1-\Omega_m^{-2})$;
+\item birth-energy cutoff (second term): $\sigma_b\,\frac{3(1-\Lambda_0)(2-\Lambda_0)^2}{4(1-\Lambda_0)^2(\Omega_m^2-1)}$;
+\item pitch-angle anisotropy (third term): $\frac{3(2-\Lambda_0)}{8(1-\Lambda_0)^2}\bigl[\frac{2\Lambda_0(2-\Lambda_0)}{\Omega_m^2-1} - (3\Lambda_0^2-4\Lambda_0+4)\ln(1-\Omega_m^{-2})\bigr]$.
+\end{itemize}
+Summing these three contributions yields the exact unified EP response function:
+\begin{align}
+F_h(\Omega_m,\Lambda_0;\sigma_b) &= \frac{3(2-\Lambda_0)}{8(1-\Lambda_0)^2}\Biggl[ \frac{2\bigl[\Lambda_0 + \sigma_b(1-\Lambda_0)\bigr](2-\Lambda_0)}{\Omega_m^2 - 1} \nonumber\\
+&\quad + (5\Lambda_0 - 2)\ln\!\left(1 - \frac{1}{\Omega_m^2}\right) \Biggr],
+\label{eq:Fh_m}
+\end{align}
+where $\Omega_m \equiv \Omega / (m\bar{\omega}_{tb})$ and $\bar{\omega}_{tb} \equiv (v_{bh}/v_{ti})\sqrt{1-\Lambda_0}/q_{\mathrm{eff}}$.
+
+Equation~\eqref{eq:Fh_m} resolves an important model distinction in the EGAM literature:
+\begin{enumerate}
+\item Setting $\sigma_b=0$ (omitting the birth-energy step derivative $\delta(E-E_b)$) gives pole-to-logarithm ratio $2\Lambda_0(2-\Lambda_0)/(5\Lambda_0-2)$, which vanishes at $\Lambda_0=0$ and reproduces Eq.~(15) of Qiu, Zonca, and Chen~\cite{Qiu2010} (as well as Eq.~(3) of Chen \textit{et al.}~\cite{Chen2020}, noting $(1-\Omega_1^{-2})^{-1}-1=(\Omega_1^2-1)^{-1}$) \textit{identically}.
+\item Setting $\sigma_b=1$ (retaining the exact derivative of $H(E_b-E)$) adds $(1-\Lambda_0)$ to the pole factor, yielding $2(2-\Lambda_0)/(5\Lambda_0-2)$. Direct numerical quadrature of a smoothed realistic slowing-down distribution $F_{0h}^{\mathrm{smooth}}(E)\propto (E^{3/2}+E_c^{3/2})^{-1}\cdot\frac{1}{2}\mathrm{erfc}[(E-E_b)/\Delta E]$ confirms that $\sigma_b=1$ is the exact $\Delta E/E_b\to 0$ limit (matching to $2\times 10^{-3}$ at $\Delta E/E_b=10^{-3}$ and preserving the exact high-frequency fluid moment $3\langle E\rangle/(m_i R_0^2\omega^2)$ at $\Lambda_0=0$).
+\end{enumerate}
+Unless stated otherwise, we present primary curves for the exact step-cutoff model ($\sigma_b=1$) and include direct quantitative benchmarks for $\sigma_b=0$ in Sec.~\ref{sec:egam} to demonstrate that all MXH shaping conclusions hold under both conventions.
+
+Substituting $\delta\hat{H}_{i,m}^{(1)}$ and $\delta\hat{H}_{h,m}^{(1)}$ into the $m=0$ flux-surface-averaged quasi-neutrality condition $\langle\delta n_{\mathrm{pol},i}\rangle_{\mathrm{FS}} + \langle\delta n_{\mathrm{curv},i} + \delta n_{\mathrm{curv},h}\rangle_{\mathrm{FS}} = 0$ yields the unified MXH dispersion relation:
+\begin{align}
+\mathcal{D}(\Omega) &\equiv -1 + \sum_{m=1}^{\infty} w_m \frac{q_{\mathrm{eff}}^2}{m^2} \Biggl[ \mathcal{E}_{i,m}(\zeta_m, \tau) \nonumber\\
+&\quad + \frac{1}{2}\frac{n_h}{n_0 L_b} F_h(\Omega_m, \Lambda_0; \sigma_b) \Biggr] = 0,
+\label{eq:disp_unified}
+\end{align}
+where
+\begin{align}
+w_m &\equiv \frac{2 W_m}{M_{\mathrm{pol}}}, \qquad
+M_{\mathrm{pol}} \equiv \left\langle \frac{R^2}{R_0^2}|\nabla r|^2 \right\rangle_{\mathrm{FS}}, \nonumber\\
+\sum_{m=1}^{\infty} w_m &= \frac{2\langle G^2 \rangle_{\mathrm{FS}}}{M_{\mathrm{pol}}} \equiv \mathcal{F}_{\mathrm{geom}},
+\label{eq:wm_def}
+\end{align}
+and the thermal plasma response for harmonic $m$ is
+\begin{equation}
+\mathcal{E}_{i,m}(\zeta_m,\tau) = \frac{P_2(\zeta_m)}{\zeta_m} + \frac{\bigl[P_1(\zeta_m)\bigr]^2}{\tau^{-1} - P_0(\zeta_m)}.
+\label{eq:Ei_m}
+\end{equation}
+For damped modes ($\mathrm{Im}\,\Omega_m \le 0$) with $0 < \mathrm{Re}\,\Omega_m < 1$, analytic continuation across the branch cut gives $\ln(1-\Omega_m^{-2}) = \ln(\Omega_m^{-2}-1) + i\pi$. Inverse Landau damping (EP drive) therefore occurs whenever $5\Lambda_0 - 2 > 0$, i.e., $\Lambda_0 > 2/5$, for any harmonic $m$ satisfying $0 < \mathrm{Re}\,\Omega < m\bar{\omega}_{tb}$.
+
+%===============================================================================
+\section{Analytical $\mathcal{O}(\lambda^2)$ Expansion and Verification}
+\label{sec:expansion}
+%===============================================================================
+
+\subsection{Asymptotic ordering and closed-form geometric factors}
+\label{subsec:ordering}
+
+In realistic tokamaks, elongation typically lies in the range $\kappa \simeq 1.5\text{--}2.0$ and cannot be expanded around unity, whereas the remaining shaping and toroidal parameters are moderately small. We therefore keep arbitrary $\kappa \sim \mathcal{O}(1)$ exact and order all 14 remaining $N=2$ MXH and toroidal parameters by a single small expansion parameter $\lambda \ll 1$:
+\begin{align}
+&\epsilon, \; R_0', \; Z_0', \; s_\kappa, \; c_0, \; c_1, \; s_1, \nonumber\\
+&c_2, \; s_2, \; r c_0', \; r c_1', \; r s_1', \; r c_2', \; r s_2' \sim \mathcal{O}(\lambda).
+\label{eq:ordering}
+\end{align}
+Under Eq.~\eqref{eq:ordering}, the zeroth-order Jacobian $\mathcal{J}_{RZ}^{(0)} = \kappa r$ is independent of $\theta$, so $1/\mathcal{J}_{RZ}$, $|\nabla r|^2$, $\eta(\theta)$, and $\mathcal{G}_m$ expand into finite trigonometric polynomials without elliptic integrals.
+
+Evaluating the averages systematically through $\mathcal{O}(\lambda^2)$ yields a compact closed-form expression for the high-$q$ geometric frequency-squared factor $\mathcal{F}_{\mathrm{geom}}$:
+\begin{align}
+\mathcal{F}_{\mathrm{geom}} &= \frac{2}{\kappa^2 + 1}\bigl[ 1 + \delta_{\mathrm{elong}} + \delta_{\mathrm{tor}} \nonumber\\
+&\quad + \delta_{\mathrm{sym}} + \delta_{\mathrm{asym}} + \mathcal{O}(\lambda^3) \bigr],
+\label{eq:Fgeom}
+\end{align}
+where the four physical contributions are
+\begin{align}
+\delta_{\mathrm{elong}} &= -\frac{\kappa^2}{2(\kappa^2+1)} s_\kappa + \frac{\kappa^2(3\kappa^2+1)}{8(\kappa^2+1)^2} s_\kappa^2, \label{eq:d_elong}\\
+\delta_{\mathrm{tor}} &= -\frac{3(3\kappa^2+1)}{4(\kappa^2+1)}\epsilon^2 + \frac{4\kappa^2+1}{2(\kappa^2+1)}\epsilon R_0' \nonumber\\
+&\quad - \frac{\kappa^2}{2(\kappa^2+1)}(R_0')^2 + \frac{5\kappa^2-1}{4(\kappa^2+1)}\epsilon s_1 \nonumber\\
+&\quad - \frac{1}{4}\epsilon r s_1' - \frac{\kappa^2}{\kappa^2+1} R_0' s_1, \label{eq:d_tor}\\
+\delta_{\mathrm{sym}} &= +\frac{\kappa^2}{\kappa^2+1}\Biggl[ \frac{17 s_1^2 + 14 s_1 r s_1' + (r s_1')^2}{32} \nonumber\\
+&\quad + \frac{2 s_2^2 + s_2 r s_2'}{4} + \frac{3}{4} s_2 s_\kappa \Biggr], \label{eq:d_sym}\\
+\delta_{\mathrm{asym}} &= -\frac{\kappa^2}{\kappa^2+1}\Biggl[ \frac{17 c_1^2 + 14 c_1 r c_1' + (r c_1')^2}{32} \nonumber\\
+&\quad + \frac{2 c_2^2 + c_2 r c_2'}{4} + 2 c_0 c_2 + \frac{1}{2} c_0 r c_2' \nonumber\\
+&\quad + \frac{5}{4} c_2 r c_0' + \frac{1}{8} r c_0' r c_2' \Biggr] \nonumber\\
+&\quad + \frac{(Z_0')^2 + 2\kappa Z_0' c_1}{2(\kappa^2+1)}. \label{eq:d_asym}
+\end{align}
+Two distinct structural properties follow from Eqs.~\eqref{eq:d_sym}--\eqref{eq:d_asym}:
+\begin{itemize}
+\item \textit{High-$q$, $\mathcal{O}(\lambda^2)$ coefficient antisymmetry}: Within the isolated shaping contributions to the high-$q$ geometric factor $\mathcal{F}_{\mathrm{geom}}$ at $\mathcal{O}(\lambda^2)$, up-down symmetric harmonics $(s_1, r s_1')$ and $(s_2, r s_2')$ increase $\mathcal{F}_{\mathrm{geom}}$, whereas the corresponding up-down asymmetric harmonics $(c_1, r c_1')$ and $(c_2, r c_2')$ decrease $\mathcal{F}_{\mathrm{geom}}$ with identical coefficients and opposite signs. (At finite $q$, higher-harmonic dispersion breaks exact magnitude equality while preserving opposite signs, as analyzed in Sec.~\ref{subsec:gam_sq_asym}.)
+\item \textit{Exact non-perturbative pure-$c_0$ invariance ($\epsilon=0$)}: Setting $\epsilon=0$ and all shaping parameters except $c_0$ to zero gives $R_\theta = -r\sin(\theta+c_0)$ and $\mathcal{J}_{RZ} = \kappa r \cos c_0 = \mathrm{const}$. Consequently, $\eta=\theta$, $w_1 = 2/(\kappa^2+1)$, and $w_{m\ge 2}=0$ hold \textit{non-perturbatively for arbitrary $c_0$}, leaving the entire finite-$q$ dispersion relation Eq.~\eqref{eq:disp_unified} invariant to pure MXH tilt (verified numerically to $|\Omega(c_0=0.4)-\Omega(0)|=1.5\times 10^{-13}$ at $q=3.5$). Pure tilt modifies the GAM frequency only when coupled to $c_2$ and $r c_2'$.
+\end{itemize}
+
+The effective safety factor entering Eq.~\eqref{eq:disp_unified} expands as
+\begin{equation}
+\frac{q_{\mathrm{eff}}}{q} = 1 + \frac{1}{2}\epsilon R_0' - \frac{1}{2}\epsilon^2 - \frac{3}{8}\epsilon s_1 - \frac{1}{8}\epsilon r s_1' + \mathcal{O}(\lambda^3).
+\label{eq:qeff_exp}
+\end{equation}
+
+\subsection{Higher-harmonic geodesic curvature weights and poloidal phase shift}
+\label{subsec:harmonics}
+
+Writing $\mathcal{G}(\eta) = \sum_{m=1}^{5}[a_m \sin(m\eta) + b_m \cos(m\eta)] + \mathcal{O}(\lambda^2)$, $N=2$ MXH shaping generates non-vanishing $\mathcal{O}(\lambda)$ amplitudes up to $m=5$:
+\begin{align}
+a_2^{(1)} &= \frac{-12 R_0' + 3\epsilon + 8 s_1 + 4 r s_1'}{12\kappa}, \label{eq:a2}\\
+b_2^{(1)} &= \frac{6 Z_0' + \kappa(c_1 - r c_1')}{6\kappa^2}, \label{eq:b2}\\
+a_3^{(1)} &= \frac{3(6 s_2 + r s_2' + 4 s_\kappa)}{32\kappa}, \label{eq:a3}\\
+b_3^{(1)} &= \frac{3(6 c_2 - 4 r c_0' + r c_2')}{32\kappa}, \label{eq:b3}\\
+a_4^{(1)} &= \frac{s_1 - r s_1'}{6\kappa}, \qquad b_4^{(1)} = \frac{c_1 - r c_1'}{6\kappa}, \label{eq:ab4}\\
+a_5^{(1)} &= \frac{5(2 s_2 - r s_2')}{32\kappa}, \qquad b_5^{(1)} = \frac{5(2 c_2 - r c_2')}{32\kappa}. \label{eq:ab5}
+\end{align}
+The corresponding harmonic weights $W_m = \frac{1}{2}(a_m^2 + b_m^2)$ are $\mathcal{O}(\lambda^2)$, giving normalized weights $w_m = 2 W_m / M_{\mathrm{pol}}^{(0)} = \frac{2\kappa^2}{\kappa^2+1}(a_m^2 + b_m^2)$ for $m=2,3,4,5$. By Parseval's identity Eq.~\eqref{eq:wm_def}, the fundamental weight $w_1$ follows directly:
+\begin{equation}
+w_1 = \mathcal{F}_{\mathrm{geom}} - \sum_{m=2}^{5} w_m.
+\label{eq:w1_parseval}
+\end{equation}
+Symbolic verification confirms $\sum_{m=1}^{5} W_m - \langle G^2 \rangle_{\mathrm{FS}} = 0$ identically through $\mathcal{O}(\lambda^2)$ across all 15 equilibrium parameters ($\kappa$ plus the 14 parameters in Eq.~\eqref{eq:ordering}).
+
+For strongly shaped equilibria with finite elongation shear ($s_\kappa \gtrsim 0.2$), because $w_2$ is already $\mathcal{O}(\lambda^2)$ and governs $m=2$ thermal ion Landau damping near $\zeta_2 \sim 1$, retaining the leading $\mathcal{O}(\lambda^2)$ elongation-shear correction in $a_2$ together with the $\mathcal{O}(\lambda)$ polarization denominator substantially improves quantitative accuracy:
+\begin{align}
+a_2 &\simeq a_2^{(1)} + \frac{s_\kappa(288 R_0' - 24\epsilon - 140 s_1 - 84 r s_1')}{192\kappa}, \label{eq:a2_ref}\\
+M_{\mathrm{pol}}^{(1)} &= \frac{\kappa^2+1}{2\kappa^2} - \frac{3\kappa^2+5}{8\kappa^2} s_\kappa, \label{eq:Mpol_ref}
+\end{align}
+with $w_2 = (a_2^2 + b_2^2)/M_{\mathrm{pol}}^{(1)}$.
+
+Finally, up-down asymmetric MXH harmonics break the $\sin\eta / \cos\eta$ parity of the fundamental ($m=1$) sideband harmonic $\hat{\phi}_1 e^{i\eta} + \mathrm{c.c.} \propto \sin(\eta + \alpha_1)$. Referenced to the outboard midplane ($\eta(\theta=0)=0$), the fundamental poloidal phase shift $\alpha_1^{\mathrm{mid}} = \arctan(b_1/a_1)$ is given to $\mathcal{O}(\lambda)$ by
+\begin{align}
+\alpha_1^{\mathrm{mid}} &= c_0 + \frac{2}{3}c_1 + \frac{1}{8}c_2 - \frac{Z_0'}{\kappa} \nonumber\\
+&\quad + \frac{3}{8} r c_0' + \frac{1}{3} r c_1' + \frac{1}{16} r c_2' + \mathcal{O}(\lambda^2).
+\label{eq:alpha1}
+\end{align}
+
+\subsection{Limiting-case reductions and asymptotic convergence benchmark}
+\label{subsec:bench}
+
+Equations~\eqref{eq:disp_unified}--\eqref{eq:w1_parseval} recover canonical analytical limits:
+\begin{enumerate}
+\item \textit{Circular large-aspect-ratio GAM} ($\kappa=1$, $\lambda=0$, $n_h=0$): $w_1=1$, $w_{m\ge 2}=0$, and expanding Eq.~\eqref{eq:Ei_m} for $|\zeta_1| \gg 1$ reproduces $\Omega^2 \simeq (\frac{7}{4}+\tau)\bigl[1 + (23/8 + 2\tau + \tau^2/2)/(q^2(7/4+\tau)^2)\bigr]$~\cite{Sugama2006,Zonca2008}.
+\item \textit{Finite-$\epsilon$ elliptical GAM} ($c_n=s_n=0$, $R_0'=Z_0'=0$): retaining $s_\kappa$ through $\mathcal{O}(\lambda^2)$, Eq.~\eqref{eq:Fgeom} gives
+\begin{align}
+\mathcal{F}_{\mathrm{geom}} &= \frac{2}{\kappa^2+1}\Biggl[ 1 - \frac{\kappa^2}{2(\kappa^2+1)}s_\kappa \nonumber\\
+&\quad + \frac{\kappa^2(3\kappa^2+1)}{8(\kappa^2+1)^2}s_\kappa^2 - \frac{3(3\kappa^2+1)}{4(\kappa^2+1)}\epsilon^2 \Biggr],
+\label{eq:ell_limit}
+\end{align}
+recovering both the $\frac{2}{\kappa^2+1}$ elongation scaling and the $-\frac{3}{2}\epsilon^2$ circular finite-aspect-ratio shift of Gao~\cite{Gao2009,Gao2010}.
+\item \textit{Circular EGAM} ($\kappa=1$, $\lambda=0$, $n_h>0$): with $\sigma_b=0$ (omitting the step cutoff $\delta(E-E_b)$), Eq.~\eqref{eq:disp_unified} reduces identically to Eq.~(15) of Qiu, Zonca, and Chen~\cite{Qiu2010} and Eq.~(3) of Chen \textit{et al.}~\cite{Chen2020}, while $\sigma_b=1$ retains the exact step-cutoff pole contribution $(1-\Lambda_0)$ with the same $\Lambda_0 > 2/5$ logarithmic instability condition.
+\end{enumerate}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.88\textwidth]{fig1_mxh_shapes_and_convergence.pdf}
+\caption{(a) Representative $N=2$ MXH flux surfaces used in this study. (b) Log--log scaling of absolute truncation errors between the strict $\mathcal{O}(\lambda^2)$ analytical MXH formulas and unexpanded numerical MXH integrals as all 14 small shaping parameters are scaled uniformly by $\lambda$, evaluated along two independent shaping directions: a PT-dominated single-null baseline ($\kappa=1.6$, Table~\ref{tab:conv}) and an NT-dominated reversed-asymmetry direction ($\kappa=1.4$), demonstrating exact $\mathcal{O}(\lambda^3)$ convergence.}
+\label{fig:shapes_conv}
+\end{figure*}
+
+To verify all 14 small parameters simultaneously within the present deeply-passing model, we evaluate Eqs.~\eqref{eq:mxh_R}--\eqref{eq:Gcal_m} numerically on a 2048-point uniform $\theta$-grid using spectral integration for $\eta(\theta)$ and direct quadrature for $M_{\mathrm{pol}}$, $q_{\mathrm{eff}}$, and $\mathcal{G}_m$ ($m\le 12$), without any small-$\lambda$ expansion. (We emphasize that this numerical solver benchmarks the unexpanded MXH geometry within the same deeply-passing ZOW kinetic model, rather than constituting an independent 5D gyrokinetic simulation.) Figure~\ref{fig:shapes_conv}(a) displays representative $N=2$ MXH flux surfaces. Figure~\ref{fig:shapes_conv}(b) and Table~\ref{tab:conv} use the identical 14-parameter PT/single-null object ($\kappa=1.6$, $s_\kappa=0.3$, $\epsilon=0.2$, $R_0'=-0.2$, $Z_0'=0.1$, $c_0=r c_0'=0.1$, $c_1=r c_1'=0.15$, $s_1=r s_1'=0.3$, $c_2=r c_2'=0.1$, $s_2=r s_2'=-0.15$), supplemented in Fig.~\ref{fig:shapes_conv}(b) by a second independent NT-dominated direction ($\kappa=1.4$, $s_\kappa=0.25$, $\epsilon=0.22$, $R_0'=-0.18$, $Z_0'=-0.08$, $c_0=-0.08$, $r c_0'=-0.12$, $c_1=-0.12$, $r c_1'=-0.10$, $s_1=-0.32$, $r s_1'=-0.25$, $c_2=-0.08$, $r c_2'=0.06$, $s_2=0.18$, $r s_2'=0.14$). Every geometric factor converges strictly at $\mathcal{O}(\lambda^3)$ ($8\times$ error drop per halving of $\lambda$).
+
+\begin{table*}[t]
+\caption{Asymptotic truncation errors between the strict $\mathcal{O}(\lambda^2)$ analytical formulas and unexpanded numerical MXH integrals as all 14 small shaping parameters (shared parameter object with Fig.~\ref{fig:shapes_conv}(b), $\kappa=1.6$) are scaled uniformly by $\lambda$.}
+\label{tab:conv}
+\begin{ruledtabular}
+\begin{tabular}{cccccc}
+$\lambda$ & $|\Delta \mathcal{F}_{\mathrm{geom}}|$ & $|\Delta q_{\mathrm{eff}}|/q$ & $|\Delta w_1|$ & $|\Delta w_2|$ & $|\Delta w_3|$ \\
+\hline
+1.00 & $2.90\times 10^{-2}$ & $3.37\times 10^{-3}$ & $4.61\times 10^{-2}$ & $9.43\times 10^{-2}$ & $7.80\times 10^{-3}$ \\
+0.50 & $4.44\times 10^{-3}$ & $3.23\times 10^{-4}$ & $5.29\times 10^{-3}$ & $1.16\times 10^{-2}$ & $1.10\times 10^{-3}$ \\
+0.25 & $6.07\times 10^{-4}$ & $3.46\times 10^{-5}$ & $6.19\times 10^{-4}$ & $1.39\times 10^{-3}$ & $1.14\times 10^{-4}$ \\
+0.10 & $4.08\times 10^{-5}$ & $2.01\times 10^{-6}$ & $3.77\times 10^{-5}$ & $8.57\times 10^{-5}$ & $5.42\times 10^{-6}$ \\
+0.05 & $5.18\times 10^{-6}$ & $2.43\times 10^{-7}$ & $4.63\times 10^{-6}$ & $1.05\times 10^{-5}$ & $5.71\times 10^{-7}$ \\
+\end{tabular}
+\end{ruledtabular}
+\end{table*}
+
+%===============================================================================
+\section{Thermal GAMs in MXH Geometry}
+\label{sec:gam}
+%===============================================================================
+
+\subsection{Positive vs. negative triangularity and interference with Shafranov shift}
+\label{subsec:gam_nt}
+
+Setting $n_h=0$ in Eq.~\eqref{eq:disp_unified}, we solve for the complex thermal GAM frequency $\Omega = \Omega_r + i\gamma_d R_0/v_{ti}$ across positive and negative triangularity ($s_1 \in [-0.42, 0.42]$, with $r s_1' = s_1$) for $\kappa=1.5$, $s_\kappa=0.2$, $\epsilon=0.18$, $q=3.0$, $\tau=1.0$, and $R_0' \in \{0.0, -0.15, -0.30\}$ (Fig.~\ref{fig:gam_nt}).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.90\textwidth]{fig2_gam_triangularity_interference.pdf}
+\caption{Thermal GAM (a) real frequency $\omega_r R_0/v_{ti}$ and (b) collisionless Landau damping rate $|\gamma_d| R_0/v_{ti}$ versus triangularity $s_1$ ($r s_1' = s_1$) for $R_0' = 0.0$, $-0.15$, $-0.30$ ($\kappa=1.5$, $s_\kappa=0.2$, $\epsilon=0.18$, $q=3$, $\tau=1$). Solid lines: unexpanded numerical MXH; open circles: analytical MXH. Vertical dotted lines in (b) mark the analytical $m=2$ destructive-interference condition $s_1^* = (12 R_0' - 3\epsilon)/12$.}
+\label{fig:gam_nt}
+\end{figure*}
+
+In Fig.~\ref{fig:gam_nt}(a), finite Shafranov shift ($R_0'<0$) strongly breaks the symmetry between PT ($s_1>0$) and NT ($s_1<0$): as predicted by the linear-in-$s_1$ cross terms in Eq.~\eqref{eq:d_tor}, negative triangularity systematically lowers the GAM frequency relative to positive triangularity.
+
+Even more striking is the collisionless Landau damping in Fig.~\ref{fig:gam_nt}(b). At $q=3$, fundamental $m=1$ damping ($\propto e^{-\zeta_1^2}$ with $\zeta_1 \simeq 3.9$) is exponentially small, so damping is overwhelmingly governed by the $m=2$ geometric resonance ($\propto w_2 e^{-\zeta_1^2/4}$). From Eq.~\eqref{eq:a2},
+\begin{equation}
+a_2^{(1)} = \frac{-12 R_0' + 3\epsilon + 8 s_1 + 4 r s_1'}{12\kappa}.
+\label{eq:a2_interf}
+\end{equation}
+Because $-12 R_0' > 0$ and $+3\epsilon > 0$ in tokamaks, positive triangularity ($s_1, r s_1' > 0$) interferes \textit{constructively} with the Shafranov shift and toroidicity, boosting $w_2$ and driving $|\gamma_d| R_0/v_{ti}$ above $10^{-1}$. Conversely, negative triangularity ($s_1, r s_1' < 0$) interferes \textit{destructively} with $-12 R_0' + 3\epsilon$, producing a deep V-shaped damping minimum precisely near
+\begin{equation}
+s_1^* \simeq \frac{12 R_0' - 3\epsilon}{12} \qquad (\text{for } r s_1' = s_1),
+\label{eq:s1_cancel}
+\end{equation}
+marked by the vertical dotted lines in Fig.~\ref{fig:gam_nt}(b). At $R_0'=-0.30$, $|\gamma_d| R_0/v_{ti}$ drops from $0.1643$ at $s_1=+0.35$ to $1.13\times 10^{-3}$ at $s_1=-0.35$—a suppression factor of $145.9\times$. This analytical interference mechanism explains why strongly coherent, weakly damped GAMs are readily observed in NT tokamak plasmas.
+
+\subsection{Opposite-sign shifts, squareness damping, and sideband potential phase}
+\label{subsec:gam_sq_asym}
+
+Figure~\ref{fig:gam_sq_asym} examines the remaining MXH shaping effects. Figure~\ref{fig:gam_sq_asym}(a) plots the relative GAM frequency shift $\Delta\omega_r/\omega_{r0}$ as individual MXH harmonics are varied around a pure ellipse ($\kappa=1.5$, $\epsilon=0$, $R_0'=0$, $q=3.5$, baseline $\Omega_{r0}=1.3642$). Consistent with Eqs.~\eqref{eq:d_sym}--\eqref{eq:d_asym}, symmetric harmonics $(s_1,s_2)$ raise $\omega_r$ while asymmetric harmonics $(c_1,c_2)$ lower $\omega_r$, and pure tilt $c_0$ produces identically zero shift. Note that while the isolated $\mathcal{O}(\lambda^2)$ coefficients in $\mathcal{F}_{\mathrm{geom}}$ are strictly equal and opposite, at finite $q=3.5$ the full frequency shifts are opposite in sign but slightly unequal in magnitude ($\Delta\Omega_r=+0.0140$ for isolated $s_1=0.20$ versus $-0.0094$ for $c_1=0.20$), because $a_2^{(1)}=2s_1/(3\kappa)$ is four times larger than $b_2^{(1)}=c_1/(6\kappa)$, producing a stronger finite-$q$ dispersive correction from $w_2$ for $s_1$.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig3_gam_squareness_asymmetry.pdf}
+\caption{(a) Relative GAM frequency shift $\Delta\omega_r/\omega_{r0}$ versus individual MXH shaping amplitudes at $\kappa=1.5$, $\epsilon=0$, $q=3.5$, showing opposite-sign shifts for $(s_n, c_n)$ and exact invariance to pure tilt $c_0$. (b) Squareness-induced $m=3$ geometric Landau damping versus $s_2$ ($r s_2' = s_2$) at $q=3.5$ and $q=4.0$ ($\kappa=1.5$, $\epsilon=0.15$, $R_0'=-0.1$). (c) Poloidal profile of the normalized kinetic sideband potential $\delta\tilde{\phi}(\eta)$ computed directly from Eq.~\eqref{eq:phim} at $q=3.5$, $\tau=1.0$ (real $\phi_0>0$, $t=0$) for symmetric ($c_n=0$) and up-down asymmetric ($c_0=r c_0'=0.10$, $c_1=r c_1'=0.15$, $c_2=r c_2'=0.08$) MXH equilibria, showing both the full ($m\le 10$) waveform and its $m=1$ harmonic compared with $\sin(\eta+\alpha_1^{\mathrm{mid}})$.}
+\label{fig:gam_sq_asym}
+\end{figure*}
+
+Figure~\ref{fig:gam_sq_asym}(b) shows the impact of squareness $s_2$ on GAM damping at $q=3.5$ and $q=4.0$ ($\kappa=1.5$, $\epsilon=0.15$, $R_0'=-0.1$, $r s_2'=s_2$). By Eq.~\eqref{eq:a3}, squareness directly drives the $m=3$ geodesic curvature harmonic $a_3^{(1)} = 3(6 s_2 + r s_2' + 4 s_\kappa)/(32\kappa)$, opening a third-harmonic Landau resonance at $\zeta_3 = \zeta_1/3$ ($\propto e^{-\zeta_1^2/9}$). At $q=4.0$, increasing $|s_2|$ from $0$ to $0.24$ enhances collisionless GAM damping by nearly an order of magnitude.
+
+Figure~\ref{fig:gam_sq_asym}(c) displays the normalized physical sideband potential $\delta\tilde{\phi}(\eta)$ reconstructed directly from Eq.~\eqref{eq:phim} (including the $1/m$ factor and complex kinetic response $P_1(\zeta_m)/[\tau^{-1}-P_0(\zeta_m)]$ evaluated at the exact complex GAM eigenvalue $\Omega$ for $q=3.5$, $\tau=1.0$, with real $\phi_0>0$ at $t=0$). For the up-down asymmetric equilibrium ($c_0=r c_0'=0.10$, $c_1=r c_1'=0.15$, $c_2=r c_2'=0.08$, $\Omega=1.3385-0.0021i$), the extracted $m=1$ harmonic (blue dotted curve, exact phase $0.3062\ \mathrm{rad}$) matches the analytical prediction $\sin(\eta+\alpha_1^{\mathrm{mid}})$ ($\alpha_1^{\mathrm{mid}}=0.3025\ \mathrm{rad}$) within $3.7\times 10^{-3}\ \mathrm{rad}$, while higher harmonics ($m\ge 2$) steepen the total waveform (purple solid curve, shifting its peak by $0.5315\ \mathrm{rad}$ from $\eta=\pi/2$). For smaller asymmetry ($c_0=r c_0'=0.08$, $c_1=0.10$, $c_2=0.06$), $\alpha_1^{\mathrm{mid}}=0.1842\ \mathrm{rad}$ agrees with the exact $m=1$ phase ($0.1849\ \mathrm{rad}$) to $7.3\times 10^{-4}\ \mathrm{rad}$.
+
+%===============================================================================
+\section{Energetic-Particle-Induced GAMs in MXH Geometry}
+\label{sec:egam}
+%===============================================================================
+
+\subsection{Fundamental $m=1$ EGAM branch: NT destabilization vs. PT stabilization}
+\label{subsec:egam_m1}
+
+We now solve Eq.~\eqref{eq:disp_unified} with passing slowing-down EPs ($\Lambda_0 = 0.65 > 2/5$, $v_{bh}/v_{ti} = 5.5$, $L_b = 3.0$, $q=2.5$, $\tau=1.0$). Here $\bar{\omega}_{tb} \simeq 1.30$, exciting a non-perturbative fundamental ($m=1$) EGAM branch at $\Omega_r < \bar{\omega}_{tb}$.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig4_egam_pt_vs_nt_and_shaping.pdf}
+\caption{Fundamental $m=1$ EGAM (a) real frequency $\omega_r R_0/v_{ti}$ and (b) growth rate $\gamma R_0/v_{ti}$ versus $n_h/n_0$ for $\sigma_b=1$ ($q=2.5$, $\Lambda_0=0.65$, $v_{bh}/v_{ti}=5.5$, $L_b=3.0$, $\tau=1.0$). Solid/dashed lines: unexpanded numerical MXH; open circles: analytical MXH with Eqs.~\eqref{eq:a2_ref}--\eqref{eq:Mpol_ref}. (c) Unexpanded 2D EGAM stability map in the $(s_1, n_h/n_0)$ plane; the solid black contour denotes exact marginal stability ($\gamma=0$) and the white dashed contour denotes the analytical MXH $\gamma=0$ boundary.}
+\label{fig:egam_m1}
+\end{figure*}
+
+Figures~\ref{fig:egam_m1}(a) and \ref{fig:egam_m1}(b) compare $\Omega_r$ and $\gamma R_0/v_{ti}$ versus $n_h/n_0 \in [0.03, 0.12]$ ($\sigma_b=1$) across five configurations: circular reference, shaped elliptical baseline ($\kappa=1.5$, $s_\kappa=0.2$, $\epsilon=0.15$, $R_0'=-0.1$), NT ($s_1=r s_1'=-0.25$), PT ($s_1=r s_1'=+0.25$), and a combined single-null MXH configuration ($s_1=r s_1'=0.20$, $s_2=r s_2'=-0.10$, $c_0=0.05$, $c_1=r c_1'=0.10$, $c_2=r c_2'=0.05$, $Z_0'=0.05$). To separate pure elongation from combined shaping effects and to benchmark both EP cutoff models ($\sigma_b=1$ and $\sigma_b=0$), Table~\ref{tab:egam} lists exact and analytical eigenvalues at $n_h/n_0=0.10$ for all eight configurations, including both the pure ellipse ($\kappa=1.5$ only) and the unified single-null MXH equilibrium.
+
+\begin{table*}[t]
+\caption{Comparison of unexpanded numerical and analytical MXH EGAM eigenvalues at $n_h/n_0=0.10$ ($q=2.5$, $\Lambda_0=0.65$, $v_{bh}/v_{ti}=5.5$, $L_b=3.0$, $\tau=1.0$) for both the exact step-cutoff model ($\sigma_b=1$) and the Qiu \textit{et al.}~\cite{Qiu2010} convention ($\sigma_b=0$).}
+\label{tab:egam}
+\footnotesize
+\begin{ruledtabular}
+\begin{tabular}{lcccccccccc}
+ & \multicolumn{5}{c}{$\sigma_b = 1$ (exact $H(E_b-E)$ cutoff)} & \multicolumn{5}{c}{$\sigma_b = 0$ (Qiu \textit{et al.}~\cite{Qiu2010} Eq.~15)} \\
+\cmidrule(lr){2-6} \cmidrule(lr){7-11}
+Configuration & $\Omega_r^{\mathrm{ex}}$ & $\Omega_r^{\mathrm{an}}$ & $\gamma^{\mathrm{ex}}$ & $\gamma^{\mathrm{an}}$ & Err$_\gamma$
+              & $\Omega_r^{\mathrm{ex}}$ & $\Omega_r^{\mathrm{an}}$ & $\gamma^{\mathrm{ex}}$ & $\gamma^{\mathrm{an}}$ & Err$_\gamma$ \\
+\hline
+Circular (ref.)            & 1.0087 & 1.0087 & $+0.0512$ & $+0.0512$ & $0.00\%$ & 1.0613 & 1.0613 & $+0.0689$ & $+0.0689$ & $0.00\%$ \\
+Pure ellipse ($\kappa=1.5$)& 0.9807 & 0.9807 & $+0.0435$ & $+0.0435$ & $0.00\%$ & 1.0261 & 1.0261 & $+0.0643$ & $+0.0643$ & $0.00\%$ \\
+Shaped ellipse (base)$^\text{a}$ & 0.9842 & 0.9846 & $+0.0365$ & $+0.0362$ & $0.80\%$ & 1.0266 & 1.0269 & $+0.0575$ & $+0.0572$ & $0.47\%$ \\
+NT ($s_1=-0.25$)           & 0.9705 & 0.9699 & $+0.0382$ & $+0.0376$ & $1.45\%$ & 1.0131 & 1.0125 & $+0.0590$ & $+0.0584$ & $1.08\%$ \\
+PT ($s_1=+0.25$)           & 0.9996 & 1.0028 & $+0.0185$ & $+0.0186$ & $0.76\%$ & 1.0425 & 1.0461 & $+0.0370$ & $+0.0372$ & $0.51\%$ \\
+Squareness ($s_2=+0.15$)   & 0.9843 & 0.9846 & $+0.0351$ & $+0.0345$ & $1.65\%$ & 1.0269 & 1.0268 & $+0.0558$ & $+0.0552$ & $1.01\%$ \\
+Up-down asym.\ ($c_1=+0.25$)& 0.9797 & 0.9803 & $+0.0342$ & $+0.0343$ & $0.13\%$ & 1.0210 & 1.0214 & $+0.0552$ & $+0.0553$ & $0.26\%$ \\
+Single-null MXH$^\text{b}$ & 0.9954 & 0.9978 & $+0.0240$ & $+0.0229$ & $4.51\%$ & 1.0377 & 1.0405 & $+0.0435$ & $+0.0422$ & $2.94\%$ \\
+\end{tabular}
+\end{ruledtabular}
+{\raggedright\footnotesize $^\text{a}$Shaped baseline: $\kappa=1.5$, $s_\kappa=0.2$, $\epsilon=0.15$, $R_0'=-0.1$. $^\text{b}$Unified single-null equilibrium shared with Fig.~\ref{fig:egam_m1}: shaped baseline plus $Z_0'=0.05$, $s_1=r s_1'=0.2$, $s_2=r s_2'=-0.1$, $c_0=0.05$, $c_1=r c_1'=0.1$, $c_2=r c_2'=0.05$. Relative growth-rate error $\mathrm{Err}_\gamma = |\gamma^{\mathrm{an}}-\gamma^{\mathrm{ex}}|/|\gamma^{\mathrm{ex}}|$.\par}
+\end{table*}
+
+Table~\ref{tab:egam} and Fig.~\ref{fig:egam_m1} establish three clear results:
+\begin{enumerate}
+\item \textit{Elongation vs.\ combined shaping}: Increasing $\kappa$ alone from $1.0$ to $1.5$ reduces the EGAM growth rate by $15\%$ ($\gamma = +0.0512 \to +0.0435$ for $\sigma_b=1$; $+0.0689 \to +0.0643$ for $\sigma_b=0$), consistent with Refs.~\cite{DiSiena2018,Chen2024}. Adding finite $s_\kappa=0.2$, $\epsilon=0.15$, and $R_0'=-0.1$ further reduces $\gamma$ to $+0.0365$ ($29\%$ combined reduction) via elongation shear and $R_0'$-induced $m=2$ damping.
+\item \textit{Robust PT/NT asymmetry across both EP models}: Relative to the shaped ellipse baseline, NT ($s_1=-0.25$) lowers $\Omega_r$ and increases $\gamma$ ($+0.0382$ for $\sigma_b=1$; $+0.0590$ for $\sigma_b=0$), whereas PT ($s_1=+0.25$) strongly suppresses $\gamma$ ($+0.0185$ for $\sigma_b=1$, a $\sim 50\%$ drop; $+0.0370$ for $\sigma_b=0$, a $\sim 36\%$ drop). At $\Omega_r\simeq 1.0$ and $q=2.5$, $\zeta_2 = q_{\mathrm{eff}}\Omega_r/2 \simeq 1.25$ sits right at peak thermal ion Landau damping; constructive $m=2$ interference in PT injects a strong damping sink, while destructive interference in NT removes it.
+\item \textit{High analytical accuracy}: Using Eqs.~\eqref{eq:a2_ref}--\eqref{eq:Mpol_ref} consistently across all configurations, the analytical MXH formulas match unexpanded numerical solutions within $0.35\%$ in $\Omega_r$ and within $0.13\%\text{--}1.65\%$ in $\gamma$ across all individual shaping perturbations ($4.51\%$ for the 14-parameter combined single-null case) for $\sigma_b=1$, and within $0.26\%\text{--}1.08\%$ ($2.94\%$ for single-null) for $\sigma_b=0$.
+\end{enumerate}
+
+Figure~\ref{fig:egam_m1}(c) maps the complete stability landscape in the $(s_1, n_h/n_0)$ plane ($\sigma_b=1$). The marginal stability boundary ($\gamma=0$, solid black curve; tracked closely by the white dashed analytical contour) rises steeply in the PT half-plane ($s_1>0$), opening a broad stabilized region, whereas the NT half-plane ($s_1<0$) maintains the lowest excitation threshold.
+
+\subsection{$m=2$-dominated high-frequency geometric-resonance EGAM branch}
+\label{subsec:egam_m2}
+
+Whereas $m=2$ thermal ion damping stabilizes the fundamental $m=1$ EGAM at moderate $q$, Eq.~\eqref{eq:disp_unified} predicts a contrasting high-frequency branch at larger $q$ in the frequency window
+\begin{equation}
+\bar{\omega}_{tb} < \Omega_r < 2\bar{\omega}_{tb}.
+\label{eq:m2_window}
+\end{equation}
+In this window, $\Omega_1 = \Omega_r/\bar{\omega}_{tb} > 1$, so the fundamental $m=1$ EP transit resonance vanishes ($\mathrm{Im}\,F_h(\Omega_1,\Lambda_0)=0$), while $\Omega_2 = \Omega_r/(2\bar{\omega}_{tb}) < 1$ allows the shaping-induced $m=2$ harmonic weight $w_2$ to tap the $\Lambda_0>2/5$ velocity-space free energy as high-$q$ thermal ion $m=2$ damping ($\zeta_2\gtrsim 2.8$) becomes exponentially weak.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.90\textwidth]{fig5_m2_geometric_egam.pdf}
+\caption{High-frequency branch ($\Omega_r > \bar{\omega}_{tb}$) (a) real frequency and (b) growth rate versus $v_{bh}/v_{ti}$ at $q=4.5$ ($\Lambda_0=0.70$, $n_h/n_0=0.08$, $L_b=2.5$, $\tau=1.0$, $\sigma_b=1$). Reference dotted lines in (a) show the $m=1$ cutoff $\bar{\omega}_{tb}(q)$ and configuration-specific $m=2$ cutoffs $2\bar{\omega}_{tb}(q)$ (pure ellipse) and $2\bar{\omega}_{tb}(q_{\mathrm{eff}})$ (strong PT). Positive triangularity ($s_1=+0.25, +0.35$) excites a strong $m=2$-dominated geometric-resonance EGAM branch.}
+\label{fig:m2_egam}
+\end{figure*}
+
+Figure~\ref{fig:m2_egam} follows this high-frequency branch across $v_{bh}/v_{ti}\in[4.4, 7.2]$ at $q=4.5$, $\Lambda_0=0.70$, $n_h/n_0=0.08$, and $L_b=2.5$ ($\sigma_b=1$). We emphasize that at $q=4.5$ the full dispersion spectrum still contains a conventional \textit{low-frequency} $m=1$-driven EGAM root below $\bar{\omega}_{tb}$ (for the pure ellipse at $v_{bh}/v_{ti}=7.2$, $\Omega\simeq 0.5983 + 0.0911i$ for $\sigma_b=1$ and $0.6364+0.1145i$ for $\sigma_b=0$); Fig.~\ref{fig:m2_egam} specifically tracks the \textit{high-frequency} branch above $\bar{\omega}_{tb}$. Note also that Fig.~\ref{fig:m2_egam}(a) plots configuration-specific $2\bar{\omega}_{tb}(q_{\mathrm{eff}})$ cutoffs: at $v_{bh}/v_{ti}=7.2$, $2\bar{\omega}_{tb}(q)=1.7527$ for the pure ellipse whereas $2\bar{\omega}_{tb}(q_{\mathrm{eff}})=1.8406$ for strong PT ($s_1=+0.35$).
+
+On this high-frequency branch, the pure ellipse ($w_{m\ge 2}=0$) remains strictly stable ($\gamma=0$), while strong PT ($s_1=+0.25, +0.35$) excites a vigorous unstable mode tracking below $2\bar{\omega}_{tb}(q_{\mathrm{eff}})$ with $\gamma R_0/v_{ti} \simeq 0.048\text{--}0.060$ ($\sigma_b=1$; and $+0.059\text{--}0.074$ for $\sigma_b=0$). To verify the harmonic attribution quantitatively, we perform an EP harmonic-ablation test at $v_{bh}/v_{ti}=7.2$ (keeping thermal ions and geometry fixed):
+\begin{itemize}
+\item For PT ($s_1=+0.25$): under $\sigma_b=1$, full EP harmonics give $\gamma=+0.04762$, turning off EP $m\ge 3$ gives $+0.04614$ ($97\%$ retained), and turning off EP $m=2$ collapses $\gamma$ to $+0.00301$ (under $\sigma_b=0$: $+0.05895$, $+0.05716$, and $+0.00093$).
+\item For strong PT ($s_1=+0.35$): under $\sigma_b=1$, full EP harmonics give $\gamma=+0.06031$, turning off EP $m\ge 3$ gives $+0.05806$ ($96\%$ retained), and turning off EP $m=2$ collapses $\gamma$ to $+0.00540$ (under $\sigma_b=0$: $+0.07435$, $+0.07161$, and $+0.00219$).
+\item For NT ($s_1=-0.20$, $R_0'=-0.15$): destructive interference suppresses $w_2$ almost completely, leaving only a tiny residual instability ($\gamma=+1.24\times 10^{-4}$ for $\sigma_b=1$; $+7.5\times 10^{-5}$ for $\sigma_b=0$, nearly three orders of magnitude weaker than PT).
+\end{itemize}
+Thus, in the strong-PT configurations scanned, the high-frequency instability is overwhelmingly driven by the shaping-induced $m=2$ geometric resonance (with a small $3\text{--}4\%$ contribution from $m\ge 3$), and exists even in the zero-orbit-width limit ($k_r\rho_{dh}\to 0$).
+
+%===============================================================================
+\section{Summary and Discussion}
+\label{sec:summary}
+%===============================================================================
+
+We have formulated and verified a unified analytical gyrokinetic theory of thermal GAMs and passing-EP EGAMs in general shaped, up-down asymmetric tokamaks using the Miller extended harmonic (MXH) parameterization. By introducing a $2\pi$-periodic transit-time poloidal angle $\eta$ and a Hermitian-symmetrized deeply-passing closure via $\mathcal{G}(\eta)=\sqrt{R/\langle R\rangle_\eta}\,G(\eta)$, we derived a multi-harmonic dispersion relation, Eq.~\eqref{eq:disp_unified}, that preserves Parseval's identity in the high-$q$ limit and guarantees non-negative Maxwellian damping for arbitrary MXH shaping. Retaining the EP birth-energy step-cutoff term via $\sigma_b\in\{0,1\}$ explicitly bridges the exact step-cutoff limit ($\sigma_b=1$, matching narrow-cutoff smoothed slowing-down distributions) with the circular benchmark of Qiu, Zonca, and Chen~\cite{Qiu2010} ($\sigma_b=0$).
+
+Expanding all 14 non-elliptical MXH and toroidal parameters to $\mathcal{O}(\lambda^2)$ while retaining arbitrary elongation $\kappa$ establishes four main physical conclusions:
+\begin{enumerate}
+\item In the high-$q$ geometric factor $\mathcal{F}_{\mathrm{geom}}$ at $\mathcal{O}(\lambda^2)$, isolated symmetric shaping harmonics $(s_1, s_2)$ and asymmetric harmonics $(c_1, c_2)$ enter with identical coefficients and opposite signs; independently, pure MXH tilt $c_0$ leaves the $\epsilon=0$ finite-$q$ dispersion relation strictly invariant non-perturbatively.
+\item Triangularity $s_1$ and the Shafranov shift gradient $R_0'<0$ interfere destructively in $a_2^{(1)}$ for NT ($s_1<0$) and constructively for PT ($s_1>0$), suppressing collisionless GAM damping by over two orders of magnitude ($\sim 146\times$ at $R_0'=-0.30$) near $s_1^*\simeq(12R_0'-3\epsilon)/12$ in NT while strongly amplifying it in PT.
+\item Squareness $s_2$ drives the $m=3$ geodesic curvature harmonic, amplifying high-$q$ collisionless GAM damping by nearly an order of magnitude, while up-down asymmetry shifts the fundamental sideband potential phase by $\alpha_1^{\mathrm{mid}}$.
+\item For EGAMs, $m=2$ interference lowers the fundamental $m=1$ threshold in NT and strongly suppresses it in PT under both $\sigma_b=1$ and $\sigma_b=0$. Conversely, at high $q$ ($\bar{\omega}_{tb}<\Omega_r<2\bar{\omega}_{tb}$), strong PT destabilizes an $m=2$-dominated high-frequency geometric-resonance branch that is absent in pure elliptical plasmas and suppressed by nearly three orders of magnitude in NT.
+\end{enumerate}
+
+Several important extensions and caveats remain for future work. First, the present analytical model relies on the deeply-passing, low-$\beta$, ZOW approximation and the Hermitian-symmetrized closure; independent verification against full 5D gyrokinetic simulations—retaining trapped particles, mirror-force parallel dynamics, and finite-orbit-width ($k_r\rho_{di}, k_r\rho_{dh}$) Bessel harmonics—is needed to assess quantitative competition between geometric $m=2,3$ resonances and FOW/trapped-particle effects. Second, extending the framework to electromagnetic perturbations ($\delta A_\parallel$) is particularly natural because the MXH-induced $m=2$ geodesic curvature couples directly to the dominant $m=2$ poloidal magnetic perturbation of GAMs and EGAMs. Third, because Eq.~\eqref{eq:disp_unified} is formulated natively in MXH harmonic profiles and their first radial derivatives, coupling it directly to fast global MXH--Chebyshev Grad--Shafranov equilibrium solvers such as VEQ~\cite{Xie2026,Zhang2026} enables rapid radial profiling of the GAM continuous spectrum $\omega_{\mathrm{GAM}}(r)$, damping profile $\gamma_d(r)$, and global EGAM stability across realistic diverted tokamak discharges.
+
+%===============================================================================
+\section*{Consolidated Declaration}
+%===============================================================================
+
+\noindent\textit{Authorship, AI use, and acknowledgement.} The Python source code and the complete LaTeX manuscript of this work were written directly by generative-AI models (Gemini 4 Neon; GPT Astra 6.2/6.3; Kimi; DeepSeek, as applicable to each paper). The author supplied only the research direction and performed a preliminary review and spot checks, but has not carried out a complete verification. No AI model is named as an author, since it cannot take responsibility for the content.
+
+\medskip
+\noindent\textit{Status and disclaimer.} This manuscript is an interim output of a lightweight, unpublished experiment intended to let peers judge the boundaries of AI capability in fusion-physics research. The quality of the paper itself is part of the experimental result: some papers may contain errors or possess only limited novelty. The archive contains only the original Python code, the LaTeX source, and the generated PDF; no details of the AI-assisted process are released. This manuscript has not been peer reviewed. Readers are invited to reproduce, inspect, and evaluate it. The views expressed are those of the author and do not necessarily represent the position of any institution.
+
+%===============================================================================
+\begin{thebibliography}{99}
+
+\bibitem{Winsor1968}
+N. Winsor, J. L. Johnson, and J. M. Dawson,
+Phys. Fluids \textbf{11}, 2448 (1968).
+
+\bibitem{Diamond2005}
+P. H. Diamond, S.-I. Itoh, K. Itoh, and T. S. Hahm,
+Plasma Phys. Control. Fusion \textbf{47}, R35 (2005).
+
+\bibitem{Conway2022}
+G. D. Conway, A. I. Smolyakov, and T. Ido,
+Nucl. Fusion \textbf{62}, 013001 (2022).
+
+\bibitem{Sugama2006}
+H. Sugama and T.-H. Watanabe,
+J. Plasma Phys. \textbf{72}, 825 (2006).
+
+\bibitem{Zonca2008}
+F. Zonca and L. Chen,
+Europhys. Lett. \textbf{83}, 35001 (2008).
+
+\bibitem{Nazikian2008}
+R. Nazikian, G. Y. Fu, M. E. Austin, H. L. Berk, R. V. Budny, N. N. Gorelenkov, W. W. Heidbrink, C. T. Holcomb, G. J. Kramer, G. R. McKee, M. A. Makowski, W. M. Solomon, M. Shafer, E. J. Strait, and M. A. Van Zeeland,
+Phys. Rev. Lett. \textbf{101}, 185001 (2008).
+
+\bibitem{Fu2008}
+G. Y. Fu,
+Phys. Rev. Lett. \textbf{101}, 185002 (2008).
+
+\bibitem{Qiu2010}
+Z. Qiu, F. Zonca, and L. Chen,
+Plasma Phys. Control. Fusion \textbf{52}, 095003 (2010).
+
+\bibitem{Berk2010}
+H. L. Berk and T. Zhou,
+Nucl. Fusion \textbf{50}, 035007 (2010).
+
+\bibitem{Chen2020}
+Y. Chen, W. Zhang, J. Bao, Z. Lin, C. Dong, J. Cao, and D. Li,
+Chin. Phys. Lett. \textbf{37}, 095201 (2020).
+
+\bibitem{Miller1998}
+R. L. Miller, M. S. Chu, J. M. Greene, Y. R. Lin-Liu, and R. E. Waltz,
+Phys. Plasmas \textbf{5}, 973 (1998).
+
+\bibitem{Gao2008}
+Z. Gao, P. Wang, and H. Sanuki,
+Phys. Plasmas \textbf{15}, 074502 (2008).
+
+\bibitem{Gao2009}
+Z. Gao, L. Peng, P. Wang, J. Dong, and H. Sanuki,
+Nucl. Fusion \textbf{49}, 045014 (2009).
+
+\bibitem{Gao2010}
+Z. Gao,
+Phys. Plasmas \textbf{17}, 092503 (2010).
+
+\bibitem{DiSiena2018}
+A. Di Siena, A. Biancalani, T. G\"orler, H. Doerk, I. Novikau, P. Lauber, A. Bottino, and E. Poli,
+Nucl. Fusion \textbf{58}, 106014 (2018).
+
+\bibitem{Chen2024}
+Z. Chen, H. Ren, and C. M. Roach,
+Nucl. Fusion \textbf{64}, 036009 (2024).
+
+\bibitem{Chen2025}
+Z. Chen, Y. Li, H. Ren, and H. Wang,
+Nucl. Fusion \textbf{65}, 044001 (2025).
+
+\bibitem{Arbon2021}
+R. Arbon, J. Candy, and E. A. Belli,
+Plasma Phys. Control. Fusion \textbf{63}, 012001 (2021).
+
+\bibitem{Xie2026}
+H. S. Xie and Y. Y. Li,
+Plasma Phys. Control. Fusion \textbf{68}, 085021 (2026).
+
+\bibitem{Zhang2026}
+R. H. Zhang, H. S. Xie, Y. Y. Li, W. Q. Meng, F. Wang, and Z. X. Wang,
+``VEQ: a fast parametric Grad--Shafranov solver for fixed-boundary tokamak equilibria with flexible source profiles,''
+arXiv:2606.11821 (2026).
+
+\end{thebibliography}
+
+\end{document}

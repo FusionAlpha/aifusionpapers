@@ -1,0 +1,68 @@
+==============================================================================
+VERIFICATION 1: DIRECT QUADRATURE OF SMOOTHED ERFC SLOWING-DOWN F_h
+==============================================================================
+  L0=0.00: |num(full) - F_h(sb=1)|=1.93e-03, |num(no-cliff) - F_h(sb=0)|=1.93e-03
+  L0=0.65: |num(full) - F_h(sb=1)|=2.58e-03, |num(no-cliff) - F_h(sb=0)|=2.58e-03
+
+==============================================================================
+VERIFICATION 2: PURE-c0 INVARIANCE, FINITE-q s1/c1 & PT/NT DAMPING CONTRAST
+==============================================================================
+  Pure-c0 (eps=0, q=3.5): Om(0)=1.3641920152-0.0000001288j, |Om(0.4)-Om(0)|=1.49e-13
+  Finite-q (q=3.5): base=1.364192, dOm(s1=0.20)=+0.014043, dOm(c1=0.20)=-0.009408
+  Fig. 2 (R0'=-0.30, q=3): |gam(s1=-0.35)|=0.001127, |gam(s1=+0.35)|=0.164331, ratio=145.9x
+  Small-asym phase check: exact=0.184900 rad, analyt=0.184167 rad, diff=7.33e-04 rad
+
+==============================================================================
+TABLE I: ASYMPTOTIC O(lambda^3) ERRORS (ALL 14 SMALL PARAMETERS)
+==============================================================================
+  lam=1.00 | dF=2.90e-02 | dq=3.37e-03 | dw1=4.61e-02 | dw2=9.43e-02 | dw3=7.80e-03
+  lam=0.50 | dF=4.44e-03 | dq=3.23e-04 | dw1=5.29e-03 | dw2=1.16e-02 | dw3=1.10e-03
+  lam=0.25 | dF=6.07e-04 | dq=3.46e-05 | dw1=6.19e-04 | dw2=1.39e-03 | dw3=1.14e-04
+  lam=0.10 | dF=4.08e-05 | dq=2.01e-06 | dw1=3.77e-05 | dw2=8.57e-05 | dw3=5.42e-06
+  lam=0.05 | dF=5.18e-06 | dq=2.43e-07 | dw1=4.63e-06 | dw2=1.05e-05 | dw3=5.71e-07
+
+==============================================================================
+TABLE II: EGAM BENCHMARK AT nh/n0=0.10 (BOTH sigma_b=1 AND sigma_b=0)
+==============================================================================
+  [sigma_b = 1]
+    Circular (ref.)            | Ex: 1.0087, +0.0512 | An: 1.0087, +0.0512 | err=0.00%
+    Pure ellipse (k=1.5)       | Ex: 0.9807, +0.0435 | An: 0.9807, +0.0435 | err=0.00%
+    Shaped ellipse (base)      | Ex: 0.9842, +0.0365 | An: 0.9846, +0.0362 | err=0.80%
+    NT (s1=-0.25)              | Ex: 0.9705, +0.0382 | An: 0.9699, +0.0376 | err=1.45%
+    PT (s1=+0.25)              | Ex: 0.9996, +0.0185 | An: 1.0028, +0.0186 | err=0.76%
+    Squareness (s2=+0.15)      | Ex: 0.9843, +0.0351 | An: 0.9846, +0.0345 | err=1.65%
+    Up-down asym. (c1=+0.25)   | Ex: 0.9797, +0.0342 | An: 0.9803, +0.0343 | err=0.13%
+    Single-null MXH            | Ex: 0.9954, +0.0240 | An: 0.9978, +0.0229 | err=4.51%
+  [sigma_b = 0]
+    Circular (ref.)            | Ex: 1.0613, +0.0689 | An: 1.0613, +0.0689 | err=0.00%
+    Pure ellipse (k=1.5)       | Ex: 1.0261, +0.0643 | An: 1.0261, +0.0643 | err=0.00%
+    Shaped ellipse (base)      | Ex: 1.0266, +0.0575 | An: 1.0269, +0.0572 | err=0.47%
+    NT (s1=-0.25)              | Ex: 1.0131, +0.0590 | An: 1.0125, +0.0584 | err=1.08%
+    PT (s1=+0.25)              | Ex: 1.0425, +0.0370 | An: 1.0461, +0.0372 | err=0.51%
+    Squareness (s2=+0.15)      | Ex: 1.0269, +0.0558 | An: 1.0268, +0.0552 | err=1.01%
+    Up-down asym. (c1=+0.25)   | Ex: 1.0210, +0.0552 | An: 1.0214, +0.0553 | err=0.26%
+    Single-null MXH            | Ex: 1.0377, +0.0435 | An: 1.0405, +0.0422 | err=2.94%
+
+==============================================================================
+FIG. 5 HARMONIC-ABLATION & LOW-FREQ m=1 ROOT CHECK (q=4.5, v_bh=7.2)
+==============================================================================
+  [sigma_b=1] Pure Ellipse low-freq m=1 root: Om=0.59825+0.09108i (|D|=2.0e-14)
+    NT (s1=-0.20) : all=+0.000124 | no EP m>=3: +0.000045 | no EP m=2: +0.000064
+    PT (s1=+0.25) : all=+0.047620 | no EP m>=3: +0.046144 | no EP m=2: +0.003013
+    PT (s1=+0.35) : all=+0.060307 | no EP m>=3: +0.058058 | no EP m=2: +0.005395
+  [sigma_b=0] Pure Ellipse low-freq m=1 root: Om=0.63644+0.11452i (|D|=2.2e-14)
+    NT (s1=-0.20) : all=+0.000075 | no EP m>=3: +0.000009 | no EP m=2: +0.000024
+    PT (s1=+0.25) : all=+0.058950 | no EP m>=3: +0.057160 | no EP m=2: +0.000926
+    PT (s1=+0.35) : all=+0.074350 | no EP m>=3: +0.071605 | no EP m=2: +0.002190
+
+==============================================================================
+GENERATING ALL 5 PUBLICATION FIGURES (PNG + PDF)
+==============================================================================
+Generated fig1_mxh_shapes_and_convergence.png and fig1_mxh_shapes_and_convergence.pdf
+Generated fig2_gam_triangularity_interference.png and fig2_gam_triangularity_interference.pdf
+  Fig. 3(c) Eq.(18) sideband: Om=1.3385-0.0021j, m=1 exact=0.3062 rad, analyt=0.3025 rad, total peak shift=0.5315 rad
+Generated fig3_gam_squareness_asymmetry.png and fig3_gam_squareness_asymmetry.pdf
+Generated fig4_egam_pt_vs_nt_and_shaping.png and fig4_egam_pt_vs_nt_and_shaping.pdf
+Generated fig5_m2_geometric_egam.png and fig5_m2_geometric_egam.pdf
+
+ALL GAM/EGAM v3 VERIFICATIONS AND FIGURES COMPLETED SUCCESSFULLY!
