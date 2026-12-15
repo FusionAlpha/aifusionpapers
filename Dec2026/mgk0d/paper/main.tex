@@ -1,0 +1,202 @@
+% Adapted from the AIP aiptemplate.tex distributed with REVTeX 4.2.
+\documentclass[aip,pop,reprint,amsmath,amssymb]{revtex4-2}
+\usepackage{graphicx,booktabs}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\ii}{\mathrm{i}}
+\begin{document}
+\title{A fast reduced linear gyrokinetic eigensolver based on cross-Wigner projection}
+\author{FusionAlpha}
+\email[E-mail: ]{huashengxie@gmail.com}
+\affiliation{Beijing VeloAlpha Technology Co. Ltd, Beijing 100080, People's Republic of China}
+\begin{abstract}
+Integrated transport calculations require local drift-wave spectra at many radii and times. We develop a reduced linear gyrokinetic eigensolver that pairs the local passing-particle propagator with the cross-Wigner kernel of each pair of field functions. Each kernel weights the parallel wave numbers differently, while all pairs reuse the same resonant velocity moments. A bounce-averaged response accounts for trapped electrons. In the circular kinetic-electron benchmark the median absolute relative growth-rate error against orbit-resolved MGK1D is 5.8\% across the sampled ion- and electron-direction modes. Warm single-GPU continuation of a known electrostatic branch takes a median of 12.8 ms per wave number.  With a projected passing-electron orbit current, the finite-beta calculation follows the weakening ITG and the growing kinetic ballooning mode. The Miller scan exposes an error in the predicted response to elongation.
+\end{abstract}
+\maketitle
+\section{Introduction}
+\begingroup\setlength{\parskip}{0pt}
+A transport calculation requires a local instability spectrum at each radius as density, temperature and magnetic geometry evolve. Even a single profile update can call the linear model at many radii and perpendicular wavelengths. The relevant unit of work is therefore a spectrum on a given flux surface. Integrated models use the complex frequency to characterize instability and the field eigenfunction to evaluate the species response.\cite{dimits,citrin}
+\par
+Flux-tube initial-value codes retain a distribution function along the field and in velocity space. Operator splitting in stella and spectral velocity representations on accelerators in GX improve the cost of evolving that distribution.\cite{stella,gx} A linear moment hierarchy can also be truncated in Hermite--Laguerre velocity space and tested against kinetic spectra.\cite{frei} Eigenvalue formulations instead select a mode directly. Early orbit-integral calculations already used trial functions along the field,\cite{kots} and MGK1D exploits orbit invariants to solve collisionless eigenproblems on a field-line grid.\cite{luo} These methods supply kinetic references for errors in both the root and its field structure.
+\par
+Integrated transport models make a different trade. Gyro-Landau fluid equations close velocity moments for passing and trapped particles,\cite{hammett,tglf} while QuaLiKiz combines a kinetic dispersion relation and a reduced description of the eigenfunction with a quasilinear transport prescription.\cite{citrin} Our first intended application is to replace the linear spectrum calculation in a QuaLiKiz-type workflow. QuaLiKiz estimates the width and, where relevant, the shift of a Gaussian eigenfunction in a fluid limit, then computes kinetic roots with that spatial closure.\cite{qlktheory} Bourdelle et al.\ attributed a tendency of QuaLiKiz to underestimate linear growth rates to eigenfunctions that were too narrow along the field line.\cite{bourdelle} MGK0D instead fixes an envelope width and determines several complex field coefficients together with the root. Off-diagonal cross-Wigner kernels let different field shapes sample different parallel-wave-number distributions. Figure~\ref{fig:profiles} tests how much the reconstructed field changes when two further functions are admitted. Analytical local kinetic integrals resolve parallel transit and drift resonances at prescribed wave number.\cite{ivanov} Localized Gaussian fields have also been used to derive ITG dispersion relations,\cite{rodriguez} and variational formulations admit a finite trial space for electrostatic and electromagnetic modes.\cite{morren,ritz} A practical question remains when a small trial space contains several field shapes: which parallel wave numbers should enter the kinetic response of an off-diagonal matrix element, and can these responses be assembled cheaply enough to follow a branch across a spectrum?
+\par
+Two precedents clarify the choice of projection. Orbit-based eigenvalue calculations using trial fields predate this work,\cite{kots} and Tao \emph{et al.} combine dispersion integrals with orthogonal field functions for electrostatic drift waves.\cite{tao} In the electromagnetic weak form of Stephens and Li,\cite{ritz} the passing response involves products of Fourier amplitudes of drift-phase-modulated fields evaluated along transit orbits. Here we first approximate the passing resolvent by a local function of field-line position and its conjugate wave number. Each basis pair then samples this function through a known cross-Wigner kernel. In drift-wave Wigner--Moyal theory the Wigner distribution describes the evolving wave correlations of a generalized Hasegawa--Mima model.\cite{ruiz} In the present eigenproblem only the frequency and field coefficients are unknown.
+\par
+We develop MGK0D by eliminating the distribution functions and projecting a local passing-particle propagator with a distinct position--wave-number kernel for each pair of field functions. This choice determines the interference terms that mix field coefficients in the eigenmode. The polynomial structure of the kernels allows every matrix element to draw on the same set of velocity integrals. Bounce-averaged trapped electrons couple the field over a magnetic well. We compare the resulting frequencies, growth rates and potential shapes against orbit-resolved MGK1D, examine parallel-current coupling in shaped and circular equilibria, and measure the wall time to continue both drift-wave branches on a GPU.
+\par\endgroup
+\section{Field-space reduction of the kinetic response}
+\subsection{Orbit elimination and local symbol}
+We consider collisionless, up--down symmetric equilibria at zero ballooning angle. Frequencies are in units of $v_{ti}/R_0$, with $v_{ts}=\sqrt{T_s/m_s}$, $c_s=\sqrt{T_e/m_i}$ and $\rho_s=c_s/\Omega_{ci}$. All calculations use $T_i=T_e$ and singly charged main ions. For time dependence $\exp(-\ii\omega t)$, $\gamma=\mathrm{Im}\,\omega>0$ denotes growth. Here ITG denotes an ion-temperature-gradient mode, TEM a trapped-electron mode and KBM a kinetic ballooning mode. The ITG branch propagates at negative real frequency in our convention.
+
+Let $f=(\Phi,A)^T$ denote the normalized potential and parallel vector potential. We define the normalization by the gyroaveraged drive $J_s(\Phi-VA)$, where $V=v_\parallel/v_{ti}$. For each species, $L_s$ advances the unforced kinetic perturbation, $S_s$ maps fields to kinetic drive, and $Q_s$ returns the field moments. $P$ is the frequency-independent field term. Write the linear kinetic equation as $(\omega I-L_s)h_s=S_s(\omega)f$ and the field equation as $Pf+\sum_s Q_s h_s=0$. Elimination gives
+\begin{equation}
+ {\cal D}_{\rm orb}(\omega)f=
+ \left[P+\sum_s Q_s(\omega I-L_s)^{-1}S_s(\omega)\right]f=0 .
+ \label{eq:orbit}
+\end{equation}
+MGK1D resolves propagation in Eq.~(\ref{eq:orbit}) on passing and trapped orbits. For passing particles we freeze coefficients in the inverse operator at a position $\theta$ and its Fourier conjugate $k$ (in inverse radians). With $\nabla_\parallel=G(\theta)\partial_\theta/(qR_0)$, the streaming operator $-\ii V(G/q)\partial_\theta$ then has symbol $VG k/q$. This step neglects propagation between locations with different geometric coefficients, while keeping the local streaming pole at each velocity and wave number.
+
+In terms of energy $E=v^2/(2v_{ts}^2)$, pitch $\xi=|v_\parallel|/v$ and direction $\sigma=\pm1$, define
+\begin{align}
+ V &= \sigma(v_{ts}/v_{ti})\sqrt{2E}\,\xi ,\\
+ \Omega_{ds}&=d_s E\left[C(1+\xi^2)+2P_d\xi^2\right],\\
+ \Omega_{*s}^T&=\omega_{*ns}\left[1+\eta_s(E-3/2)\right].
+\end{align}
+In these units $d_s=-(k_y\rho_s)(T_s/T_i)/Z_s$ and $\omega_{*ns}=d_s R_0/L_{ns}$, where $Z_s$ is the signed charge number, $\eta_s=L_{ns}/L_{Ts}$, and $C,P_d$ are curvature and parallel-drift coefficients. The metric $K_\perp^2$ enters the parallel field equation and $K_\perp^2/B^2$ enters gyroaveraging, with $B$ in reference-field units. Define
+\begin{align}
+ J_s &= J_0\!\left[\rho_{s,\rm rel}(K_\perp/B)\sqrt{2E(1-\xi^2)}\right],\\
+ R_s &=\frac{\omega-\Omega_{*s}^T}{\omega-\Omega_{ds}-VG k/q}.
+ \label{eq:response}
+\end{align}
+$\rho_{s,\rm rel}$ is the species thermal gyroradius divided by the reference sound gyroradius; its sign drops out of $J_0$. One factor of $J_s$ enters the drive and one the field moment.
+\subsection{Cross-Wigner projection}
+Take $X=\theta/w$, where $w$ specifies the envelope scale in radians, and define the raw Hermite functions ($H_m$ are the physicists' polynomials)
+\begin{equation}
+ u_m(X)=e^{-X^2/2}H_m(X)/\sqrt{2^m m!}.
+\end{equation}
+We expand $\Phi$ in the first $N$ even functions and $A$ in the first $N$ odd functions. An inverse square root of the Gram matrix orthonormalizes each parity block in $\dd\mu=\dd\theta/(BG)$. This parity selection covers even-potential ballooning modes and excludes odd-potential modes. Complex coefficients determine the effective width and phase of the reconstructed fields. Only $N$ or $2N$ coefficients remain as field unknowns.
+
+The local symbol acts on a pair of field arguments. Introducing their midpoint and Fourier transforming their separation gives
+\begin{equation}
+ W_{mn}(\theta,k)=\int\dd y\,e^{-\ii ky}
+             u_m^*(X-y/2w)\,u_n(X+y/2w).
+ \label{eq:w}
+\end{equation}
+The pairing of a Weyl symbol with a cross-Wigner kernel is a standard matrix-element identity.\cite{weyl} Its use here specifies the projection of the approximate symbol in Eq.~(\ref{eq:response}). The approximation is the choice of symbol: inversion of the field-line operator would also couple different positions through streaming, mirror motion and spatially varying drift. Integrating the chosen symbol against the kernel is exact in the flat Weyl pairing. With a flat measure and a spatially uniform symbol the position integral of the kernel reduces to a product of Fourier amplitudes of the two basis functions. With varying drift and streaming coefficients, the local susceptibility weights the kernel before the position integral is taken. The midpoint carries the geometric weight. Using this local weight is part of the approximation. Integration over $\dd k/(2\pi)$ recovers $u_m^*u_n$. For $m\le n$, insert the generating function $e^{2Xt-t^2}=\sum_m H_m(X)t^m/m!$ into both factors. Integrating the separation gives a generating function proportional to $e^{-X^2-p^2}\exp[2(X+\ii p)t+2(X-\ii p)s-2ts]$, where $p=wk$ and $t,s$ generate the first and second basis indices. Extracting the coefficient of $t^m s^n$ and applying the basis normalization gives
+\begin{align}
+ W_{mn} &= 2\sqrt{\pi}\,w\,e^{-X^2-p^2}{\cal P}_{mn}(X,p),\\
+ {\cal P}_{mn} &=(-1)^m\sqrt{\frac{m!}{n!}}\,
+ [\sqrt{2}(X-\ii p)]^{n-m}L_m^{n-m}(2X^2+2p^2).
+ \label{eq:poly}
+\end{align}
+In particular, $W_{00}$ samples a Gaussian spread in $k$ proportional to $1/w$, and $W_{01}$ contains a term odd in $p$. For $m>n$ we use $W_{mn}=W_{nm}^*$. These off-diagonal kernels describe interference between trial fields. Replacing all kernels by a common parallel wave number would remove their distinct dependence on streaming.
+
+A spatially uniform Fourier-multiplier check separates the normalization and phase of the pair kernel from the orbit approximation. Set the field metric to unity, use $X=\theta/w$, and take the test multiplier $1/(p-\zeta)$ with $\zeta=0.85+0.42\ii$. In the dimensionless measure $\dd X$ (the raw $\dd\theta$ matrix element divided by $w$), with the unitary Fourier convention $\widehat u_n(p)=(-\ii)^n u_n(p)$. The independent matrix element is therefore
+\begin{equation}
+ I_{mn}=(-\ii)^{n-m}\int_{\mathbb R}
+        \frac{u_m(p)u_n(p)}{p-\zeta}\,\dd p .
+\end{equation}
+Adaptive integration of this expression agrees with the production pair coefficients and Gaussian pole moments to a maximum absolute difference of $3.6\times10^{-15}$ over all 21 upper-triangular entries of the six-function system. This check includes even--odd field pairs.
+
+With $F_\Phi=1$, $F_A=-V$, $f_E=2\sqrt{E}\,e^{-E}/\sqrt{\pi}$, the passing contribution is
+\begin{align}
+ \chi^{ab}_{s,mn}={}&\int\dd\mu\int\frac{\dd k}{2\pi}W_{mn}(\theta,k)
+ \int_{\xi_c}^{1}\dd\xi\int_0^\infty\dd E\, f_E \nonumber\\
+ &{}\times\left\langle J_s^2 R_s F_a F_b\right\rangle_\sigma,
+ \qquad \xi_c=\sqrt{1-B/B_{\max}} .
+ \label{eq:project}
+\end{align}
+Brackets denote the equal-weight directional average. Turning off streaming removes $k$ from $R_s$ and the marginal of Eq.~(\ref{eq:w}) recovers the local multiplicative response in the same field space. This identity defines the zero-stream control.
+
+Expand $\mathcal P_{mn}(X,p)=\sum_j b_j(X)H_j(p)$ at fixed $X$. Set $s_\parallel=VG/(qw)$ for positive $V$ and $\zeta=(\omega-\Omega_d)/s_\parallel$. Each Hermite term in the pole integral reduces to $-(\omega-\Omega_*^T)Z_j(\zeta)/s_\parallel$, where
+\begin{align}
+ Z_j(\zeta)&=\frac{1}{\sqrt\pi}\int_{-\infty}^{\infty}
+                 \frac{e^{-p^2}H_j(p)}{p-\zeta}\,\dd p,\\
+ Z_1&=2(1+\zeta Z_0),\nonumber\\
+ Z_j&=2\zeta Z_{j-1}-2(j-1)Z_{j-2},\quad j\ge2 .
+\end{align}
+The recursion follows by writing $p=(p-\zeta)+\zeta$ and using Hermite orthogonality. For growing modes the positive-velocity integral has an upper-half-plane pole argument. Negative velocities are included by $p\mapsto-p$. For a block with $\ell$ velocity factors, the directional average supplies $[1+(-1)^{j+\ell}]/2$, selecting $j\bmod 2=\ell\bmod 2$. Thus the density and current diagonal blocks use even moments and the mixed blocks use odd moments. Interchanging a potential and a vector-potential basis conjugates the kernel while keeping the response at the same complex $\omega$. For these real definite-parity functions the passing cross-blocks obey $\chi^{A\Phi}=-(\chi^{\Phi A})^T$.
+
+\subsection{Trapped response and electromagnetic closure}
+Trapped ions retain local drift and gyroaveraging with zero streaming in the propagator. Direction averaging removes their mixed blocks and retains $V^2$ in the current block. For trapped electrons the fast-bounce approximation uses $\lambda=(1-\xi^2)/B$ and the single-pass measure $\dd\tau=\dd\theta/[G\sqrt{1-\lambda B}]$. Define $T_b=\int_{\rm well}\dd\tau$ and $\langle g\rangle_b=T_b^{-1}\int g\,\dd\tau$. Changing variables gives $\dd\mu\,|\dd\xi|=\dd\lambda\,\dd\tau/2$. Averaging the drive before depositing the orbit moment yields
+\begin{align}
+ \chi_{{\rm te},mn}^{\Phi\Phi}={}&\sum_{\rm wells}\int\dd\lambda\,
+     \frac{T_b}{2}\langle u_m\rangle_b^*\langle u_n\rangle_b \nonumber\\
+ &{}\times\int_0^\infty \dd E\, f_E
+ \frac{\omega-\Omega_{*e}^T}{\omega-\langle\Omega_{de}\rangle_b}.
+ \label{eq:bounce}
+\end{align}
+Opposite legs cancel the $VA$ drive in this ordering. Leading-order cancellation of trapped-electron current also enters the electromagnetic CTEM analysis of Yao \emph{et al.},\cite{yao} where passing electrons supply the dominant current under their CTEM ordering. Electron FLR is neglected in Eq.~(\ref{eq:bounce}). Barely trapped particles, finite bounce harmonics and currents beyond leading bounce order are sources of error.
+
+For unit equilibrium density fractions, $T_e=T_i$ and $|Z_s|=1$, each species contributes one unit to the adiabatic density coefficient. With $\beta_e=2\mu_0 n_e T_e/B_{\rm ref}^2$ in SI units, the field background is $\mathrm{diag}(-2I,2K_A/\beta_e)$, where $(K_A)_{mn}=\int (u_m^A)^*K_\perp^2u_n^A\,\dd\mu$ in the orthonormal basis. If $G_u$ denotes the raw basis Gram matrix and $T=G_u^{-1/2}$ its parity-block inverse square root, each raw susceptibility enters $D$ as $T^\dagger\chi_{\rm raw}T$. The finite-dimensional eigencondition is $D(\omega)c=0$ for a nonzero vector of field coefficients $c$. Where the current block is invertible, eliminating the parallel vector potential yields
+\begin{equation}
+ D_{\rm eff}=D_{\Phi\Phi}-D_{\Phi A}D_{AA}^{-1}D_{A\Phi}.
+ \label{eq:schur}
+\end{equation}
+For bounded response and invertible $K_A$, the correction starts at order $\beta_e$ and $\|A\|/\|\Phi\|=O(\beta_e)$ near the electrostatic limit. Errors in current and mixed blocks can therefore feed directly into the potential root. Unless specified otherwise, reduced kinetic-electron calculations use $N=3$, $w=2.5$ rad and quadrature parameter 32. At order 32 each $\pi$-wide poloidal panel has 32 nodes, with 64 energy nodes on $0<E<36$ and 16 passing-pitch nodes per position. Near poles the Gaussian moments are evaluated recursively. For $|\zeta|\ge4$ the implementation uses 48-point Gauss--Hermite integration. The field system has dimension three for electrostatic modes and six for the electromagnetic calculations, which retain $\Phi,A$ and omit compressional magnetic fluctuations. 
+\section{Assembly and branch continuation}
+Let $t$ index poloidal nodes and $\nu$ index the energy and passing-pitch product rule for one species. For a field block carrying $\ell=0,1,2$ parallel-velocity factors, collect the velocity quadrature weights, $J_s^2$ and $-(\omega-\Omega_*^T)/s_\parallel$ into $a_{t\nu}$. The Hermite expansion of the pair kernel then factors the contraction as
+
+\begin{align}
+ M_{tj}^{(\ell)}(\omega)&=\sum_\nu a_{t\nu}(\omega)V_{t\nu}^{\ell}
+                      Z_j(\zeta_{t\nu}),\\
+ \chi_{mn}^{ab}(\omega)&=\sum_{t,j} C^{ab}_{mn,tj}M_{tj}^{(\ell)}(\omega).
+ \label{eq:cache}
+\end{align}
+
+Here $C^{ab}_{mn,tj}$ contains the field kernel, poloidal weight, basis transformation and block sign. Direction averaging restricts $j$ to the parity of $\ell$. A direct quadrature would revisit the same pole for every pair $(m,n)$. Equation~(\ref{eq:cache}) evaluates the pole moments once per species and velocity node, followed by small dense contractions. For distant poles the GPU kernel sums velocities at fixed Gaussian node before projecting onto Hermite order, reusing the denominator for the charge, mixed and current blocks. Near poles it uses the plasma dispersion function and recurrence in double precision before storing the moments. Geometry, velocity nodes, bounce weights and pair coefficients survive a wave-number change. Drift frequencies, gyroaverages and the perpendicular Amp\`ere matrix are updated.
+
+At a trial frequency write $Dv=\sigma u$ for the smallest singular triplet. Linearizing $u^\dagger D(\omega+\Delta\omega)v=0$ gives $\Delta\omega=-\sigma/(u^\dagger D'v)$. Trial steps must reduce $\sigma$ and satisfy $\mathrm{Im}\,\omega>10^{-4}$ in normalized units. This search therefore has a numerical floor near marginal stability. An accepted matrix difference supplies the next secant derivative. Starting at a prescribed branch anchor, linear extrapolation of two roots predicts the next frequency when both are available. The previous derivative also seeds its iteration. The null vector supplies all field coefficients. Thus the root search has no velocity-space unknowns, although its assembly still resolves phase-space integrals. The name MGK0D denotes the algebraic field problem at a flux surface. Its field representation is a finite-dimensional projection along a one-dimensional field line.
+\section{Benchmark results}
+\subsection{Adiabatic-electron Cyclone case}
+The adiabatic-electron case isolates the ion response. We use a circular $s$--$\alpha$ equilibrium with $q=1.4$, $\hat s=0.8$, $r/R_0=0.18$, $R_0/L_n=2.2$, $R_0/L_{Ti}=6.9$, and $\alpha=0$. The reduced solver uses the physical mirror convention; the archived MGK1D spectrum uses its CGYRO-compatible mirror convention. Figure~\ref{fig:adiabat} compares the reduced spectrum with the orbit calculation and the independent CGYRO spectrum.\cite{cgyro} All three locate the growth maximum at the same sampled wave number. The reduced growth decays more slowly on the short-wavelength side. After a single global phase alignment, the real potentials have nearly the same central peak and width. The three-function reconstruction smooths the off-center extrema of the MGK1D imaginary potential. Agreement in the spectrum therefore coexists with a loss of spatial phase structure.
+\begin{figure*}[t]\centering\includegraphics[width=.94\textwidth]{figures/adiabatic_cbc.pdf}\caption{\label{fig:adiabat}Adiabatic-electron ITG. (a) Real frequency and (b) growth rate in minor-radius units, with $a/R_0=0.36$. (c) Real and imaginary potential at $k_y\rho_s=0.30$. Each field has unit peak magnitude. MGK1D has real positive central potential; the MGK0D phase maximizes the real weighted overlap on the MGK1D grid.}\end{figure*}
+
+\subsection{Kinetic-electron ITG and TEM spectra}
+We now retain both passing and trapped kinetic electrons. Table~\ref{tab:config} specifies the equilibria used from this point onward. In the circular case, ITG is sampled over $k_y\rho_s=0.05$--0.60 and TEM over 0.10--1.00 at intervals of 0.05. MGK0D and MGK1D use the physical mirror convention. MGK1D resolves the field on 193 points over $[-20\pi,20\pi]$, with 16 energy, 24 pitch and 24 bounce nodes. The TEM reference was recomputed at all 19 wave numbers with open boundaries on this grid (191 interior field nodes). Figure~\ref{fig:spectrum} shows the opposite signs of the propagation frequencies. The ITG growth has an interior maximum; the short-wavelength part of the electron-direction spectrum remains unstable after the ion-direction growth has started to decline. The pooled accuracy statistic in the abstract is the median of $|\gamma_{\rm red}-\gamma_{\rm orb}|/|\gamma_{\rm orb}|$ over the plotted wave numbers of both branches, with equal weight per point. 
+We also ran native QuaLiKiz on the same collisionless, nonrotating, equal-temperature deuterium CBC. The standalone run used \texttt{phys\_meth=0} and requested up to three roots per wave number. We set $x=0.5$, $a/R_0=0.36$, so that $r/R_0=0.18$, and converted its $c_s/a$ outputs to $c_s/R_0$. For QuaLiKiz we take the growing solution of largest $\gamma$ among returned roots of each propagation sign. This pairs spectral features by direction and wave number; no cross-code eigenfunction match was imposed. With these conventions, Fig.~\ref{fig:spectrum} compares the two reduced spectra to MGK1D on the same 31 branch--wave-number pairs. The median absolute relative errors in real frequency and growth rate are $2.1\%$ and $5.8\%$ for MGK0D and $13.6\%$ and $40.6\%$ for QuaLiKiz. QuaLiKiz underestimates the ITG growth maximum and much of the electron-direction growth. A JET hybrid benchmark likewise found lower ITG growth rates in QuaLiKiz than in GENE, while QuaLiKiz 2.6.1 missed an ion-scale TEM that version 2.8.2 predicted with excessive growth.\cite{citrin2022} This comparison measures the combined effect of each solver's field closure and kinetic approximations. It does not isolate the contribution of any one approximation or test quasilinear fluxes.
+\begin{table}[t]
+\caption{\label{tab:config}Benchmark equilibria. Gradients are normalized to $R_0$. Both species have the same temperature gradient.}
+\centering\begin{tabular}{lcc}\toprule
+ & Circular & Miller \\ \midrule
+$q,\hat s$ & 1.4, 0.776 & 1.4, 0.776 \\
+$r/R_0,\alpha$ & 0.18, 0 & 0.18, 0 \\
+$R_0/L_n$ & 2.22 & 2.22 \\
+$R_0/L_T$ & 6.92 & 6.92 \\
+$10^4m_e/m_i$ & 2.723 & 2.723 \\
+$\kappa,\delta$ & 1, 0 & 1.5, 0.3 \\ \bottomrule
+\end{tabular}
+\end{table}
+\begin{figure*}[t]\centering\includegraphics[width=.94\textwidth]{figures/electrostatic.pdf}\caption{\label{fig:spectrum}Circular equilibrium with kinetic electrons. Real frequencies (a) and growth rates (b) are in $v_{ti}/R_0$. Blue denotes ITG and red TEM. Lines give MGK0D, open circles MGK1D and crosses QuaLiKiz.}\end{figure*}
+\subsection{Field structure and basis sensitivity}
+Figure~\ref{fig:profiles} compares the phase-aligned complex potential in the three- and five-function spaces at the same quadrature order. At the longer wavelength the two spaces give similar central profiles for both modes. The short-wavelength TEM has pronounced off-center structure, and its central amplitude and phase profile respond more strongly to the basis dimension. For the TEM at $k_y\rho_s=1$, increasing the basis count from three to five changes $\gamma$ from 0.440 to 0.514. With three functions, changing the quadrature order from 24 to 32 changes $\gamma$ by less than $5\times10^{-5}$. Suppressing only the off-diagonal passing response in the raw Hermite basis modifies the short-wavelength TEM field and lowers its growth. At the long-wavelength ITG point the same change happens to bring the growth rate closer to MGK1D. 
+\begin{figure*}[t]\centering\includegraphics[width=.89\textwidth]{figures/basis_shapes.pdf}\caption{\label{fig:profiles}Complex potentials at order 32. Blue and orange denote real and imaginary parts. Solid and dashed curves use three and five field functions. Each profile has unit peak magnitude and the five-basis phase maximizes the real overlap with the three-basis solution.}\end{figure*}
+\subsection{Electromagnetic scan at fixed equilibrium geometry}
+In the circular CBC we fix $k_y\rho_s=0.30$ and $\alpha=0$ and vary $\beta_e$ from zero to $2.0\%$ in steps of $0.2$ percentage points. The equilibrium curvature remains fixed while the field coupling varies. MGK0D uses three functions per field, a width of $2.5$ rad and quadrature order 48. The passing-electron potential--potential block retains its cross-Wigner projection. In the mixed and current blocks involving $A_\parallel$, the passing-electron contribution is replaced by the transit-orbit response projected onto the same field basis. MGK1D tracks ITG upwards from the electrostatic limit and the growing KBM downwards from the high-beta endpoint. Figure~\ref{fig:em} compares each identified orbit branch with the neighboring reduced root closest in complex frequency on that branch. Both solvers give nearly constant ITG real frequency as its growth falls towards zero. KBM growth overtakes ITG between $1.0$ and $1.2\%$ in MGK0D and between $1.2$ and $1.4\%$ in MGK1D. At the upper endpoint the reduced model underestimates KBM growth.
+\begin{figure*}[t]\centering\includegraphics[width=.94\textwidth]{figures/electromagnetic.pdf}\caption{\label{fig:em}CBC beta scan at $\alpha=0$. (a) Real frequency and (b) growth rate. Blue denotes ITG and red KBM. Lines connect MGK0D results and open symbols denote MGK1D. KBM points denote identified growing modes.}\end{figure*}
+\subsection{Independent Miller shaping scans}
+For the Miller equilibrium\cite{miller} we use the local Wigner current blocks throughout, in contrast to the orbit-current substitution in Fig.~\ref{fig:em}. Figure~\ref{fig:shaping} varies elongation at fixed triangularity and triangularity at fixed elongation about $(\kappa,\delta)=(1.5,0.3)$. We set $k_y\rho_s=0.30$, $\beta_e=1\%$, and hold the shaping derivatives and equilibrium pressure gradient at zero. Each solver is initialized near its own central branch frequency. The central ITG growth rates nearly coincide, but increasing elongation raises the reduced growth and lowers the orbit growth. Increasing triangularity raises the endpoint ITG growth in both models, with a larger change in MGK0D. The electron-direction frequencies decrease with triangularity in both calculations. 
+\begin{figure*}[t]\centering\includegraphics[width=.90\textwidth]{figures/shaping.pdf}\caption{\label{fig:shaping}Independent Miller scans around $(\kappa,\delta)=(1.5,0.3)$. Top row varies $\kappa$ and bottom row varies $\delta$. Lines join the three reduced samples in each scan. Open circles denote the corresponding orbit roots. The center is common to both scans.}\end{figure*}
+\subsection{Model limitations}
+The fixed-width field space resolves the central adiabatic ITG peak but smooths off-axis structure in the imaginary potential. Short-wavelength TEM profiles are also sensitive to basis size. In the Miller scan the two solvers give similar central ITG growth rates yet opposite responses to elongation. The orbit correction to passing-electron current adds to electromagnetic setup and evaluation costs. Figure~\ref{fig:em} tests frequencies conditional on matching an identified orbit branch; it cannot establish the success rate of blind KBM searches or locate a continuous-beta threshold.
+\section{Computational cost}
+We time complete wave-number scans on one NVIDIA RTX 5070 Ti, retaining the initialized process. Each call constructs the anchor model, continues the branch and returns the reconstructed fields. The reported continuation time is the median over nonanchor points in the two circular electrostatic scans, pooling the five warm calls per case. It excludes the additional work of identifying a new branch. Startup and the anchor are more expensive because they initialize the GPU and construct the equilibrium and integration tables. Adding parallel current increases the cost per point. 
+
+An independent double-precision CPU test fixes the frequency, pole tables and field basis. Reusing the velocity contractions gives the same passing matrix as repeating the contraction for every basis pair. The median contraction speedup increases from 6.1 for three functions to 14.6 for five. This timing isolates matrix assembly; it does not include pole evaluation, trapped response or root finding.
+For a deployment comparison we timed fresh processes on the same arm64 host with one CPU thread. Excluding input preparation, the median of three repeats after an initial run was 1.20 s for standalone QuaLiKiz and 5.44 s for MGK0D with its native OpenMP kernel. QuaLiKiz searches 20 wave numbers with up to three roots each. MGK0D continues two supplied anchors over 31 branch points. The timed continuation and the separate TEM candidate search used to select the plotted spectrum are distinct workloads. Both times include process startup and result output. On the RTX 5070 Ti the two MGK0D scans together took 0.485 s in an initialized process, including the anchors. Thus the native CPU comparison favors QuaLiKiz, whereas the GPU result characterizes the cost of an already running MGK0D service. A transport-code substitution would additionally require tests of the mode weights, saturation prescription and resulting fluxes.
+\section{Conclusions}
+Pairwise cross-Wigner projection compresses parallel propagation into a small field system, and sharing velocity moments allows millisecond GPU continuation of known electrostatic branches. Orbit-resolved comparisons test both complex frequencies and potential profiles, and the electromagnetic extension permits comparison of ITG and KBM at fixed geometry. The fixed field space still limits the accuracy of short-wavelength profiles and shaping responses, and electromagnetic mode identification relies on an orbit reference. Future work will select field functions and widths adaptively from field residuals and assess the accuracy and end-to-end cost of reference-free branch tracking on independent equilibria.
+\section*{Data availability}
+The accompanying project provides the solver, plotting scripts and numerical tables for all five figures alongside the manuscript source and PDF. The adiabatic CGYRO spectrum is an archived calculation.
+
+\section*{Consolidated Declaration}
+\textbf{Authorship, AI use, and acknowledgement.} The Python source code and the complete LaTeX manuscript of this work were written directly by generative-AI models (Gemini 4 Neon; GPT Astra 6.2/6.3; Kimi; DeepSeek, as applicable to each paper). The author supplied only the research direction and performed a preliminary review and spot checks, but has not carried out a complete verification. No AI model is named as an author, since it cannot take responsibility for the content.
+
+\textbf{Status and disclaimer.} This manuscript is an interim output of a lightweight, unpublished experiment intended to let peers judge the boundaries of AI capability in fusion-physics research. The quality of the paper itself is part of the experimental result: some papers may contain errors or possess only limited novelty. The archive contains only the original Python code, the LaTeX source, and the generated PDF; no details of the AI-assisted process are released. This manuscript has not been peer reviewed. Readers are invited to reproduce, inspect, and evaluate it. The views expressed are those of the author and do not necessarily represent the position of any institution.
+
+\begin{thebibliography}{99}
+\bibitem{dimits} A. M. Dimits \emph{et al.}, Comparisons and physics basis of tokamak transport models and turbulence simulations, \href{https://doi.org/10.1063/1.873896}{Phys. Plasmas \textbf{7}, 969 (2000)}.
+\bibitem{citrin} J. Citrin \emph{et al.}, Tractable flux-driven temperature, density, and rotation profile evolution with the quasilinear gyrokinetic transport model QuaLiKiz, \href{https://doi.org/10.1088/1361-6587/aa8aeb}{Plasma Phys. Control. Fusion \textbf{59}, 124005 (2017)}.
+\bibitem{stella} M. Barnes, F. I. Parra, and M. Landreman, stella: An operator-split, implicit--explicit $\delta f$-gyrokinetic code for general magnetic field configurations, \href{https://doi.org/10.1016/j.jcp.2019.01.025}{J. Comput. Phys. \textbf{391}, 365 (2019)}.
+\bibitem{gx} N. R. Mandell \emph{et al.}, GX: a GPU-native gyrokinetic turbulence code for tokamak and stellarator design, \href{https://doi.org/10.1017/S0022377824000631}{J. Plasma Phys. \textbf{90}, 905900402 (2024)}.
+\bibitem{frei} B. J. Frei, A. C. D. Hoffmann, and P. Ricci, Moment-based approach to the flux-tube linear gyrokinetic model, \href{https://doi.org/10.1017/S0022377823000715}{J. Plasma Phys. \textbf{89}, 905890414 (2023)}.
+\bibitem{kots} G. Kotschenreuther, G. Rewoldt, and W. M. Tang, Comparison of initial value and eigenvalue codes for kinetic toroidal plasma instabilities, \href{https://doi.org/10.1016/0010-4655(95)00035-E}{Comput. Phys. Commun. \textbf{88}, 128 (1995)}.
+\bibitem{luo} A. Luo, J. Yu, H. Xie, and J. Bao, Sub-Second Collisionless Gyrokinetic Eigenvalue Solutions via Orbit-Invariant Decomposition, \href{https://arxiv.org/abs/2608.17418}{arXiv:2608.17418 (2026)}.
+\bibitem{hammett} G. W. Hammett and F. W. Perkins, Fluid moment models for Landau damping with application to the ion-temperature-gradient instability, \href{https://doi.org/10.1103/PhysRevLett.64.3019}{Phys. Rev. Lett. \textbf{64}, 3019 (1990)}.
+\bibitem{tglf} G. M. Staebler, J. E. Kinsey, and R. E. Waltz, Gyro-Landau fluid equations for trapped and passing particles, \href{https://doi.org/10.1063/1.2044587}{Phys. Plasmas \textbf{12}, 102508 (2005)}.
+\bibitem{qlktheory} C. D. Stephens \emph{et al.}, Quasilinear gyrokinetic theory: a derivation of QuaLiKiz, \href{https://doi.org/10.1017/S0022377821000763}{J. Plasma Phys. \textbf{87}, 905870409 (2021)}.
+\bibitem{bourdelle} C. Bourdelle \emph{et al.}, Core turbulent transport in tokamak plasmas: bridging theory and experiment with QuaLiKiz, \href{https://doi.org/10.1088/0741-3335/58/1/014036}{Plasma Phys. Control. Fusion \textbf{58}, 014036 (2016)}.
+\bibitem{citrin2022} J. Citrin \emph{et al.}, Integrated modelling and multiscale gyrokinetic validation study of ETG turbulence in a JET hybrid H-mode scenario, \href{https://doi.org/10.1088/1741-4326/ac7535}{Nucl. Fusion \textbf{62}, 086025 (2022)}.
+\bibitem{ivanov} P. G. Ivanov and T. Adkins, An analytical form of the dispersion function for local linear gyrokinetics in a curved magnetic field, \href{https://doi.org/10.1017/S0022377823000077}{J. Plasma Phys. \textbf{89}, 905890213 (2023)}.
+\bibitem{rodriguez} E. Rodr\'iguez and A. Zocco, The kinetic ion-temperature-gradient-driven instability and its localisation, \href{https://doi.org/10.1017/S0022377824001120}{J. Plasma Phys. \textbf{91}, E21 (2025)}.
+\bibitem{morren} M. C. L. Morren \emph{et al.}, Fast electrostatic microinstability evaluation in arbitrary toroidal magnetic geometry using a variational approach, \href{https://doi.org/10.1063/5.0324134}{Phys. Plasmas \textbf{33}, 062504 (2026)}.
+\bibitem{ritz} C. D. Stephens and P.-Y. Li, A Ritz variational principle for local collisionless gyrokinetic instabilities, \href{https://doi.org/10.1017/S0022377825100457}{J. Plasma Phys. \textbf{91}, E124 (2025)}.
+\bibitem{tao} Y. Q. Tao \emph{et al.}, Gyro-kinetic simulations of trapped electron collision effects on low-frequency drift-wave instabilities in tokamak plasmas, \href{https://doi.org/10.1088/1361-6587/ad42d3}{Plasma Phys. Control. Fusion \textbf{66}, 075006 (2024)}.
+\bibitem{ruiz} D. E. Ruiz, J. B. Parker, E. L. Shi, and I. Y. Dodin, Zonal-flow dynamics from a phase-space perspective, \href{https://doi.org/10.1063/1.4971813}{Phys. Plasmas \textbf{23}, 122304 (2016)}.
+\bibitem{weyl} M. de Gosson, Toeplitz density operators and their separability properties, \href{https://doi.org/10.1007/s40509-022-00292-y}{Quantum Stud.: Math. Found. \textbf{10}, 245 (2023)}.
+\bibitem{yao} Y. Yao, H. Chen, Y. Chen, J. Li, and X. Duan, On the electromagnetic effects of collisionless trapped-electron modes, \href{https://doi.org/10.1088/1741-4326/aec27a}{Nucl. Fusion \textbf{67}, 026040 (2027)}.
+\bibitem{cgyro} J. Candy, E. A. Belli, and R. V. Bravenec, A high-accuracy Eulerian gyrokinetic solver for collisional plasmas, \href{https://doi.org/10.1016/j.jcp.2016.07.039}{J. Comput. Phys. \textbf{324}, 73 (2016)}.
+\bibitem{miller} R. L. Miller \emph{et al.}, Noncircular, finite aspect ratio, local equilibrium model, \href{https://doi.org/10.1063/1.872666}{Phys. Plasmas \textbf{5}, 973 (1998)}.
+\end{thebibliography}
+\end{document}

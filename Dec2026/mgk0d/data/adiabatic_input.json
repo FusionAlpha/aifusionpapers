@@ -1,0 +1,57 @@
+{
+  "physical": {
+    "magneticField": 2.0,
+    "majorRadius": 1.0,
+    "minorRadius": 0.18,
+    "ionMass": 3.3435837724e-27,
+    "ionChargeNumber": 1,
+    "ionTemperature": 1000.0,
+    "electronTemperature": 1000.0,
+    "electronBeta": 0.0,
+    "densityGradientLength": 0.45454545454545453,
+    "ionTemperatureGradientLength": 0.14492753623188406,
+    "electronTemperatureGradientLength": 0.14492753623188406,
+    "binormalWavenumber": 131.3410073428104
+  },
+  "geometry": {
+    "model": "s-alpha",
+    "q": 1.4,
+    "magneticShear": 0.8,
+    "alpha": 0.0,
+    "ballooningAngle": 0.0
+  },
+  "model": {
+    "electronClosure": "adiabatic",
+    "magneticMirror": true,
+    "mirrorConvention": "cgyro_s_alpha",
+    "aparallel": false,
+    "bparallel": false,
+    "parallelBoundary": "open"
+  },
+  "grid": {
+    "thetaMin": -12.566370614359172,
+    "thetaMax": 12.566370614359172,
+    "numTheta": 129,
+    "energyMax": 12.5,
+    "numEnergy": 28,
+    "numPitch": 32,
+    "numBouncePoints": 48
+  },
+  "solver": {
+    "useGpu": false,
+    "blockPrecision": "double",
+    "eigenBackend": "eigs",
+    "modeSelection": "nearest",
+    "singleShiftTimeLimit": 120.0,
+    "eigenTolerance": 1e-08,
+    "eigenSubspaceDimension": 24,
+    "eigenMaxIterations": 1000,
+    "enableFactorizationCache": false,
+    "enableGpuResultCache": false,
+    "compactResult": false,
+    "frequencyGuess": [
+      -173324.3050827283,
+      55875.55469133544
+    ]
+  }
+}

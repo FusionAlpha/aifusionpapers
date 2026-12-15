@@ -1,0 +1,103 @@
+{
+  "scan_dict": {
+    "smag": [
+      0.776
+    ]
+  },
+  "scan_type": "hyperedge",
+  "xpoint_base": {
+    "elec": {
+      "T": 1.0,
+      "n": 5.0,
+      "At": 6.919984222435972,
+      "An": 2.22000222000222,
+      "type": 1,
+      "anis": 1.0,
+      "danisdr": 0.0
+    },
+    "ions": [
+      {
+        "A": 2.0,
+        "Z": 1.0,
+        "T": 1.0,
+        "n": 1.0,
+        "At": 6.919984222435972,
+        "An": 2.22000222000222,
+        "type": 1,
+        "anis": 1.0,
+        "danisdr": 0.0
+      }
+    ],
+    "meta": {
+      "phys_meth": 0,
+      "coll_flag": false,
+      "rot_flag": 0,
+      "verbose": false,
+      "separateflux": false,
+      "write_primi": true,
+      "numsols": 3,
+      "relacc1": 0.001,
+      "relacc2": 0.02,
+      "maxruns": 1,
+      "maxpts": 250000.0,
+      "timeout": 600,
+      "ETGmult": 1,
+      "collmult": 1,
+      "simple_mpi_only": true,
+      "integration_routine": 1
+    },
+    "special": {
+      "kthetarhos": [
+        0.05,
+        0.1,
+        0.15,
+        0.2,
+        0.25,
+        0.3,
+        0.35,
+        0.4,
+        0.45,
+        0.5,
+        0.55,
+        0.6,
+        0.65,
+        0.7,
+        0.75,
+        0.8,
+        0.85,
+        0.9,
+        0.95,
+        1.0
+      ]
+    },
+    "geometry": {
+      "x": 0.5,
+      "rho": 0.5,
+      "Ro": 1.67,
+      "Rmin": 0.6012,
+      "Bo": 2.0,
+      "q": 1.4,
+      "smag": 0.776,
+      "alpha": 0.0,
+      "Machtor": 0.0,
+      "Autor": 0.0,
+      "Machpar": 0.0,
+      "Aupar": 0.0,
+      "gammaE": 0.0
+    },
+    "options": {
+      "set_qn_normni": true,
+      "set_qn_normni_ion": 0,
+      "set_qn_An": true,
+      "set_qn_An_ion": 0,
+      "check_qn": true,
+      "x_eq_rho": true,
+      "recalc_Nustar": false,
+      "recalc_Ti_Te_rel": false,
+      "assume_tor_rot": true,
+      "puretor_abs_var": "Machtor",
+      "puretor_grad_var": "gammaE"
+    }
+  },
+  "binary_sha256": "7f127a7eed425f57a52124af117fadcae4d39a47c4c5226aec369eeac312ee0e"
+}

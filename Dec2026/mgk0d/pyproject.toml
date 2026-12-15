@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mgk0d"
+version = "0.1.0"
+description = "Reduced linear gyrokinetic eigensolver based on cross-Wigner projection"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=2,<3",
+  "scipy>=1.13,<2",
+  "mgk @ git+https://github.com/FusionAlpha/mgk.git@205fa93f77c852b354f55c7521e93794f8bb4c17#subdirectory=mgk1d",
+]
+
+[project.optional-dependencies]
+plots = ["matplotlib>=3.8"]
+cuda12 = ["cupy-cuda12x>=13,<15"]
+cuda13 = ["cupy-cuda13x>=14,<15"]
+
+[tool.setuptools]
+packages = ["mgk0d"]
+
+[tool.setuptools.package-data]
+mgk0d = ["_openmp.cpp"]

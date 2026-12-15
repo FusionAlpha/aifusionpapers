@@ -1,0 +1,70 @@
+{
+  "config": {
+    "physical": {
+      "magneticField": 2,
+      "majorRadius": 1.67,
+      "minorRadius": 0.3006,
+      "ionMass": 3.34524384738e-27,
+      "ionChargeNumber": 1,
+      "ionTemperature": 1000,
+      "electronTemperature": 1000,
+      "densityGradientLength": 0.7522515,
+      "ionTemperatureGradientLength": 0.24133003,
+      "electronTemperatureGradientLength": 0.24133003,
+      "electronBeta": 0,
+      "binormalWavenumber": 437.69471452014676
+    },
+    "geometry": {
+      "model": "s-alpha",
+      "q": 1.4,
+      "magneticShear": 0.776,
+      "alpha": 0,
+      "ballooningAngle": 0
+    },
+    "model": {
+      "electronClosure": "kinetic",
+      "aparallel": false,
+      "bparallel": false,
+      "parallelBoundary": "open",
+      "mirrorConvention": "cgyro_s_alpha"
+    },
+    "grid": {
+      "thetaMin": -62.83185307179586,
+      "thetaMax": 62.83185307179586,
+      "numTheta": 193,
+      "thetaMapAlpha": 0,
+      "numEnergy": 16,
+      "numPitch": 24,
+      "numBouncePoints": 24,
+      "energyMax": 12.5
+    },
+    "solver": {
+      "eigenBackend": "gpu_arnoldi",
+      "modeSelection": "nearest",
+      "eigenSubspaceDimension": 8,
+      "eigenMaxIterations": 1200,
+      "gpuArnoldiMaxRestarts": 20,
+      "singleShiftTimeLimit": 120,
+      "enableFactorizationCache": false,
+      "enableGpuResultCache": false,
+      "useGpu": true,
+      "blockPrecision": "single",
+      "eigenTolerance": 1e-07,
+      "frequencyGuess": [
+        209674.11474019004,
+        65523.16085630938
+      ]
+    },
+    "species": {
+      "enabled": true,
+      "items": {
+        "kind": "electron",
+        "kinetic": true,
+        "mass": 9.1093837139e-31,
+        "temperature": 1000,
+        "densityGradientLength": 0.7522515,
+        "temperatureGradientLength": 0.24133003
+      }
+    }
+  }
+}
