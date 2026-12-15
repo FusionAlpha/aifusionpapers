@@ -1,0 +1,413 @@
+\documentclass[final,3p,times,number]{elsarticle}
+\usepackage{amsmath,amssymb,booktabs,array,graphicx,microtype,placeins}
+\usepackage{siunitx,url}
+\sisetup{group-digits=false,exponent-product=\times,table-align-exponent=false}
+\usepackage[font=footnotesize,labelfont=bf,singlelinecheck=false]{caption}
+\usepackage[colorlinks=true]{hyperref}
+\hypersetup{pdftitle={A fast multifidelity moment solver for multispecies neoclassical transport},pdfauthor={FusionAlpha}}
+\raggedbottom
+\renewcommand{\topfraction}{0.93}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.75}
+\captionsetup[figure]{position=bottom,skip=4pt}
+\captionsetup[table]{position=top,skip=5pt}
+\AddToHook{env/table/begin}{%
+  \small
+  \setlength{\tabcolsep}{7pt}%
+  \renewcommand{\arraystretch}{1.15}%
+}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+\setlength{\jot}{5pt}
+\setlength{\textfloatsep}{12pt plus 2pt minus 2pt}
+\setlength{\footskip}{26pt}
+\newcommand{\NEO}{NEO}
+\newcommand{\jbs}{j_{\mathrm{bs}}}
+
+\begin{document}
+\patchcmd{\MaketitleBox}{\vskip36pt}{\vskip22pt}{}{}
+\begin{frontmatter}
+\title{A fast multifidelity moment solver\\for multispecies neoclassical transport}
+\author{FusionAlpha}
+\address{\small Beijing VeloAlpha Technology Co. Ltd, Beijing 100080, People's Republic of China\\
+E-mail: \href{mailto:huashengxie@gmail.com}{huashengxie@gmail.com}}
+\begin{abstract}
+We introduce a multifidelity moment solver for multispecies neoclassical transport that varies the number of poloidal harmonics and the range of interspecies field-particle coupling at fixed velocity-space resolution. We eliminate the higher Legendre moments by a sequence of Schur complements and recover the low moments needed for the fluxes and current. At full order, the solver recovers the discrete \NEO{} solution. On 24 synthetic profiles of nonrotating tokamak plasmas, order five gives a maximum peak-normalized error of \(0.194\%\) and median speedups of \(62.6\)--\(101.0\) over \NEO{} with UMFPACK. At this order the particle flux, energy flux and bootstrap current agree in sign with \NEO{} on all 216 surfaces. The maximum pointwise relative error is \(1.46\%\). In rotating DIII-D, the carbon momentum flux depends directly on Legendre moments up to degree three. Refining the energy basis only at higher degrees reverses the predicted flux from inward to outward on the three innermost surfaces, in agreement with \NEO{}.
+\end{abstract}
+\begin{keyword}
+neoclassical transport \sep drift kinetics \sep velocity moments \sep multispecies collisions
+\end{keyword}
+\end{frontmatter}
+
+\section{Introduction}
+
+Only the \(\ell=1\) Legendre moment enters the bootstrap-current integral. Yet the response of the current to a change in the density profile depends on how this moment couples to the rest of the distribution function. Parallel streaming and magnetic mirroring couple adjacent Legendre modes, while collisions transfer momentum and energy between species. These couplings also affect particle and energy transport.
+
+Analytic transport coefficients \cite{hinton1976,hirshman1977} and bootstrap-current fits \cite{redl2021} provide fast estimates. \NEO{} resolves energy diffusion and interspecies collisions with the full linearized Fokker--Planck operator \cite{belli2008,belli2012}.
+
+MONKES exploits the Legendre block structure of the monoenergetic equation \cite{escoto2024}. Low-order Legendre expansions also reduce the cost of representing the Rosenbluth potentials \cite{landreman2012}. For multispecies kinetics, yancc uses multigrid-preconditioned Krylov iteration \cite{conlin2026}.
+
+Two different resolutions enter a moment calculation. The poloidal harmonics describe variation along the field line, while the Legendre expansion describes the dependence on pitch angle. Reducing the poloidal resolution need not shorten the Legendre expansion. The question is how far the poloidal basis and the range of interspecies coupling can be reduced while retaining the radial structure of the fluxes.
+
+We introduce a multifidelity moment solver for multispecies neoclassical transport. It restricts poloidal harmonics and interspecies field-particle coupling at fixed velocity-space resolution. At full order, it recovers the discrete \NEO{} solution. We assess its accuracy and computational cost for particle fluxes, energy fluxes and bootstrap current in nonrotating tokamaks. We examine the individual magnetic surfaces on which a reduced calculation predicts transport in the opposite direction to \NEO{}. We then use a rotating DIII-D discharge to isolate the influence of higher moments on toroidal momentum transport and to test the parallel current response to an applied electric field.
+
+\newpage
+
+\section{A moment formulation of multispecies transport}
+\label{sec:factorization}
+
+\subsection{Legendre moments in the transport integrals}
+
+On an axisymmetric flux surface, let \(g_s=\delta f_s/f_{Ms}\) be the nonadiabatic perturbation of species \(s\) normalized to its local Maxwellian. In the diamagnetic ordering with zero toroidal rotation and zero parallel electric field, the local drift-kinetic equation is
+\begin{equation}
+ v\xi\,(\boldsymbol b\cdot\nabla\theta)\,\partial_\theta g_s
+ -\frac{v}{2}(1-\xi^2)(\boldsymbol b\cdot\nabla\ln B)\,\partial_\xi g_s
+ -\mathcal C_s^{\rm lin}[g]=\mathcal S_s .
+ \label{eq:dke}
+\end{equation}
+Here \(\boldsymbol b\) is the unit vector along the magnetic field, \(\theta\) the poloidal angle and \(\xi=v_\parallel/v\) the cosine of the pitch angle. The Maxwellian-normalized linearized Fokker--Planck operator \(\mathcal C_s^{\rm lin}\) includes all collision partners. The source \(\mathcal S_s\) arises from radial magnetic drift across density, temperature and electrostatic potential gradients.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=1.00\textwidth]{reproduction/results/pitch-weights.pdf}
+\caption{Pitch-angle dependence of the transport weights at zero rotation. (a) The magnetic drift contributes \(d=(1+\xi^2)/2\). (b) In \(w(\xi)=\sum_\ell w_\ell P_\ell(\xi)\), the three weights have \(w_\ell=0\) for \(\ell\geq4\). Symbols at \(\ell=1\) are offset horizontally. The factor \(\xi d\) enters the momentum flux studied in Sec.~\ref{sec:applications}.}
+\label{fig:theory}
+\end{figure}
+\FloatBarrier
+
+With \(x=m_sv^2/(2T_s)\), the Legendre and generalized Laguerre expansion is
+\begin{equation}
+ g_s(x,\xi,\theta)=\sum_{\ell=0}^{L} P_\ell(\xi)
+         \sum_{e=0}^{n_E} c_{se\ell}(\theta)\,\psi_{e\ell}(x),\qquad
+ \psi_{e0}=L_e^{1/2}(x),\quad
+ \psi_{e\ell}=\sqrt{x}\,L_e^{3/2}(x)\quad(\ell>0).
+ \label{eq:basis}
+\end{equation}
+The vector \(g_\ell\) collects the coefficients at Legendre degree \(\ell\) over species, energy indices and poloidal nodes. We use a periodic fourth-order centered difference on \(N_\theta\) equally spaced poloidal nodes. Both \(\xi P_\ell\) and \((1-\xi^2)\partial_\xi P_\ell\) are linear combinations of \(P_{\ell-1}\) and \(P_{\ell+1}\), giving the block-tridiagonal system
+\begin{equation}
+ L_\ell g_{\ell-1}+D_\ell g_\ell+U_\ell g_{\ell+1}=b_\ell,
+ \qquad 0\leq\ell\leq L,\qquad L_0=U_L=0 ,
+ \label{eq:chain}
+\end{equation}
+where \(L_\ell,U_\ell\) describe streaming and mirroring. The diagonal blocks \(D_\ell\) contain collisions, with density and energy constraints at \(\ell=0\).
+
+The thermodynamic forces drive the \(\ell=0,2\) moments that enter the particle and energy fluxes (Fig.~\ref{fig:theory}). The factor \(v_\parallel\) in the kinetic momentum flux selects \(\ell=1,3\). Only \(\ell=1\) enters the bootstrap current \(\jbs=\langle B j_\parallel\rangle\), where \(\langle\cdot\rangle\) denotes a flux-surface average. For the three nonrotating observables, the transport weights \(H_\ell\) give
+\begin{equation}
+ F=\sum_{\ell=0}^{2}H_\ell g_\ell,\qquad
+ F=\bigl(\jbs,\Gamma_s,Q_s\bigr)^{\mathrm{T}}.
+ \label{eq:readout}
+\end{equation}
+Here \(\Gamma_s\) and \(Q_s\) are the radial particle and nonconvective energy fluxes of the selected ion species in the GACODE convention \cite{gacode}. In the current integral the Maxwellian measure \(x^{1/2}\exp(-x)\,dx\), \(v_\parallel\) and the factor \(\sqrt{x}\) in \(\psi_{e1}\) give the Laguerre weight \(x^{3/2}\exp(-x)\). Orthogonality selects \(e=0\). Collisions couple these coefficients to higher energy polynomials. Moments with \(\ell>2\) influence the three observables in Eq.~\eqref{eq:readout} through the coupling of adjacent degrees in Eq.~\eqref{eq:chain}.
+
+\newpage
+
+\subsection{Spatial harmonics and interspecies coupling}
+
+The positive integer \(a\) sets two cutoffs. The first restricts spatial variation on a flux surface. For poloidal harmonics with phase \(m\theta\), we retain
+\begin{equation}
+ |m|\leq M_a=\min(a,m_{\max}),\qquad m_{\max}=\lfloor N_\theta/2\rfloor .
+ \label{eq:level}
+\end{equation}
+Every retained harmonic has all \(n_E+1\) energy basis functions at each Legendre degree \(0\leq\ell\leq L\).
+
+The second cutoff \(c_a\) is the highest Legendre degree at which the perturbation of species \(t\) enters the field-particle term for species \(s\ne t\). We retain all test-particle terms and the full like-species collision operator at every degree. For the species component \(g_{s\ell}\) of \(g_\ell\),
+\begin{align}
+ \mathcal C^{(a)}_{s\ell}
+ &=\sum_t\mathcal C^{\rm test}_{st,\ell}[g_{s\ell}]
+   +\mathcal C^{\rm field}_{ss,\ell}[g_{s\ell}]
+   +\mathbf 1_{\ell\leq c_a}\sum_{t\ne s}
+        \mathcal C^{\rm field}_{st,\ell}[g_{t\ell}],\qquad
+ c_a=\min\{L,\max(2,a)\}.
+ \label{eq:collision}
+\end{align}
+Keeping \(c_a\geq2\) retains isotropic energy exchange, parallel friction and the response to pressure anisotropy. In Eq.~\eqref{eq:chain}, fixing \(g_{c_a}\) decouples the species at \(\ell>c_a\).
+
+We project the equation, source and transport weights onto the same harmonics. On concentric circular surfaces the nonrotating drive is odd under \((\theta,v_\parallel)\mapsto(-\theta,-v_\parallel)\). The driven sector contains sines for even \(\ell\) and the mean and cosines for odd \(\ell\). Up--down asymmetric surfaces require both sectors.
+
+In the sector containing the isotropic mean, flux-surface constraints replace the equations for \(\ell=0\), \(e=0,1\) at one node \(\theta_{\rm c}\). The test functions \(\phi_m(\theta)-\phi_m(\theta_{\rm c})\), formed from the nonconstant harmonics \(\phi_m\), vanish there and span the remaining equations at full resolution.
+
+On an odd poloidal grid the full Fourier basis spans the nodal space. When \(M_a=m_{\max}\) and \(c_a=L\), the geometry, constraints and collision integrals match \NEO{} (\ref{app:plan}). The projection then changes basis within the driven sector and preserves the discrete solution.
+
+\subsection{Elimination of higher moments}
+
+Once \(a\) is fixed, the elimination introduces no further truncation. For nonsingular pivot blocks, each Schur complement transfers the response of degrees \(\ell,\ldots,L\) to degree \(\ell-1\) (Fig.~\ref{fig:structure}). We compute
+\begin{equation}
+ S_L=D_L,\qquad T_\ell=S_\ell^{-1}L_\ell,\qquad
+ S_{\ell-1}=D_{\ell-1}-U_{\ell-1}T_\ell
+ \quad (\ell=L,\ldots,3),
+ \label{eq:schur}
+\end{equation}
+by solving \(S_\ell T_\ell=L_\ell\).
+
+At zero rotation \(b_\ell=0\) for \(\ell\geq3\). Solving \(S_2[T_2\ z_2]=[L_2\ b_2]\) yields \(g_2=z_2-T_2g_1\) and hence
+\begin{equation}
+ \begin{bmatrix} D_0 & U_0\\ L_1 & D_1-U_1T_2 \end{bmatrix}
+ \begin{bmatrix}g_0\\g_1\end{bmatrix}
+ =\begin{bmatrix}b_0\\b_1-U_1z_2\end{bmatrix}.\label{eq:terminal}
+\end{equation}
+The final system couples the isotropic perturbation \(g_0\) to the parallel-flow moment \(g_1\). We recover \(g_2\) and evaluate the three observables in Eq.~\eqref{eq:readout}.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=1.00\textwidth]{reproduction/results/structure.pdf}
+\caption{Schur elimination for three species. Both patterns show \(\ell=0,\ldots,5\), with one square per allowed energy--poloidal block. The outline marks interspecies coupling for \(a=3\). Eliminating \(\ell\geq4\) gives \(S_3\), then eliminating \(\ell=3,2\) gives \(S_1=D_1-U_1T_2\).}
+\label{fig:structure}
+\end{figure}
+\FloatBarrier
+
+An up--down asymmetric surface has \(n_s(n_E+1)(2M_a+1)\) coefficients per Legendre mode. For three species on the \((6,17,33)\) grid the final system has 1386 unknowns out of 12\,474 at full order and 294 out of 2646 at \(a=3\).
+
+\newpage
+
+\section{Accuracy and computational cost in tokamaks}
+\label{sec:forward}
+
+The Fortran moment solver uses the magnetic geometry and collision integrals of GACODE \NEO{} \cite{belli2008,belli2012,gacode}. Both solvers use the same equilibrium, profiles and parent grid (Table~\ref{tab:grids}). With \(N_\theta=33\) and \(L=17\), both cutoffs reach their grid limits at \(a=17\).
+
+We compare three ensembles with kinetic electrons and zero applied parallel electric field. The two ensembles with circular flux surfaces use either a single ion species, deuterium (D), or deuterium and carbon (D+C) with \(n_{\rm C}/n_e=0.0114\)--\(0.0277\). The deuterium--tritium (D+T) profiles use up--down asymmetric Miller extended harmonic flux surfaces \cite{arbon2021} with elongation \(1.55\)--\(1.78\) and triangularity \(0.095\)--\(0.156\).
+
+\begin{table}[!htbp]
+\centering
+\captionbox{Grid and block dimensions for the profile comparisons. \(n_s\) counts kinetic species. Each pair gives the numbers of coefficients at even and odd Legendre degrees.\label{tab:grids}}{%
+\begin{tabular}{@{}l cccc cc@{}}
+\toprule
+&\multicolumn{4}{c}{Kinetic resolution}&\multicolumn{2}{c}{Block size (even, odd)}\\
+\cmidrule(lr){2-5}\cmidrule(l){6-7}
+Ensemble & \(n_s\) & \(n_E\) & \(L\) & \(N_\theta\) & \(a=5\) & \(a=17\)\\
+\midrule
+Circular D & 2 & 6 & 17 & 33 & \((70,84)\) & \((224,238)\)\\
+Circular D+C & 3 & 6 & 17 & 33 & \((105,126)\) & \((336,357)\)\\
+Asymmetric D+T & 3 & 6 & 17 & 33 & \((231,231)\) & \((693,693)\)\\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+\FloatBarrier
+
+Each ensemble contains eight profiles sampled at nine radii from \(r/a_{\rm minor}=0.25\) to 0.92, where \(a_{\rm minor}\) is the minor radius. In each ensemble, four profiles have radially monotonic collisionality. For the other four, we permute the collisionalities across radii and allow gradient reversals. Across the 216 surfaces, \(\nu_{\rm HH,D}|q|R/(\epsilon^{3/2}v_{\rm th,D})=0.022\)--\(444\), with inverse aspect ratio \(\epsilon=r/R\) and \(v_{\rm th,D}=\sqrt{T_{\rm D}/m_{\rm D}}\).
+
+\subsection{Signs of weak particle fluxes and bootstrap currents}
+\label{sec:weak}
+
+At \(a=1,\ldots,8,11,13,17\) we compare the particle and energy fluxes of D, C and T in their respective ensembles and the total bootstrap current. Of the 648 local values, five differ in sign from \NEO{} at one or more orders. Their \NEO{} magnitudes are below \(0.025\%\) of the respective profile peaks.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=1.00\textwidth]{reproduction/results/signs.pdf}
+\caption{All five cases with a sign discrepancy in the order scan. We plot the ratio to the local \NEO{} value for \(a=1,\ldots,7\). Negative ratios indicate opposite signs. The dashed horizontal line marks equality. Profile numbers \(p\) refer to the individual ensembles. (a) Both particle fluxes are at \(r/a_{\rm minor}=0.25\). (b) The D+T currents are at \(r/a_{\rm minor}=0.92\) for profiles 2 and 3 and at \(0.50125\) for profile 5.}
+\label{fig:signs}
+\end{figure}
+\FloatBarrier
+
+The D and T particle fluxes recover the \NEO{} sign at \(a=2\) and \(a=3\), respectively (Fig.~\ref{fig:signs}a). All energy fluxes agree in sign at every order. At \(a=3\) the current on D+T profile 3 recovers the \NEO{} sign, while the currents on profiles 2 and 5 change to the opposite sign after agreeing at both lower orders (Fig.~\ref{fig:signs}b).
+
+All 648 signs agree with \NEO{} at every tested order from four onwards. The maximum pointwise relative error, normalized to the local \NEO{} magnitude, falls from \(15.9\%\) at \(a=4\) to \(1.46\%\) at \(a=5\).
+
+\newpage
+\subsection{Flux reversals and bootstrap current in tokamak profiles}
+
+Figure~\ref{fig:profiles} compares the moment solver at \(a=5\) with \NEO{}, the Hirshman--Sigmar (HS) and Hinton--Hazeltine (HH) fluxes and the Redl bootstrap-current fit \cite{hinton1976,hirshman1977,redl2021,gacode}. The units of \(\Gamma_s,Q_s,\jbs\) are \(n_0v_0,n_0T_0v_0,en_0v_0B_{\rm unit}\), with \(v_0=\sqrt{T_0/m_0}\).
+
+To compare across zero crossings we normalize by the peak magnitude of \NEO{} observable \(k\) on profile \(p\),
+\begin{equation}
+ E_{kp}=\frac{\max_i\left|F_{kp}^{\rm test}(r_i)-F_{kp}^{\rm NEO}(r_i)\right|}
+                  {\max\!\left(10^{-14},\,\max_i|F_{kp}^{\rm NEO}(r_i)|\right)} ,
+ \label{eq:error}
+\end{equation}
+with the floor in the units of each observable. The ensemble error is \(E=\max_{k,p}E_{kp}\).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=1.00\textwidth]{reproduction/results/profiles.pdf}
+\caption{Particle flux, energy flux and bootstrap current \(\jbs\) on the first profile of each ensemble. Fluxes refer to (a) D, (b) C and (c) T. Circles show \NEO{}, solid lines the moment solver at \(a=5\) and broken lines analytic estimates (HH for D alone). Insets use the same multipliers.}
+\label{fig:profiles}
+\end{figure}
+
+The moment solver at \(a=5\) captures the D energy-flux peak at \(r/a_{\rm minor}=0.7525\), the reversal of both carbon fluxes between \(r/a_{\rm minor}\simeq0.67\) and \(0.75\), and the bootstrap-current reversal near the D+T edge.
+
+On the first D+T profile the \NEO{} current rises from \(-2.37\times10^{-5}\) at \(r/a_{\rm minor}=0.7525\) to \(3.88\times10^{-7}\) at \(0.83625\). The latter is only \(1.14\times10^{-5}\) of the peak magnitude. The moment solver gives positive current at the two outermost radii, while the Redl fit remains negative. Both kinetic calculations agree in sign at all nine radii at \(a=5\).
+
+\clearpage
+\subsection{Speed and accuracy at fixed velocity resolution}
+
+The full-order moment solver is \(5.97\)--\(28.6\) times as fast as native \NEO{} with UMFPACK, based on the ratios of median times in Table~\ref{tab:forward}. The largest measured \(E\) at full order is \(9.48\times10^{-8}\). Reflection symmetry reduces the blocks on circular surfaces. The up--down asymmetric D+T case requires both symmetry sectors (Table~\ref{tab:grids}).
+
+\begin{table}[!htbp]
+\centering
+% Median ms per profile before rounding, in table column order.
+% NEO   3385.747   12588.827   13423.332
+% a=5     51.3905    124.605     214.3205
+% a=17   186.0975    440.8235   2249.2495
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{12pt}
+\captionbox{Median time per nine-surface profile and maximum peak-normalized error \(E\). See \ref{app:plan} for the timing protocol.\label{tab:forward}}{%
+\begin{tabular}{@{}l *{3}{S[table-format=1.2e-1]}@{}}
+\toprule
+Time (ms) & {Circular D} & {Circular D+C} & {Asymmetric D+T}\\
+\midrule
+\(t_{\rm NEO}\) & \multicolumn{1}{c}{3385.75} & \multicolumn{1}{c}{12588.83} & \multicolumn{1}{c}{13423.33}\\
+\(t_5\) & \multicolumn{1}{c}{51.39} & \multicolumn{1}{c}{124.61} & \multicolumn{1}{c}{214.32}\\
+\(t_{17}\) & \multicolumn{1}{c}{186.10} & \multicolumn{1}{c}{440.82} & \multicolumn{1}{c}{2249.25}\\
+\midrule
+Order & \multicolumn{3}{c}{Maximum error \(E\)}\\
+\cmidrule(l){2-4}
+\(a=1\) & 0.249 & 0.188 & 0.895\\
+\(a=2\) & 0.0419 & 0.0345 & 0.371\\
+\(a=3\) & 0.0296 & 0.0224 & 0.140\\
+\(a=4\) & 0.0128 & 0.00618 & 0.0394\\
+\(a=5\) & 0.00194 & 0.000984 & 0.00131\\
+\(a=6\) & 0.000459 & 0.000267 & 0.000375\\
+\(a=7\) & 6.15e-5 & 4.82e-5 & 0.000157\\
+\(a=8\) & 3.91e-6 & 4.71e-6 & 0.000130\\
+\(a=11\) & 5.88e-7 & 5.31e-6 & 8.78e-5\\
+\(a=13\) & 2.53e-7 & 2.48e-6 & 5.16e-5\\
+\(a=17\) & 6.55e-8 & 9.48e-8 & 6.33e-8\\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Reducing the order from 17 to 5 gives a further \(3.54\)--\(10.5\)-fold speedup. The ratios \(t_{\rm NEO}/t_5\) are 65.9 for D, 101.0 for D+C and 62.6 for asymmetric D+T. At \(a=4\), all signs agree with \NEO{} (Fig.~\ref{fig:signs}), but the maximum peak-normalized error is \(3.94\%\). Order five is the first tested order with \(E<0.2\%\) in all three ensembles.
+
+At \(a=5\), the bootstrap current has the largest peak-normalized error in each ensemble (Fig.~\ref{fig:convergence}). The maximum error is \(0.00194\) for current, \(0.000341\) for particle flux and \(0.0000660\) for energy flux. At \(a=7\) the maximum over all observables falls to \(0.000157\).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=1.00\textwidth]{reproduction/results/convergence.pdf}
+\caption{Convergence of particle flux, energy flux and bootstrap current with order \(a\). Each curve gives the maximum \(E_{kp}\) over eight profiles. The fluxes refer to (a) D, (b) C and (c) T.}
+\label{fig:convergence}
+\end{figure}
+
+\clearpage
+\section{Kinetic coupling in rotating DIII-D}
+\label{sec:applications}
+
+At \(a=5\) the bootstrap current has the largest error in Fig.~\ref{fig:convergence} even though only one energy coefficient of \(g_1\) enters the current integral. The momentum flux in a rotating plasma gives a more direct test of this coupling. Can moments absent from the flux integral reverse the predicted transport direction?
+
+\subsection{Momentum transport and parallel current}
+\label{sec:rotation}
+
+In DIII-D discharge 141459 at \(3.890~\mathrm{s}\), \NEO{} predicts inward transport of toroidal angular momentum by deuterium and outward transport by carbon on all five surfaces from \(r/a_{\rm minor}=0.1\) to 0.5. At \(r/a_{\rm minor}=0.5\), the two fluxes are \(-5.13\) and \(+4.10\) in the units of Fig.~\ref{fig:rotation-profiles}, giving a net ion momentum flux \(\Pi_i=\Pi_{\rm D}+\Pi_{\rm C}=-1.03\).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=1.00\textwidth]{reproduction/results/rotation-response.pdf}
+\caption{Momentum fluxes and parallel currents in DIII-D at \(a=3,5,7\). Circles show \NEO{}. The top row gives toroidal momentum fluxes (positive outward) at \(E_{\parallel,0}=0\) in \(10^{-8}n_0T_0a_{\rm minor}\). The bottom row gives \(J(0)\), \(J(h)-J(0)\) and \(J(h)\) in \(10^{-2}en_0v_0 B_{\rm unit}\) for \(h=10^{-7}\).}
+\label{fig:rotation-profiles}
+\end{figure}
+
+We use the sonic rotation ordering with kinetic D, C and electrons. We take the EFIT equilibrium, density and temperature profiles, toroidal rotation frequency and its radial derivative from the GACODE \texttt{reg19} case \cite{gacode,reg17}. All five surfaces use \((n_E,L,N_\theta)=(6,17,33)\). Quasineutrality fixes the deuterium density. The rotation frequency sets the leading-order radial electric field, and the separate low-flow potential gradient is zero.
+
+Rotation adds a drift odd in \(v_\parallel\). In addition to the moments in Fig.~\ref{fig:theory}, \(g_1\) now enters the particle and energy fluxes and \(g_0,g_2\) enter the momentum flux. The rotation shear drives \(g_3\) directly, so
+\begin{equation}
+ S_3z_3=b_3,\qquad g_3=z_3-T_3g_2,\qquad
+ b_2\ \mapsto\ b_2-U_2z_3 .
+ \label{eq:rotation-source}
+\end{equation}
+After solving for \(g_0,g_1\), we recover \(g_2\) and \(g_3\) by back substitution. Both fluxes include gyroviscosity.
+
+The normalized parallel electric field \(E_{\parallel,0}=a_{\rm minor}e\langle E_\parallel B\rangle/(T_0B_{\rm unit})\) drives \(g_1\). At fixed equilibrium and profiles, the current varies linearly with the applied field about its bootstrap value \(J(0)=\jbs\). The induced current is
+\begin{equation}
+ J_{\rm ind}(h)=J(h)-J(0)=\tfrac12[J(h)-J(-h)],\qquad
+ J=\langle B j_\parallel\rangle .
+ \label{eq:current-response}
+\end{equation}
+At \(r/a_{\rm minor}=0.1\), the induced current \(+0.026686\) exceeds the opposing bootstrap current \(-0.017943\) in GACODE units. The bootstrap current dominates at the other four radii. The one-sided and centered evaluations of \(J_{\rm ind}\) differ by at most \(2.23\times10^{-10}\) of the induced-current peak over \NEO{} and the three reduced orders.
+
+\newpage
+All three orders reproduce the sign change in \(J\) and the net inward ion momentum flux. At \(a=5\), cancellation between the two species increases the peak-normalized error from less than \(0.1\%\) for each ion to \(0.257\%\) for their sum. At \(a=7\) all six profile errors are below \(10^{-4}\) (Table~\ref{tab:rotation}).
+
+\begin{table}[!htbp]
+\centering
+\captionbox{DIII-D profile errors \(E_{kp}\) over five surfaces. The momentum fluxes and bootstrap current are evaluated at \(E_{\parallel,0}=0\). The induced and total currents use \(h=10^{-7}\).\label{tab:rotation}}{%
+\begin{tabular}{@{}c *{6}{S[table-format=1.2e-1]}@{}}
+\toprule
+&\multicolumn{3}{c}{Toroidal momentum flux}&\multicolumn{3}{c}{Parallel current}\\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+\(a\) & {$\Pi_{\rm D}$}&{$\Pi_{\rm C}$}&{$\Pi_i$}&{$\jbs$}&{$J_{\rm ind}(h)$}&{$J(h)$}\\
+\midrule
+3 & 0.0457 & 0.0674 & 0.0402 & 0.0598 & 0.0131 & 0.0802\\
+5 & 0.000968 & 0.000802 & 0.00257 & 0.000603 & 0.000144 & 0.000816\\
+7 & 6.60e-5 & 7.00e-5 & 5.02e-5 & 1.70e-5 & 3.13e-6 & 2.25e-5\\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\FloatBarrier
+\subsection{Sensitivity of the carbon momentum flux to higher Legendre moments}
+\label{sec:energy}
+
+The highest Legendre moment in the carbon momentum flux is \(g_3\). The order scan in Table~\ref{tab:rotation} retains seven energy basis functions at every degree. To isolate the role of \(\ell\geq4\), we now vary the energy resolution separately for \(\ell\leq3\) and \(\ell\geq4\) at each fixed order \(a\) (Fig.~\ref{fig:rotation-resolution}).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=1.00\textwidth]{reproduction/results/rotation-resolution.pdf}
+\caption{Carbon momentum flux in the units of Fig.~\ref{fig:rotation-profiles}. Panel (a) uses four energy basis functions per degree. Green cells add three functions at (b) \(\ell\leq3\), (c) \(\ell\geq4\) or (d) all degrees.}
+\label{fig:rotation-resolution}
+\end{figure}
+
+With four basis functions per degree, the predicted carbon momentum flux is inward on the three innermost surfaces. Restoring seven functions at either \(\ell\leq3\) or \(\ell\geq4\) recovers outward transport at all three orders. In panel (c), refining only the higher moments leaves the source and the flux weights unchanged. The higher moments modify \(g_3\) through the Schur complement
+
+\begin{equation}
+ S_3=D_3-U_3 S_4^{-1}L_4 .
+ \label{eq:energy-feedback}
+\end{equation}
+At \(a=5\) and \(r/a_{\rm minor}=0.2\), refining the energy basis at \(\ell\geq4\) changes the flux from \(-0.593\) to \(+0.636\), close to the \NEO{} value of \(+0.642\). Refining only \(\ell\leq3\) also restores the outward sign, but gives \(+3.903\) on this surface.
+
+At \(a=5\) the five-surface error in \(\Pi_{\rm C}\) rises from \(42.6\%\) in panel (a) to \(79.8\%\) in (b). Refining only the higher degrees reduces it to \(8.56\%\) in (c), and using seven functions throughout gives \(0.0802\%\) in (d). The higher moments thus reverse the predicted flux through their coupling to \(g_3\).
+
+\FloatBarrier
+
+\clearpage
+\section{Conclusions}
+\label{sec:conclusions}
+
+On 24 nonrotating tokamak profiles, the full-order solver reproduces the discrete \NEO{} moments with median speedups of \(5.97\)--\(28.6\). Order five gives speedups of \(62.6\)--\(101.0\), peak-normalized errors below \(0.2\%\) and matching signs on all 216 surfaces.
+
+In rotating DIII-D, refining the energy basis only at \(\ell\leq3\) recovers the direction of the carbon momentum flux but overestimates its magnitude. Coupling through \(S_3\) makes the flux sensitive to the energy resolution at \(\ell\geq4\).
+
+\FloatBarrier
+\appendix
+\begingroup\small
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}{-9pt plus 2pt minus 1pt}{5pt}{\normalfont\normalsize\bfseries}}
+\makeatother
+\section{Discretization and numerical checks}
+\label{app:plan}
+
+We project the fourth-order centered derivative on the parent grid and use the 2001-point \NEO{} quadrature for shaped surfaces. For Table~\ref{tab:forward} we timed each profile once with \NEO{} and three times per order (one Apple M4 Pro thread, double precision, GNU Fortran 16.2, Apple Accelerate). We take the median over trials for each profile and then over the eight profiles in each ensemble. Timings exclude compilation, file I/O, warm-up and basis setup.
+
+Both solvers evaluate collision integrals at each radius. Native \NEO{} includes analytic outputs. The timed moment solver evaluates only Eq.~\eqref{eq:readout}. Other calculations ran on the same machine during part of the timing run.
+
+For DIII-D we project the rotating \NEO{} system and return the solution to its transport integrals. The maximum \(\|Ax-b\|_\infty/\|b\|_\infty\) is \(1.98\times10^{-7}\) for 15 native solves and \(3.35\times10^{-12}\) for 90 projected solves. We exclude DIII-D from all timings.
+
+\section*{Data and code availability}
+The supplement includes 216 synthetic inputs, Fortran drivers and Python analysis for Figs.~\ref{fig:theory}--\ref{fig:rotation-resolution} and Tables~\ref{tab:forward} and~\ref{tab:rotation}. The DIII-D driver reads the \texttt{reg19} profile directly from \href{https://github.com/gafusion/gacode/tree/b49339750a4aa4cf2b089fa9ff3afe098005f0f8}{GACODE revision \texttt{b4933975}}.
+
+\section*{Consolidated Declaration}
+\noindent\textbf{Authorship, AI use, and acknowledgement.}
+The Fortran and Python experiment drivers and the LaTeX manuscript were written with generative AI. The author supplied only the research direction and performed a preliminary review and spot checks, but has not carried out a complete verification. No AI model is named as an author, since it cannot take responsibility for the content.
+
+\medskip
+\noindent\textbf{Status and disclaimer.}
+This interim report is unpublished and has not been peer reviewed. The views expressed are those of the author and do not necessarily represent the position of any institution.
+\endgroup
+\begingroup\small\setlength{\bibsep}{2pt}
+\begin{thebibliography}{99}
+\urlstyle{same}
+\setlength{\rightskip}{0pt plus 7em}
+\bibitem{hinton1976} F. L. Hinton, R. D. Hazeltine, Theory of plasma transport in toroidal confinement systems, \href{https://doi.org/10.1103/RevModPhys.48.239}{\mbox{Rev. Mod. Phys. 48 (1976) 239--308}}.
+\bibitem{hirshman1977} S. P. Hirshman, D. J. Sigmar, Neoclassical transport of a multispecies toroidal plasma in various collisionality regimes, \href{https://doi.org/10.1063/1.861877}{\mbox{Phys. Fluids 20 (1977) 418--426}}.
+\bibitem{redl2021} A. Redl, C. Angioni, E. A. Belli, O. Sauter, ASDEX Upgrade Team, EUROfusion MST1 Team, A new set of analytical formulae for the computation of the bootstrap current and the neoclassical conductivity in tokamaks, \href{https://doi.org/10.1063/5.0012664}{\mbox{Phys. Plasmas 28 (2021) 022502}}.
+\bibitem{belli2008} E. A. Belli, J. Candy, Kinetic calculation of neoclassical transport including self-consistent electron and impurity dynamics, \href{https://doi.org/10.1088/0741-3335/50/9/095010}{\mbox{Plasma Phys. Control. Fusion 50 (2008) 095010}}.
+\bibitem{belli2012} E. A. Belli, J. Candy, Full linearized Fokker--Planck collisions in neoclassical transport simulations, \href{https://doi.org/10.1088/0741-3335/54/1/015015}{\mbox{Plasma Phys. Control. Fusion 54 (2012) 015015}}.
+\bibitem{escoto2024} F. J. Escoto, J. L. Velasco, I. Calvo, M. Landreman, F. I. Parra, MONKES: a fast neoclassical code for the evaluation of monoenergetic transport coefficients in stellarator plasmas, \href{https://doi.org/10.1088/1741-4326/ad3fc9}{\mbox{Nucl. Fusion 64 (2024) 076030}}.
+\bibitem{landreman2012} M. Landreman, D. R. Ernst, Local and global Fokker--Planck neoclassical calculations showing flow and bootstrap current modification in a pedestal, \href{https://doi.org/10.1088/0741-3335/54/11/115006}{\mbox{Plasma Phys. Control. Fusion 54 (2012) 115006}}.
+\bibitem{conlin2026} R. Conlin, M. Landreman, yancc: A GPU-accelerated, differentiable solver for neoclassical transport in tokamaks and stellarators, preprint, \href{https://arxiv.org/abs/2607.20861}{arXiv:2607.20861} (2026).
+\bibitem{gacode} GACODE, NEO \href{https://gacode.io/neo/outputs.html}{output definitions}, \href{https://gacode.io/neo/neo_list.html#epar0}{input parameters} and \href{https://github.com/gafusion/gacode/blob/b49339750a4aa4cf2b089fa9ff3afe098005f0f8/neo/src/neo_theory.f90}{analytic transport models} (accessed 13 December 2026).
+\bibitem{arbon2021} R. Arbon, J. Candy, E. A. Belli, Rapidly-convergent flux-surface shape parameterization, \href{https://doi.org/10.1088/1361-6587/abc63b}{\mbox{Plasma Phys. Control. Fusion 63 (2021) 012001}}.
+\bibitem{reg17} GACODE, \href{https://github.com/gafusion/gacode/tree/b49339750a4aa4cf2b089fa9ff3afe098005f0f8/neo/tools/input}{DIII-D 141459 at 3.890~s, \texttt{reg19} inputs and EFIT equilibrium \texttt{g141459.03890}} (accessed 13 December 2026).
+\end{thebibliography}
+\endgroup
+\end{document}

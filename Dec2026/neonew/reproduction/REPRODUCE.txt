@@ -1,0 +1,133 @@
+A fast multifidelity moment solver for multispecies neoclassical transport
+FusionAlpha  /  December 2026  /  Numerical supplement
+
+Scope
+The nonrotating calculation covers 24 synthetic profiles and eleven orders
+(Figures 1-5, Tables 1-2). The rotating calculation uses five DIII-D surfaces
+to compare momentum fluxes, current response and four choices of energy basis
+(Figures 6-7, Table 3). The inputs are surfaces.csv and the public reg19
+profile in GACODE. All reference values, projections and transport profiles
+are computed at run time. One Python script calculates the errors and draws all seven figures.
+
+Requirements
+Use a clean source tree of GACODE revision
+b49339750a4aa4cf2b089fa9ff3afe098005f0f8 from
+https://github.com/gafusion/gacode/tree/b49339750a4aa4cf2b089fa9ff3afe098005f0f8
+The source archive is available at
+https://github.com/gafusion/gacode/archive/b49339750a4aa4cf2b089fa9ff3afe098005f0f8.tar.gz
+Extract the archive separately. No prior GACODE installation is needed.
+The build reads f2py/geo, f2py/expro, neo/src, shared/nclass, shared/math and
+shared/UMFPACK from that tree. The original sparse solver and all GACODE
+sources remain external. Section 4 also reads neo/tools/input/reg19/input.gacode.
+Consult the notices supplied with those sources.
+
+Use Bash, mpifort backed by GNU Fortran, OpenMP and LP64 BLAS/LAPACK.
+On macOS the script links Accelerate. Use Python 3.10 or later with
+NumPy and Matplotlib. The reported run used GNU Fortran 16.2.0, NumPy 2.5.4
+and Matplotlib 3.11.2 on an Apple M4 Pro. Legacy UMFPACK sources can emit
+rank-mismatch warnings during compilation.
+
+Run
+From the directory containing run.sh, use an empty output directory.
+Set PYTHON to the path of your Python interpreter if needed.
+
+    mkdir results
+    cd results
+    bash ../run.sh /absolute/path/to/gacode
+
+To run just Section 4 in a separate empty output directory, use
+
+    bash ../run.sh /absolute/path/to/gacode rotation
+
+The optional final argument is all (default), profiles or rotation. All
+runs use one computational thread. Object files and executables live in a
+temporary directory. No network access is needed after setup. From the
+output directory, redraw without solving by using python3 ../figures.py
+with the same optional argument.
+
+Section 3. Nonrotating profiles
+The two programs read the same 216 rows from surfaces.csv.
+
+reference.csv      NEO result and analytic comparisons at each surface.
+scan.csv           Eleven orders, three timed trials, 24 profiles, nine radii.
+summary.csv        Profile timing medians in ms, speed ratios, peak-normalized
+                   errors as fractions and counts of sign disagreements.
+pitch-weights.pdf  Figure 1. Polynomial weights and Legendre coefficients.
+structure.pdf      Figure 2. Block patterns and Schur elimination at order 3.
+signs.pdf          Figure 3. Signed ratios at the five points described below.
+profiles.pdf       Figure 4. Profile 1 in each group at order 5.
+convergence.pdf    Figure 5. All eight profiles in each group.
+
+The ms column repeats the time of a whole nine-surface profile on each of
+its nine rows. Take one time per profile per trial. The first profile of
+each group warms the reference, and each group and order warms the projection.
+The analysis checks row order and agreement between trials. Timing varies
+with hardware and build. All reported speedups apply to these profiles.
+
+The three groups in surfaces.csv are circular D (D,e), circular D+C (D,e,C)
+and asymmetric D+T (e,D,T). The third slot of group 1 is zero padding.
+cases.f90 fixes the grid, field directions, equilibrium model and species
+count. A column suffix identifies the species slot. dlnndr and dlntdr are
+the normalized negative logarithmic density and temperature gradients.
+rmin_over_a is normalized minor radius. Profiles 5 through 8 permit radial
+reversals of the drives. The sampled ions are D, C and T respectively.
+The reference uses particle and nonconvective energy fluxes including
+gyroviscosity and the flux-surface average of B times the total parallel
+current density. All values are in NEO units. No rotation or parallel
+electric field is imposed. Only the D group uses the single-ion HH curves.
+
+For Figure 3 the script checks 648 local values at eleven orders. It plots
+orders 1 to 7 for all points with a sign discrepancy at any tested order.
+The denominator is the signed local NEO value. The script also prints the
+maximum pointwise relative error at orders 4 and 5.
+
+Table 1 follows from the grid in cases.f90 and the modes in scan.f90.
+For m = min(order,16), multiply seven energy functions per kinetic species
+by m even-degree and m+1 odd-degree harmonics on circular surfaces, or by
+2m+1 harmonics for either parity on asymmetric surfaces.
+
+Figure 5 and Tables 2 and 3 normalize the largest absolute difference on each
+profile by its peak absolute NEO value, with a floor of 1e-14. Table 2 uses
+the largest of the three errors per row in summary.csv. Multiply error
+fractions by 100 for percentages.
+
+Section 4. DIII-D 141459 at 3.890 s
+The driver reads the public reg19 input.gacode file with PROFILE_MODEL=2.
+It checks the shot number, time and ion species. GACODE interpolates the EFIT
+shape coefficients, kinetic profiles, rotation frequency and shear at the five
+deck radii from 0.1 to 0.5. We use 33 poloidal nodes in place of the deck's 17,
+seven energy functions and Legendre degrees 0 to 17. The species are D, C and
+kinetic electrons. With ROTATION_MODEL=2 the separate low-flow potential
+gradient is zero. No prepared local profiles or stored solutions are required.
+
+rotation.csv             One row per solve, 105 rows in total.
+rotation-summary.csv     Six profile errors for Table 3 and three additional
+                         carbon momentum errors for the controls in Figure 7.
+rotation-response.pdf    Figure 6. Ion momentum and parallel current balances.
+rotation-resolution.pdf  Figure 7. Carbon momentum and energy resolution.
+
+Only for the rotation executable, the compiler directs the sparse solve in
+neo_do.f90 to the fixed experiment in rotation.f90. Upstream files stay
+unchanged. NEO supplies the rotating equilibrium, operator, sources and
+transport integrals including gyroviscosity. Order 0 invokes the native
+UMFPACK solve. Orders 3, 5 and 7 project the assembled system, eliminate
+higher Legendre moments and reconstruct the solution on the same parent grid.
+
+Each surface has 3 native and 18 projected solves. With seven energy functions
+at all degrees, each method evaluates the current at fields 0 and +/-1e-7.
+The script checks J(+h)-J(0) against [J(+h)-J(-h)]/2 to within 1e-7 of the
+induced peak. Pi_D and Pi_C are positive outward in NEO units. Figure 6 sums
+both ion fluxes at zero field and adds the induced current to J(0).
+
+The low and high columns count energy functions at degrees 0-3 and 4-17.
+At zero field the four pairs (4,4), (7,4), (4,7), (7,7) give panels (a)-(d)
+of Figure 7 at each reduced order. The last pair reuses the zero-field solve
+from Figure 6. The columns E_Pi_C_44, E_Pi_C_74, E_Pi_C_47 and E_Pi_C in
+rotation-summary.csv give the corresponding five-surface errors.
+
+The residual column is the infinity norm of Ax-b divided by the infinity
+norm of b for each solved system. For reduced orders the code recomputes
+the residual from the retained sparse entries and projects it onto the test
+functions. The run stops above 1e-6 for the native system or 1e-8 for the
+projected systems. These checks concern linear solves, independently of
+the differences in transport profiles.

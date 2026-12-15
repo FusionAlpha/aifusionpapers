@@ -1,0 +1,177 @@
+==============================================================================
+O-X-B 1D FULL-WAVE SOLVER (v3) — QUANTITATIVE RESULTS SUMMARY
+==============================================================================
+Timestamp: 2026-12-15 09:08:51
+Platform:  Windows-11-10.0.26300-SP0
+Processor: Intel64 Family 6 Model 170 Stepping 4, GenuineIntel
+Python:    3.12.16, NumPy: 2.5.5
+
+==============================================================================
+SECTION 1 / FIG. 1: VERIFICATION & BENCHMARKS (Y=0.65, AWAY FROM 2*w_ce)
+==============================================================================
+
+[1.1] Multi-domain Chebyshev Spectral Convergence (k0Ln=25.0, Y=0.65, nu/w=1e-4):
+   N |    K |    DOF |          T_UHR |   AbsError |  Time(ms)
+   6 |   23 |    556 |  0.99954612345 |   1.39e-04 |      0.65
+   8 |   23 |    740 |  0.99968629182 |   1.19e-06 |      0.82
+  10 |   23 |    924 |  0.99968530993 |   2.06e-07 |      1.09
+  12 |   23 |   1108 |  0.99968511151 |   7.39e-09 |      1.64
+  14 |   23 |   1292 |  0.99968510453 |   4.00e-10 |      2.41
+  16 |   23 |   1476 |  0.99968510415 |   2.59e-11 |      3.30
+  18 |   23 |   1660 |  0.99968510413 |   1.79e-12 |      3.78
+
+[1.2] Uniform 2nd-Order Finite Difference Benchmark (nu/w=1e-4):
+ n_grid |     DOF |          T_UHR |   AbsError |  Time(ms)
+   1000 |    4004 |  0.49847259835 |   5.01e-01 |      2.64
+   2000 |    8004 |  0.74536828469 |   2.54e-01 |      4.58
+   4000 |   16004 |  0.93396661938 |   6.57e-02 |     10.70
+   8000 |   32004 |  0.99811153888 |   1.57e-03 |     20.82
+  16000 |   64004 |  0.99979737935 |   1.12e-04 |     49.20
+
+[1.3] Collisionless Limit Convergence & Energy Conservation (N=16, Y=0.65):
+    nu/w |   K | Nodes |         T_UHR |         A_UHR |    ConsErr
+ 1.0e-02 |  17 |   273 |  0.9999801402 |  0.9999801402 |   1.24e-11
+ 3.0e-03 |  18 |   289 |  0.9998900629 |  0.9998900631 |   2.77e-10
+ 1.0e-03 |  20 |   321 |  0.9997625758 |  0.9997625765 |   7.56e-10
+ 3.0e-04 |  22 |   353 |  0.9997034907 |  0.9997034913 |   5.76e-10
+ 1.0e-04 |  23 |   369 |  0.9996851042 |  0.9996851031 |   1.06e-09
+ 3.0e-05 |  25 |   401 |  0.9996785061 |  0.9996785047 |   1.37e-09
+ 1.0e-05 |  27 |   433 |  0.9996766052 |  0.9996766047 |   5.25e-10
+ 3.0e-06 |  28 |   449 |  0.9996759383 |  0.9996759381 |   2.43e-10
+ 1.0e-06 |  30 |   481 |  0.9996757476 |  0.9996757478 |   2.27e-10
+ 1.0e-07 |  33 |   529 |  0.9996756618 |  0.9996756602 |   1.56e-09
+
+[1.4] Overdense Core Stability Test (X_core=15, Y_edge=0.65): T(xi_max=35, K=23)=0.983420261624, T(xi_max=65, K=28)=0.983420261230, |diff|=3.94e-10
+
+[1.5] Mjolhus Benchmark (k0Ln=25, Y=0.65, nu/w=1e-5):
+  At Nz_opt=0.62765, Ny=0:    T_fullwave=0.99967661, T_Mjolhus=1.00000000
+  At Nz_opt=0.62765, Ny=0.12: T_fullwave=0.53847181, T_Mjolhus=0.52479162
+  Max |T_fw - T_Mjolhus| across scan (Ny=0): 6.9778e-03
+
+==============================================================================
+SECTION 2 / FIG. 2: O-TO-SLOW-X WAVELENGTH TRANSFORMATION APPROACHING UHR
+==============================================================================
+Parameters: k0Ln=35.0, Y=0.65, Nz_opt=0.62765, nu/w=1e-05
+Exact critical layers: xi_edge=6.0000, xi_Rcut(oblique)=13.4242, xi_UHR=26.2125, xi_Ocut=41.0000, xi_turn=44.4470
+Full-wave T_UHR=0.99977221, EnergyConsErr=9.17e-12
+Vacuum radial wavelength:   lambda_x/lambda_0 = 1.2845 (Nx = 0.7785)
+Exact Slow-X at xi_UHR+5.00: Nx = 1.6234, lambda_x/lambda_0 = 0.6160
+Exact Slow-X at xi_UHR+1.00: Nx = 3.5099, lambda_x/lambda_0 = 0.2849
+Exact Slow-X at xi_UHR+0.01: Nx = 34.5087, lambda_x/lambda_0 = 0.02898 (compression vs vacuum: 44.33x)
+
+[2.1] Exact-coordinate nu/w check (breakpoint fixed at xi_UHR + 0.2000):
+  nu/w=1e-04 | T_UHR=0.99978059 | peak |Ex|/|E_perp|=  107.4 | exact |Ex|/|E_perp| at xi_UHR+0.2 (dxi_err=0.0e+00) = 16.4849
+  nu/w=1e-05 | T_UHR=0.99977221 | peak |Ex|/|E_perp|=  656.5 | exact |Ex|/|E_perp| at xi_UHR+0.2 (dxi_err=0.0e+00) = 16.3627
+  nu/w=1e-06 | T_UHR=0.99977136 | peak |Ex|/|E_perp|= 4546.6 | exact |Ex|/|E_perp| at xi_UHR+0.2 (dxi_err=0.0e+00) = 16.3499
+Full-wave Re(Ex) local half-wavelengths approaching UHR (dxi): [0.305 0.737 0.993 1.533 2.054 1.779]
+
+==============================================================================
+SECTION 3 / FIG. 3: STEEP PEDESTAL — O-X-B (Ny=0) VS DIRECT X-B (Nz=0)
+==============================================================================
+Parameters: X_core=4.5, Y=0.6, Nz_Mj=0.61237, alpha=0
+ w_ped |   k0Ln | T(0,Nz_Mj) | T_pk(Ny=0) |   Nz_pk | T_XB(Nz=0) |  Ny_XB
+  1.00 |   0.64 |    0.85544 |    0.88254 |  0.4626 |    0.99960 |  0.263
+  1.23 |   0.79 |    0.90356 |    0.94427 |  0.4462 |    0.98352 |  0.188
+  1.50 |   0.97 |    0.94288 |    0.98011 |  0.4838 |    0.91111 |  0.106
+  1.84 |   1.19 |    0.97101 |    0.99369 |  0.5343 |    0.76948 |  0.010
+  2.26 |   1.45 |    0.98742 |    0.99718 |  0.5716 |    0.54852 |  0.000
+  2.77 |   1.78 |    0.99428 |    0.99742 |  0.5931 |    0.27706 |  0.000
+  3.40 |   2.18 |    0.99575 |    0.99666 |  0.6034 |    0.06523 |  0.000
+  4.17 |   2.68 |    0.99576 |    0.99615 |  0.6072 |    0.01426 |  0.374
+  5.11 |   3.28 |    0.99618 |    0.99644 |  0.6084 |    0.04887 |  0.233
+  6.26 |   4.03 |    0.99691 |    0.99708 |  0.6095 |    0.03561 |  0.092
+  7.68 |   4.94 |    0.99753 |    0.99763 |  0.6104 |    0.00466 |  0.000
+  9.42 |   6.05 |    0.99800 |    0.99805 |  0.6111 |    0.00176 |  0.132
+ 11.55 |   7.42 |    0.99838 |    0.99841 |  0.6115 |    0.00104 |  0.000
+ 14.16 |   9.10 |    0.99868 |    0.99870 |  0.6118 |    0.00078 |  0.050
+ 17.36 |  11.15 |    0.99893 |    0.99893 |  0.6120 |    0.00090 |  0.000
+ 21.28 |  13.68 |    0.99913 |    0.99913 |  0.6121 |    0.00110 |  0.000
+ 26.10 |  16.77 |    0.99929 |    0.99929 |  0.6122 |    0.00135 |  0.000
+ 32.00 |  20.56 |    0.99942 |    0.99942 |  0.6122 |    0.00166 |  0.000
+
+[3.2] Ultra-steep pedestal 2D map (41x41, k0Ln=0.64, Y=0.6):
+  O-X-B (Ny=0, Nz=0.6124): T_UHR=0.85544
+  Direct X-B peak (Ny=0.2630, Nz=0): T_UHR=0.99960
+
+==============================================================================
+SECTION 4 / FIG. 4: BOUNDED MAGNETIC SHEAR (L_alpha=10) & 2D WINDOW
+==============================================================================
+Base profile: k0Ln=7.07, Y(Ocut)=0.627, alpha0=35.0 deg, L_alpha=10.0
+Local Mjolhus opt=(Ny=0.3561, Nz=0.5086)
+  shear=+0.00 (alpha_edge=+35.0 deg, alpha_core=+35.0 deg): 2D (35x35) in 7.84s | opt=(0.3676, 0.5000), T_opt=1.0000 | shift=(+0.0114, -0.0086), T(Mj)=0.9975
+  shear=+0.06 (alpha_edge=+0.6 deg, alpha_core=+69.4 deg): 2D (35x35) in 7.65s | opt=(0.3747, 0.5301), T_opt=1.0000 | shift=(+0.0186, +0.0215), T(Mj)=0.9617
+  shear=-0.06 (alpha_edge=+69.4 deg, alpha_core=+0.6 deg): 2D (35x35) in 8.17s | opt=(0.3469, 0.4814), T_opt=1.0000 | shift=(-0.0092, -0.0271), T(Mj)=0.9722
+
+==============================================================================
+SECTION 5 / FIG. 5: NONLOCAL EDGE MAGNETIC SHEAR & POLARIZATION SENSITIVITY
+==============================================================================
+Base profile: k0Ln=7.71, Y(Ocut)=0.631, alpha0=35.0 deg, xi_UHR=42.58, xi_Ocut=46.49, Mjolhus=(Ny=0.3568, Nz=0.5095)
+
+[L_alpha = 5.0]:
+  s=-0.06: alpha(0)= +52.2 deg | T_svd=0.9673 | T_uncomp=0.9523 | dT_pol=1.50% | psi= +23.4, chi=-34.9
+  s= 0.00: alpha(0)= +35.0 deg | T_svd=0.9978 | T_uncomp=0.9978 | psi= +45.8, chi=-36.2
+  s=+0.06: alpha(0)= +17.8 deg | T_svd=0.9554 | T_uncomp=0.9412 | dT_pol=1.42% | psi= +68.4, chi=-35.4
+  Unwrapped psi span = 45.0 deg; chi span = [-36.2, -34.9] deg
+
+[L_alpha = 10.0]:
+  s=-0.06: alpha(0)= +69.4 deg | T_svd=0.9704 | T_uncomp=0.9088 | dT_pol=6.16% | psi= +10.0, chi=-30.0
+  s= 0.00: alpha(0)= +35.0 deg | T_svd=0.9978 | T_uncomp=0.9978 | psi= +45.8, chi=-36.2
+  s=+0.06: alpha(0)=  +0.6 deg | T_svd=0.9582 | T_uncomp=0.9135 | dT_pol=4.47% | psi= +88.5, chi=-35.3
+  Unwrapped psi span = 78.6 deg; chi span = [-36.6, -30.0] deg
+
+[L_alpha = 20.0]:
+  s=-0.06: alpha(0)=+102.5 deg | T_svd=0.9711 | T_uncomp=0.8256 | dT_pol=14.54% | psi=  +4.6, chi=-22.4
+  s= 0.00: alpha(0)= +35.0 deg | T_svd=0.9978 | T_uncomp=0.9978 | psi= +45.8, chi=-36.2
+  s=+0.06: alpha(0)= -32.5 deg | T_svd=0.9592 | T_uncomp=0.8922 | dT_pol=6.70% | psi=+109.0, chi=-36.6
+  Unwrapped psi span = 104.4 deg; chi span = [-37.8, -22.4] deg
+
+[L_alpha = inf]:
+  s=-0.06: alpha(0)=+194.8 deg | T_svd=0.9713 | T_uncomp=0.7638 | dT_pol=20.74% | psi=  +3.9, chi=-17.5
+  s= 0.00: alpha(0)= +35.0 deg | T_svd=0.9978 | T_uncomp=0.9978 | psi= +45.8, chi=-36.2
+  s=+0.06: alpha(0)=-124.8 deg | T_svd=0.9595 | T_uncomp=0.8967 | dT_pol=6.29% | psi=+122.1, chi=-38.6
+  Unwrapped psi span = 118.3 deg; chi span = [-39.5, -17.5] deg
+
+==============================================================================
+SECTION 6 / FIG. 6: DIAMAGNETIC WELL & CONVERGED FILAMENT SWEEP (Y=0.65)
+==============================================================================
+[6.1] High-beta Diamagnetic Well Effect (Y_edge=0.65, w_ped=10):
+  well= 0% | Y(Ocut)=0.650 | UHR-Ocut gap=3.31 | Nz_peak~0.630, T_peak=0.9984
+  well=15% | Y(Ocut)=0.616 | UHR-Ocut gap=3.15 | Nz_peak~0.620, T_peak=0.9965
+  well=30% | Y(Ocut)=0.583 | UHR-Ocut gap=2.98 | Nz_peak~0.610, T_peak=0.9934
+
+[6.2] Converged 121-Point Edge Filament/Cavity Sweep (computed in 7.99 s):
+  Unperturbed: xi_UHR=35.55, xi_Ocut=38.74, T(Nz_opt)=0.9972, T(Nz_opt+0.08)=0.7797
+  Max simultaneous UHR crossings detected: 3
+  Filament (+0.35) at Nz_opt:      min T = 0.9290 at xi_p-xi_Ocut = -3.03
+  Cavity   (-0.30) at Nz_opt:      min T = 0.9714 at xi_p-xi_Ocut = +0.17
+  Filament (+0.35) at Nz_opt+0.08: min/max T = 0.342879 / 0.901828 (swing = 55.89 pp) at xi_p-xi_Ocut = -3.26
+  Mesh convergence at deepest dip (xi_p=35.484):
+    N=18, max_h=1.50 (K= 71): T=0.3428789206, ConsErr=1.40e-11
+    N=22, max_h=0.75 (K=123): T=0.3428789206, ConsErr=3.18e-13
+    |T(N=18) - T(N=22)| = 3.56e-12
+
+==============================================================================
+SECTION 7 / FIG. 7: EXACT 3D FINITE GAUSSIAN BEAM (Y_edge=0.65, L_alpha=10)
+==============================================================================
+ST H-mode profile: X_core=5.0, k0Ln=4.69, Y(Ocut)=0.615, alpha0=35 deg, shear=+0.05, L_alpha=10.0, well=12%
+2D map (61x61, exact 3D beam distance, r2_max=0.96) computed in 10.29 s
+Full-wave optimal: (Ny=0.3775, Nz=0.5169) -> (phi_tor=33.93 deg, theta_pol=22.18 deg)
+Optimal polarization: psi=+73.4 deg, chi=-38.7 deg
+Local Mjolhus:     (Ny=0.3540, Nz=0.5056) -> (phi_tor=32.72 deg, theta_pol=20.73 deg)
+Exact single-axis T_beam >= 0.80 tolerances at w0=2.5*lambda0:
+  Toroidal delta_phi:   [-5.70, +6.30] deg
+  Poloidal delta_theta: [-6.10, +6.40] deg
+
+Finite Gaussian Beam Efficiency Table (exact 3D distance, 61x61 grid):
+w0/lambda0 | T_beam(opt) | T_beam(Mj+uncomp) |  Gain(%)
+      1.00 |      0.6111 |            0.5878 |    +2.33
+      1.50 |      0.7761 |            0.7477 |    +2.84
+      2.00 |      0.8595 |            0.8290 |    +3.05
+      2.50 |      0.9050 |            0.8735 |    +3.15
+      3.00 |      0.9319 |            0.8999 |    +3.20
+      4.00 |      0.9604 |            0.9279 |    +3.25
+      5.00 |      0.9743 |            0.9415 |    +3.28
+
+==============================================================================
+ALL 7 v3 FIGURES GENERATED SUCCESSFULLY IN 75.79 s
+==============================================================================

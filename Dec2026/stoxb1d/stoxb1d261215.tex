@@ -1,0 +1,503 @@
+\documentclass[aip,pop,reprint,amsmath,amssymb,superscriptaddress]{revtex4-2}
+
+\usepackage{graphicx}
+\usepackage{dcolumn}
+\usepackage{bm}
+\usepackage{microtype}
+\usepackage[breaklinks=true,colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+\allowdisplaybreaks[2]
+
+\begin{document}
+
+\title{Efficient 1D spectral full-wave modeling of O-X-B coupling in high-$\beta$ spherical tokamaks: Effects of steep pedestals and nonlocal magnetic shear}
+
+\author{FusionAlpha}
+\email{huashengxie@gmail.com}
+\affiliation{Beijing VeloAlpha Technology Co. Ltd, Beijing 100080, People's Republic of China}
+
+\date{\today}
+
+\begin{abstract}
+Electron Bernstein waves (EBWs) excited via ordinary--extraordinary--Bernstein (O-X-B) mode conversion offer an attractive route for heating and current drive in overdense, high-$\beta$ spherical tokamaks (STs). Because the classical Mj\o lhus formula assumes a gentle linear density gradient and uniform magnetic field, full-wave modeling is needed in realistic ST H-mode edges featuring steep pedestals, large magnetic pitch angles, magnetic shear, and high-$\beta$ diamagnetic wells. We formulate a compact one-dimensional (1D) cold-plasma full-wave solver based on the $4\times 4$ Berreman equations discretized via Driscoll--Hale multi-domain rectangular Chebyshev spectral collocation on geometrically graded grids around the upper hybrid resonance (UHR). Using batched subdomain static condensation, the solver computes the cold-plasma UHR resonant absorption efficiency $T_{\mathrm{UHR}}$ (an estimate of EBW coupling) and optimal vacuum launch polarization via singular value decomposition (SVD) of the $2\times 2$ reflection matrix in $1.64\;\mathrm{ms}$ per mode, achieving $7.4\times 10^{-9}$ accuracy in a specified $Y = 0.65$ benchmark ($30.0\times$ faster and $>1.5\times 10^4$ times more accurate than uniform second-order finite differences with $58\times$ fewer degrees of freedom) while conserving energy to $\sim 10^{-11}\text{--}10^{-9}$ down to $\nu/\omega = 10^{-7}$. Reconstructed wavefields visualize O-to-slow-X wavelength stretching and $44.3\times$ radial compression approaching the UHR. Parametric studies reveal two primary mechanisms: (i) in steep pedestals ($k_0 L_n \lesssim 1.5$), the in-plane ($N_y = 0$) O-X-B peak degrades to $0.883$ at $k_0 L_n = 0.64$ while direct X-B coupling ($N_z = 0, N_y \neq 0$) overtakes it below $k_0 L_n \approx 0.9$, reaching $0.9996$; and (ii) for bounded $\tanh$ shear profiles sharing identical local O-cutoff parameters, the O-X window shift is governed locally whereas the optimal launch polarization depends strongly and nonlocally on the integrated edge magnetic-field rotation. Converged multi-UHR filament sweeps ($\sim 10^{-12}$ grid agreement) and exact 3D Gaussian beam syntheses further quantify coupling tolerances for $28\;\mathrm{GHz}$ ST H-mode scenarios.
+\end{abstract}
+
+\maketitle
+
+% ==============================================================================
+\section{INTRODUCTION}
+% ==============================================================================
+High-$\beta$ spherical tokamaks (STs)—such as NSTX/NSTX-U, MAST/MAST-U, ST40, QUEST, EXL-50U, and conceptual ST power plants such as STEP—operate at relatively low toroidal magnetic fields and high plasma densities, resulting in strongly overdense core plasmas where the electron plasma frequency greatly exceeds the electron cyclotron frequency ($\omega_{pe} \gg \omega_{ce}$).\cite{Shevchenko2010,Urban2011,Tholerus2024,Biswas2025} Conventional electromagnetic electron cyclotron (EC) ordinary (O) and extraordinary (X) waves encounter cutoffs near the plasma periphery and cannot penetrate to the core. Electrostatic electron Bernstein waves (EBWs),\cite{Bernstein1958} by contrast, have no upper density cutoff and damp strongly near electron cyclotron harmonics, making them well suited for heating, non-inductive current drive, and start-up in reactor-relevant STs.\cite{Laqua2007,Taylor2004,Ram2005,Biswas2025}
+
+External excitation of EBWs relies on linear mode conversion from launched electromagnetic waves. In the O-X-B double mode conversion scheme,\cite{Preinhaelter1973,Laqua1997,Shiraiwa2006} an obliquely launched O-mode tunnels across a narrow evanescent region near the O-mode cutoff ($\omega_{pe} = \omega$) into a backward-propagating slow X-mode (Z-mode), which then converts into an EBW at the upper hybrid resonance (UHR, $\omega_{pe}^2 + \omega_{ce}^2 = \omega^2$). Alternatively, in very steep density gradients, a launched fast X-mode can tunnel directly across the R-cutoff--UHR evanescent barrier into an EBW (direct X-B coupling).\cite{Ram2000,Ram2002,Igami2006} In the asymptotic limit of a gentle linear density gradient ($k_0 L_n \gg 1$) and uniform magnetic field $\mathbf{B}_0$, Mj\o lhus derived the analytical O-X transmission formula,\cite{Mjolhus1984}
+\begin{multline}
+T_{\mathrm{Mj\o lhus}}(N_y, N_z) = \exp\!\Big\{ -\pi k_0 L_n \sqrt{\frac{Y}{2}} \\
+\times \big[ 2(1+Y)(N_{\parallel,\mathrm{opt}} - N_\parallel)^2 + N_{\perp,\mathrm{t}}^2 \big] \Big\},
+\label{eq:mjolhus}
+\end{multline}
+where $k_0 = \omega/c$ is the vacuum wavenumber, $L_n = n_e / |dn_e/dx|$ is the density scale length at the O-cutoff, $Y = \omega_{ce}/\omega$, and $N_{\parallel,\mathrm{opt}} = \sqrt{Y/(1+Y)}$ is the optimal parallel refractive index at which the O-mode and left-hand cutoffs coalesce. For a magnetic pitch angle $\alpha = \arctan(B_p/B_t)$ in the flux-surface tangent ($y\text{--}z$) plane, $N_\parallel = N_y \sin\alpha + N_z \cos\alpha$ and $N_{\perp,\mathrm{t}} = N_y \cos\alpha - N_z \sin\alpha$ are the tangential refractive index components parallel and perpendicular to $\mathbf{B}_0$.
+
+Although Eq.~(\ref{eq:mjolhus}) is widely used in ray-tracing assessments,\cite{Urban2011,Biswas2025} realistic high-$\beta$ ST H-mode edges depart substantially from its assumptions. First, steep pedestals ($k_0 L_n \sim 1\text{--}5$) shrink the R-cutoff--UHR--O-cutoff separation to a fraction of a vacuum wavelength, causing slow-X back-tunneling and allowing direct X-B coupling to compete with or overtake the oblique O-X-B channel.\cite{Hansen1988,Ram2000,Igami2006} Second, large poloidal fields ($B_p \sim B_t$) produce large pitch angles ($\alpha \sim 30^\circ\text{--}45^\circ$) and strong radial magnetic shear ($d\alpha/dx$) across the pedestal. Because Snell's law in a stratified slab conserves $(N_y, N_z)$ rather than $N_\parallel(x)$, magnetic shear both shifts the conversion window and modifies wave polarization through edge mode coupling (limiting polarization).\cite{Igami2006,Bilato2009} Crucially, as demonstrated in this work, the window shift and the optimal launch polarization respond to magnetic shear on distinct spatial scales: while the O-X window shift is governed locally by the UHR--O-cutoff layer, the optimal launch polarization depends nonlocally on the integrated magnetic-field rotation across the entire low-density edge. Third, high-$\beta$ diamagnetic wells (non-monotonic $|\mathbf{B}(x)|$) and localized edge density filaments modify cutoff--resonance spacings and can introduce multiple UHR crossings.\cite{Laqua2007}
+
+Full-wave solutions in 1D stratified cold-plasma slabs—using a small artificial collision rate $\nu/\omega \to 0^+$ to regularize the UHR singularity so that resonant UHR power absorption provides a cold-plasma estimate of EBW coupling\cite{Budden1985,Hansen1988,Ram2002}—have previously been implemented via shooting,\cite{Hansen1988} finite differences or finite elements,\cite{Ram2000,Igami2006} and invariant imbedding.\cite{Kim2006} Direct shooting is prone to exponential overflow (numerical swamping) in strongly overdense ST cores, whereas uniform finite-difference grids require tens of thousands of nodes to resolve the narrow UHR resonance peak when $\nu/\omega \lesssim 10^{-5}$ or when sharp non-monotonic density filaments are present.
+
+In this paper, we formulate a lightweight, spectrally accurate 1D cold-plasma full-wave solver based on Driscoll--Hale multi-domain rectangular Chebyshev spectral collocation\cite{Driscoll2016} combined with batched subdomain static condensation. By grading subdomains geometrically around automatically detected UHR singularities and applying singular value decomposition (SVD) to the power-normalized vacuum reflection matrix, the solver achieves spectral convergence, remains numerically stable across all tested overdense and low-collisionality regimes (down to $\nu/\omega = 10^{-7}$ and $X_{\mathrm{core}} = 15$), and yields both the maximum cold-plasma UHR absorption efficiency and the exact optimal vacuum launch polarization in $\sim 1.6\;\mathrm{ms}$ per mode. Using this solver strictly outside electron cyclotron harmonics ($Y \in [0.58, 0.65]$, safely removed from $\omega = \omega_{ce}$ and $\omega = 2\omega_{ce}$), we investigate: (i) O-to-slow-X wavelength transformation approaching the UHR, (ii) the crossover between oblique O-X-B and direct X-B coupling in steep pedestals, (iii) the scale separation between local window shift and nonlocal edge polarization sensitivity under physically bounded magnetic shear profiles, (iv) converged multi-UHR density filament modulation, and (v) exact 3D finite Gaussian beam coupling for representative $28\;\mathrm{GHz}$ ST H-mode parameters.
+
+The remainder of the paper is organized as follows. Section~II details the Berreman full-wave model, its physical scope, the analytical vacuum basis, SVD optimal polarization extraction, and the static-condensed spectral discretization. Section~III presents convergence and timing benchmarks, collisionless-limit energy balance, Mj\o lhus validation, and O-to-slow-X wavelength transformation. Section~IV analyzes steep pedestals (O-X-B vs.\ direct X-B), bounded magnetic shear and nonlocal edge polarization sensitivity, high-$\beta$ diamagnetic wells, and converged multi-UHR filament sweeps. Section~V applies the solver to exact 3D finite Gaussian beam synthesis, and Section~VI concludes.
+
+% ==============================================================================
+\section{PHYSICAL MODEL AND NUMERICAL METHOD}
+% ==============================================================================
+
+\subsection{Cold-plasma 1D full-wave equations and model scope}
+We consider a 1D stratified plasma slab inhomogeneous along the radial coordinate $x$, with vacuum at $x \le x_L$ and an overdense core at $x = x_R$. Assuming monochromatic fields with time dependence $e^{-i\omega t}$ and translational invariance along the poloidal ($y$) and toroidal ($z$) directions, the fields take the form
+\begin{equation}
+\mathbf{E}(\mathbf{r}, t) = \mathbf{E}(\xi) \exp\!\left[ i(N_y k_0 y + N_z k_0 z - \omega t) \right],
+\end{equation}
+where $\xi = k_0 x$ and $(N_y, N_z)$ are constant refractive index components conserved by Snell's law. Defining $\tilde{\mathbf{B}} = c\mathbf{B}$, Maxwell's curl equations read
+\begin{equation}
+\frac{1}{k_0}\nabla \times \mathbf{E} = i\tilde{\mathbf{B}}, \qquad
+\frac{1}{k_0}\nabla \times \tilde{\mathbf{B}} = -i\boldsymbol{\varepsilon}(\xi)\cdot \mathbf{E},
+\label{eq:maxwell}
+\end{equation}
+where $\boldsymbol{\varepsilon}(\xi)$ is the cold-electron dielectric tensor.\cite{Stix1992}
+
+Allowing arbitrary magnetic field magnitude $B(\xi)$ and radial pitch angle $\alpha(\xi)$ with unit vector $\hat{\mathbf{b}}(\xi) = (0, \sin\alpha(\xi), \cos\alpha(\xi))^T$, the Stix tensor in the local magnetic frame $(\hat{\mathbf{e}}_{x'}, \hat{\mathbf{e}}_{y'}, \hat{\mathbf{e}}_{z'})$ ($\hat{\mathbf{e}}_{z'} = \hat{\mathbf{b}}$) is
+\begin{equation}
+\boldsymbol{\varepsilon}_{\mathrm{Stix}}(\xi) =
+\begin{pmatrix}
+S & iD & 0 \\
+-iD & S & 0 \\
+0 & 0 & P
+\end{pmatrix},
+\end{equation}
+with components
+\begin{align}
+S &= 1 - \frac{X U}{U^2 - Y^2}, \qquad
+D = \frac{X Y}{U^2 - Y^2}, \nonumber \\
+P &= 1 - \frac{X}{U},
+\end{align}
+where $X(\xi) = \omega_{pe}^2(\xi)/\omega^2$, $Y(\xi) = e B(\xi)/(m_e \omega) > 0$, and $U = 1 + i\nu/\omega$ introduces a small positive effective collision rate $\nu/\omega \to 0^+$ to regularize the UHR singularity ($S=0$) causally so that wave power is absorbed. Under this $e^{-i\omega t}$ and $Y > 0$ convention, the right- and left-hand Stix parameters are $R = S - D = 1 - X/(U-Y)$ and $L = S + D = 1 - X/(U+Y)$, corresponding to $\varepsilon_{x'y'} = +iD$. Rotating to the laboratory frame yields
+\begin{align}
+\boldsymbol{\varepsilon}(\xi) &= \mathbf{Q}(\alpha)\,\boldsymbol{\varepsilon}_{\mathrm{Stix}}(\xi)\,\mathbf{Q}^T(\alpha), \\
+\mathbf{Q}(\alpha) &=
+\begin{pmatrix}
+1 & 0 & 0 \\
+0 & \cos\alpha & \sin\alpha \\
+0 & -\sin\alpha & \cos\alpha
+\end{pmatrix}.
+\label{eq:eps_rot}
+\end{align}
+While $(N_y, N_z)$ remain strictly constant, $N_\parallel(\xi) = N_y \sin\alpha(\xi) + N_z \cos\alpha(\xi)$ varies radially whenever $d\alpha/d\xi \neq 0$.
+
+Eliminating $\tilde{B}_x = N_y E_z - N_z E_y$ and
+\begin{equation}
+E_x = -\varepsilon_{xx}^{-1} \left( \varepsilon_{xy} E_y + \varepsilon_{xz} E_z - N_z \tilde{B}_y + N_y \tilde{B}_z \right)
+\label{eq:Ex_elim}
+\end{equation}
+from Eq.~(\ref{eq:maxwell}) yields the $4\times 4$ Berreman first-order ODE system\cite{Berreman1972} for $\mathbf{u}(\xi) = [E_y, E_z, \tilde{B}_y, \tilde{B}_z]^T$:
+\begin{equation}
+\frac{d\mathbf{u}}{d\xi} = i\,\mathbf{M}(\xi; N_y, N_z, \nu/\omega)\,\mathbf{u}(\xi),
+\label{eq:berreman}
+\end{equation}
+with explicit components
+\begin{align}
+\partial_\xi E_y &= i(N_y E_x + \tilde{B}_z), \\
+\partial_\xi E_z &= i(N_z E_x - \tilde{B}_y), \\
+\partial_\xi \tilde{B}_y &= -i\big[ \varepsilon_{zx} E_x + (\varepsilon_{zy} + N_y N_z) E_y \nonumber \\
+&\qquad + (\varepsilon_{zz} - N_y^2) E_z \big], \\
+\partial_\xi \tilde{B}_z &= i\big[ \varepsilon_{yx} E_x + (\varepsilon_{yy} - N_z^2) E_y \nonumber \\
+&\qquad + (\varepsilon_{yz} + N_y N_z) E_z \big].
+\end{align}
+By Poynting's theorem, the normalized radial energy flux $S_x(\xi) = \mathrm{Re}(E_y^* \tilde{B}_z - E_z^* \tilde{B}_y)$ satisfies the exact conservation identity
+\begin{equation}
+S_x(\xi_L) - S_x(\xi_R) = A_{\mathrm{UHR}} \equiv \int_{\xi_L}^{\xi_R} \mathrm{Im}\!\left(\mathbf{E}^\dagger \boldsymbol{\varepsilon} \mathbf{E}\right) d\xi.
+\label{eq:energy_cons}
+\end{equation}
+
+We explicitly note the physical scope of the cold-plasma model. In the limit $\nu/\omega \to 0^+$, the unreflected power fraction $T_{\mathrm{UHR}} \equiv A_{\mathrm{UHR}}$ quantifies total cold-plasma UHR resonant absorption. As established by Budden's resonance theorem and kinetic full-wave comparisons,\cite{Budden1985,Hansen1988,Ram2000,Ram2002,Igami2006} cold-plasma UHR absorption provides a well-validated approximate estimate of EBW mode-conversion efficiency when edge thermal speeds are small ($v_{te}/c \ll 1$, typically $T_e \sim 50\text{--}500\;\mathrm{eV}$ at the ST pedestal foot) and when the UHR is well separated from electron cyclotron harmonics ($\omega \neq n\omega_{ce}$). Explicitly resolving the outgoing kinetic EBW branch or modeling coupling very close to $\omega = 2\omega_{ce}$ requires a warm kinetic dielectric tensor.\cite{Ram2002} Accordingly, all numerical examples in this work lie within the first-harmonic band ($0.58 \le Y \le 0.65$, safely removed from both $\omega = \omega_{ce}$ and $\omega = 2\omega_{ce}$), and we explicitly distinguish oblique O-X-B coupling from direct X-B coupling when interpreting $T_{\mathrm{UHR}}$.
+
+\subsection{Analytical vacuum basis, core boundary condition, and SVD optimal polarization}
+At the vacuum boundary $\xi = \xi_L$ ($X=0$) with $N_y^2 + N_z^2 < 1$, let $N_x = \sqrt{1 - N_y^2 - N_z^2} > 0$ and $\mathbf{N}^\pm = (\pm N_x, N_y, N_z)^T$. A smooth, right-handed orthonormal polarization basis free of normal-incidence coordinate singularities is
+\begin{equation}
+\hat{\mathbf{e}}_1^\pm = \frac{(N_y, \mp N_x, 0)^T}{\sqrt{N_x^2 + N_y^2}}, \qquad
+\hat{\mathbf{e}}_2^\pm = \mathbf{N}^\pm \times \hat{\mathbf{e}}_1^\pm.
+\end{equation}
+Setting $\mathbf{E}_k^\pm = N_x^{-1/2}\hat{\mathbf{e}}_k^\pm$ and $\tilde{\mathbf{B}}_k^\pm = \mathbf{N}^\pm \times \mathbf{E}_k^\pm$ ($k = 1, 2$) defines the four columns of $\mathbf{W}_{\mathrm{vac}} = [\mathbf{w}_1^+, \mathbf{w}_2^+, \mathbf{w}_1^-, \mathbf{w}_2^-] \in \mathbb{C}^{4\times 4}$, which satisfy exact Poynting-flux orthonormality:
+\begin{equation}
+\mathbf{W}_{\mathrm{vac}}^\dagger \mathbf{J}\, \mathbf{W}_{\mathrm{vac}} = \boldsymbol{\Sigma} \equiv \mathrm{diag}(+1, +1, -1, -1),
+\label{eq:flux_ortho}
+\end{equation}
+where the Hermitian flux matrix $\mathbf{J}$ (such that $S_x = \mathbf{u}^\dagger \mathbf{J} \mathbf{u}$) is
+\begin{equation}
+\mathbf{J} = \frac{1}{2}
+\begin{pmatrix}
+0 & 0 & 0 & 1 \\
+0 & 0 & -1 & 0 \\
+0 & -1 & 0 & 0 \\
+1 & 0 & 0 & 0
+\end{pmatrix}.
+\end{equation}
+Hence $\mathbf{W}_{\mathrm{vac}}^{-1} = \boldsymbol{\Sigma} \mathbf{W}_{\mathrm{vac}}^\dagger \mathbf{J}$ is available analytically. Writing $\mathbf{W}_{\mathrm{vac}}^{-1}\mathbf{u}(\xi_L) = [\mathbf{a}_{\mathrm{in}}^T, \mathbf{a}_{\mathrm{ref}}^T]^T$, the top two rows enforce the incident amplitudes $\mathbf{a}_{\mathrm{in}} \in \mathbb{C}^2$ while the bottom two rows extract the reflected amplitudes $\mathbf{a}_{\mathrm{ref}} = \mathbf{R}\mathbf{a}_{\mathrm{in}}$.
+
+At the overdense core boundary $\xi = \xi_R$, placing $\xi_R$ several vacuum wavelengths beyond the left-hand cutoff ($X(\xi_R) > 1 + Y(\xi_R)$) ensures that all four cold-plasma eigenmodes are evanescent. Consequently, simple conducting truncation $E_y(\xi_R) = E_z(\xi_R) = 0$ introduces negligible boundary reflection ($\lesssim 4\times 10^{-10}$ in our deep-core test below) while avoiding complex eigendecomposition.
+
+Solving the linear boundary-value problem simultaneously for the two orthogonal unit-power incident states $\mathbf{a}_{\mathrm{in}} = [1, 0]^T$ and $[0, 1]^T$ directly yields the power-normalized $2\times 2$ reflection matrix $\mathbf{R}$. For any normalized incident polarization $\mathbf{p} \in \mathbb{C}^2$ ($\|\mathbf{p}\|_2 = 1$), the cold-plasma UHR absorption efficiency is
+\begin{equation}
+T_{\mathrm{UHR}}(\mathbf{p}) = 1 - \|\mathbf{R}\mathbf{p}\|_2^2.
+\label{eq:T_pol}
+\end{equation}
+From the singular value decomposition $\mathbf{R} = \mathbf{U}\mathrm{diag}(\sigma_1, \sigma_2)\mathbf{V}^\dagger$ ($\sigma_1 \ge \sigma_2 \ge 0$), the maximum total unreflected (UHR-absorbed) power over all elliptical launch polarizations is
+\begin{equation}
+T_{\mathrm{UHR}}^{\max} = 1 - \sigma_2^2 = 1 - \frac{1}{2}\left( H_{11} + H_{22} - \Delta_H \right),
+\label{eq:T_svd}
+\end{equation}
+where $\mathbf{H} = \mathbf{R}^\dagger \mathbf{R}$ and $\Delta_H = \sqrt{(H_{11}-H_{22})^2 + 4|H_{12}|^2}$, attained at the optimal vacuum polarization $\mathbf{p}_{\mathrm{opt}} = \mathbf{v}_2$. Note that $T_{\mathrm{UHR}}^{\max}$ represents the upper bound of total UHR absorption at a given $(N_y, N_z)$ across all launch polarizations; near the Mj\o lhus window ($k_0 L_n \gtrsim 2$) it corresponds to O-X-B coupling, whereas in ultra-steep gradients ($k_0 L_n \lesssim 1$) it can also capture direct X-B coupling depending on $(N_y, N_z)$. From $\mathbf{p}_{\mathrm{opt}} = [p_1, p_2]^T$, the polarization ellipse orientation $\psi_{\mathrm{opt}} \in [-90^\circ, 90^\circ]$ and ellipticity angle $\chi_{\mathrm{opt}} \in [-45^\circ, 45^\circ]$ follow from the Stokes parameters:
+\begin{align}
+\psi_{\mathrm{opt}} &= \frac{1}{2}\mathrm{atan2}\!\left(2\mathrm{Re}(p_1^* p_2),\, |p_1|^2 - |p_2|^2\right), \label{eq:stokes_psi} \\
+\chi_{\mathrm{opt}} &= \frac{1}{2}\arcsin\!\left(2\mathrm{Im}(p_1^* p_2)\right). \label{eq:stokes_chi}
+\end{align}
+
+\subsection{Multi-domain rectangular Chebyshev collocation with static condensation}
+We partition $[\xi_L, \xi_R]$ into $K$ contiguous subdomains $[\xi_m, \xi_{m+1}]$ ($m = 0, \dots, K-1$) of width $h_m = \xi_{m+1} - \xi_m$. All crossings of the UHR ($X + Y^2 = 1$) and O-cutoff ($X = 1$) conditions are first located automatically via high-resolution scanning ($4000$ intervals) and bracketed root finding, accommodating non-monotonic density profiles with multiple UHR layers. Around each UHR root $\xi_{\mathrm{UHR}}$, breakpoints are placed geometrically at $\xi_{\mathrm{UHR}} \pm 1.5\, w_{\mathrm{UHR}} r^j$ ($j = 0, 1, 2, \dots$; ratio $r \approx 4$), where $w_{\mathrm{UHR}} = (\nu/\omega)[(1+Y^2)/(1-Y^2)] / |dS/d\xi|_{\xi_{\mathrm{UHR}}}$ is the local Lorentzian half-width; outer regions are subdivided to enforce $h_m \le h_{\max}$ (with additional breakpoints around localized density filaments when present). Because neither $X(\xi)$ nor $Y(\xi)$ depends on $(N_y, N_z)$, this mesh is constructed once per equilibrium and reused across entire 2D angular scans.
+
+On each subdomain $m$, we apply Driscoll--Hale rectangular spectral collocation:\cite{Driscoll2016} the state vector $\mathbf{U}^{(m)} = [(\mathbf{u}_0^{(m)})^T, \dots, (\mathbf{u}_N^{(m)})^T]^T \in \mathbb{C}^{4(N+1)}$ is defined on $N+1$ Chebyshev--Gauss--Lobatto (CGL) nodes (ensuring $C^0$ continuity across shared interfaces), whereas Eq.~(\ref{eq:berreman}) is collocated strictly at the $N$ interior Chebyshev--Gauss (CG) nodes $\xi_{m,k}$ ($k = 0, \dots, N-1$):
+\begin{multline}
+\Big[ \frac{2}{h_m}(\mathbf{D}_{\mathrm{rect}} \otimes \mathbf{I}_4) \\
+- i\,\mathrm{blkdiag}_{k}\!\left(\mathbf{M}(\xi_{m,k})\right) (\mathbf{P} \otimes \mathbf{I}_4) \Big] \mathbf{U}^{(m)} = \mathbf{0},
+\label{eq:local_block}
+\end{multline}
+where $\mathbf{P}, \mathbf{D}_{\mathrm{rect}} \in \mathbb{R}^{N\times(N+1)}$ are the barycentric resampling and rectangular differentiation matrices from CGL to CG nodes. Combining $4KN$ collocation equations with 2 left and 2 right boundary conditions yields a square system of $4(KN+1)$ equations.
+
+To accelerate parametric scans, we condense all interior subdomain unknowns simultaneously via \emph{batched static condensation}. Splitting each local $4N\times 4(N+1)$ block in Eq.~(\ref{eq:local_block}) as $[\mathbf{A}_m^{\mathrm{left}},\, \mathbf{B}_m^{\mathrm{right}}]$, where $\mathbf{A}_m^{\mathrm{left}} \in \mathbb{C}^{4N\times 4N}$ acts on $[\mathbf{u}_m, \mathbf{u}_{\mathrm{int}}^{(m)}]$ and $\mathbf{B}_m^{\mathrm{right}} \in \mathbb{C}^{4N\times 4}$ acts on $\mathbf{u}_{m+1}$, we solve $\mathbf{A}_m^{\mathrm{left}}\mathbf{Y}_m = -\mathbf{B}_m^{\mathrm{right}}$ in a single batched LAPACK call across all $K$ subdomains. Extracting the top four rows $\mathbf{T}_m = (\mathbf{Y}_m)_{1:4,:}$ gives the exact interface relations
+\begin{equation}
+\mathbf{u}_m - \mathbf{T}_m \mathbf{u}_{m+1} = \mathbf{0}, \qquad m = 0, \dots, K-1.
+\label{eq:condensed}
+\end{equation}
+Crucially, rather than multiplying $\mathbf{T}_m$ sequentially (which would reintroduce evanescent swamping), Eq.~(\ref{eq:condensed}) is assembled with the boundary conditions into a compact $4(K+1)\times 4(K+1)$ banded linear system of half-bandwidth $5$ and solved directly via banded LU with partial pivoting. This reduces the global solve to $O(KN^3)$ operations while maintaining full spectral accuracy and robust numerical stability across all tested overdense and low-collisionality regimes.
+
+% ==============================================================================
+\section{VERIFICATION, BENCHMARKS, AND WAVELENGTH TRANSFORMATION}
+% ==============================================================================
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures_v3/fig1_verification.pdf}
+\caption{Verification and numerical benchmarks on a linear density profile safely separated from cyclotron harmonics ($k_0 L_n = 25$, $Y = 0.65$, $\alpha = 0$): (a) convergence error $|T - T_{\mathrm{ref}}|$ versus total degrees of freedom comparing multi-domain Chebyshev collocation ($K = 23$) against uniform second-order finite differences (FD2) at $\nu/\omega = 10^{-4}$, with an $O(\mathrm{DOF}^{-2})$ slope guide; (b) error versus single-core CPU runtime in this benchmark; (c) collisionless-limit convergence of $T_{\mathrm{UHR}}$ and Clenshaw--Curtis energy balance error $\Delta E_{\mathrm{cons}} = |S_{\mathrm{in}} - S_{\mathrm{ref}} - A_{\mathrm{UHR}}|$ for $\nu/\omega \in [10^{-2}, 10^{-7}]$ ($N = 16$); and (d) validation against the Mj\o lhus analytical formula [Eq.~(\ref{eq:mjolhus})] for $N_y = 0$ and $N_y = 0.12$.}
+\label{fig:verification}
+\end{figure*}
+
+\subsection{Spectral convergence and benchmark efficiency}
+We first benchmark the solver on a linear density profile $X(\xi) = \max(0, (\xi - \xi_{\mathrm{edge}})/k_0 L_n)$ with $k_0 L_n = 25$, uniform $Y = 0.65$ (safely between $\omega = \omega_{ce}$ and $\omega = 2\omega_{ce}$), $\alpha = 0$, and $\xi_{\mathrm{edge}} = 2$. All runtimes were measured in Python 3.12 (NumPy/SciPy) on a single core of an Intel x86-64 processor (Windows 11).
+
+Figures~\ref{fig:verification}(a) and \ref{fig:verification}(b), summarized in Table~\ref{tab:bench_conv}, compare our static-condensed spectral solver ($K = 23$, $N = 6\text{--}18$) against a uniform-grid second-order midpoint finite-difference (FD2) solver at $N_y = 0$, $N_z = N_{z,\mathrm{opt}} = \sqrt{Y/(1+Y)} \approx 0.62765$, and $\nu/\omega = 10^{-4}$, referenced against an over-resolved $N = 26$ spectral solution. The spectral solver converges exponentially from $1.39\times 10^{-4}$ at $N = 6$ ($0.65\;\mathrm{ms}$) to $1.79\times 10^{-12}$ at $N = 18$ ($3.78\;\mathrm{ms}$). At $N = 12$ ($\mathrm{DOF} = 1108$), the error reaches $7.39\times 10^{-9}$ in $1.64\;\mathrm{ms}$, whereas FD2 with $16\,000$ uniform intervals ($\mathrm{DOF} = 64\,004$, $58\times$ larger) has a $1.12\times 10^{-4}$ error and takes $49.20\;\mathrm{ms}$—meaning the spectral solver is $30.0\times$ faster and $>1.5\times 10^4$ times more accurate in this specified benchmark.
+
+\begin{table}[t]
+\caption{Convergence error $|T - T_{\mathrm{ref}}|$ and single-core CPU runtime comparing multi-domain static-condensed Chebyshev collocation ($K = 23$) against uniform second-order finite differences (FD2) on the linear benchmark ($k_0 L_n = 25$, $Y = 0.65$, $\nu/\omega = 10^{-4}$).}
+\label{tab:bench_conv}
+\begin{ruledtabular}
+\begin{tabular}{llccc}
+Method & Order / Grid & DOF & $|T - T_{\mathrm{ref}}|$ & Time (ms) \\
+\hline
+Spectral & $N = 6$ & 556 & $1.39 \times 10^{-4}$ & 0.65 \\
+Spectral & $N = 8$ & 740 & $1.19 \times 10^{-6}$ & 0.82 \\
+Spectral & $N = 12$ & 1\,108 & $7.39 \times 10^{-9}$ & 1.64 \\
+Spectral & $N = 16$ & 1\,476 & $2.59 \times 10^{-11}$ & 3.30 \\
+Spectral & $N = 18$ & 1\,660 & $1.79 \times 10^{-12}$ & 3.78 \\
+\hline
+FD2 & $n_{\mathrm{grid}} = 4\,000$ & 16\,004 & $6.57 \times 10^{-2}$ & 10.70 \\
+FD2 & $n_{\mathrm{grid}} = 8\,000$ & 32\,004 & $1.57 \times 10^{-3}$ & 20.82 \\
+FD2 & $n_{\mathrm{grid}} = 16\,000$ & 64\,004 & $1.12 \times 10^{-4}$ & 49.20 \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\subsection{Collisionless limit, energy balance, and core stability}
+Figure~\ref{fig:verification}(c) and Table~\ref{tab:nu_conv} verify collisionless-limit convergence across $\nu/\omega \in [10^{-2}, 10^{-7}]$ at $N = 16$. Down to $\nu/\omega = 10^{-7}$ ($K = 33$, $529$ total nodes), piecewise Clenshaw--Curtis quadrature confirms exact energy balance [Eq.~(\ref{eq:energy_cons})] to $\Delta E_{\mathrm{cons}} \sim 10^{-11}\text{--}10^{-9}$, while $T_{\mathrm{UHR}}$ plateaus smoothly at $0.999676$. Thus $\nu/\omega = 10^{-5}$ reproduces the $\nu \to 0^+$ limit to within $1\times 10^{-6}$. In a strongly overdense ST profile ($X_{\mathrm{core}} = 15$, $Y_{\mathrm{edge}} = 0.65$, bounded shear $L_\alpha = 10$), extending the core truncation from $\xi_{\max} = 35$ ($K = 23$) to $\xi_{\max} = 65$ ($K = 28$) alters $T_{\mathrm{UHR}}$ by only $3.94\times 10^{-10}$ ($0.9834202616$ vs.\ $0.9834202612$, consistent with the $N = 14$ discretization tolerance in Table~\ref{tab:bench_conv}), verifying numerical stability in deep evanescent cores.
+
+\begin{table}[t]
+\caption{Collisionless-limit convergence and Clenshaw--Curtis energy balance error $\Delta E_{\mathrm{cons}} = |S_{\mathrm{in}} - S_{\mathrm{ref}} - A_{\mathrm{UHR}}|$ of the spectral solver ($N = 16$) on the linear benchmark ($k_0 L_n = 25$, $Y = 0.65$, $N_z = N_{z,\mathrm{opt}}$).}
+\label{tab:nu_conv}
+\begin{ruledtabular}
+\begin{tabular}{cccccc}
+$\nu/\omega$ & $K$ & Pts & $T_{\mathrm{UHR}}$ & $A_{\mathrm{UHR}}$ & $\Delta E_{\mathrm{cons}}$ \\
+\hline
+$10^{-2}$ & 17 & 273 & 0.99998014 & 0.99998014 & $1.2 \times 10^{-11}$ \\
+$10^{-3}$ & 20 & 321 & 0.99976258 & 0.99976258 & $7.6 \times 10^{-10}$ \\
+$10^{-4}$ & 23 & 369 & 0.99968510 & 0.99968510 & $1.1 \times 10^{-9}$ \\
+$10^{-5}$ & 27 & 433 & 0.99967661 & 0.99967660 & $5.3 \times 10^{-10}$ \\
+$10^{-6}$ & 30 & 481 & 0.99967575 & 0.99967575 & $2.3 \times 10^{-10}$ \\
+$10^{-7}$ & 33 & 529 & 0.99967566 & 0.99967566 & $1.6 \times 10^{-9}$ \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\subsection{Validation against Mj\o lhus analytical theory}
+Figure~\ref{fig:verification}(d) validates the solver against Eq.~(\ref{eq:mjolhus}) at $\nu/\omega = 10^{-5}$ ($k_0 L_n = 25$, $Y = 0.65$). At optimal incidence ($N_y = 0$, $N_z = 0.62765$), $T_{\mathrm{UHR}} = 0.999677$ versus $1.000000$, with a maximum deviation of $6.98\times 10^{-3}$ across the $N_z$ scan arising from finite-$k_0 L_n$ asymmetry beyond the quadratic WKB expansion. For $N_y = 0.12$, the solver similarly matches Mj\o lhus closely ($T_{\mathrm{UHR}} = 0.5385$ vs.\ $0.5248$ at $N_{z,\mathrm{opt}}$).
+
+\subsection{O-to-slow-X wavelength transformation approaching the UHR}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{figures_v3/fig2_wavelength_transformation.pdf}
+\caption{Full-wave visualization of O-to-slow-X wave propagation and wavelength transformation approaching the UHR ($k_0 L_n = 35$, $Y = 0.65$, $N_z = N_{z,\mathrm{opt}} = 0.62765$; exact critical layers: $\xi_{\mathrm{edge}} = 6.000$, oblique $\xi_{\mathrm{R\text{-}cut}} = 13.424$, $\xi_{\mathrm{UHR}} = 26.213$, $\xi_{\mathrm{O\text{-}cut}} = 41.000$, $\xi_{\mathrm{turn}} = 44.447$): (a) real transverse field $\mathrm{Re}(E_y)$ and soft-compressed longitudinal field $\mathrm{Re}(E_x)$ at $\nu/\omega = 10^{-5}$; (b) zoom near the UHR displaying the envelope-normalized phase oscillation $\mathrm{Re}(E_x)/|E_x|$ (red) compressing toward $\lambda_x \to 0$ alongside the collision-regularized envelope $|E_x|$ (dashed black); (c) local Booker dispersion branches $N_x(\xi)$ and normalized radial wavelength $\lambda_x/\lambda_0 = 1/N_x$ (right axis); and (d) longitudinal-to-transverse ratio $|E_x|/|E_\perp|$ at both $\nu/\omega = 10^{-5}$ (solid purple) and $\nu/\omega = 10^{-4}$ (dashed light purple), alongside radial Poynting flux $S_x(\xi)$ (solid black).}
+\label{fig:wavelength}
+\end{figure*}
+
+Figure~\ref{fig:wavelength} illustrates the multiscale O-to-slow-X wavelength transformation across a linear slab with $k_0 L_n = 35$, $Y = 0.65$, $\xi_{\mathrm{edge}} = 6.0$, and $N_z = N_{z,\mathrm{opt}} = 0.62765$ ($\nu/\omega = 10^{-5}$, yielding $T_{\mathrm{UHR}} = 0.999772$ and $\Delta E_{\mathrm{cons}} = 9.17\times 10^{-12}$). For $N_{\perp,\mathrm{t}} = 0$, the local collisionless Booker dispersion relation is
+\begin{equation}
+S N_x^4 - \mathcal{B} N_x^2 + \mathcal{C} = 0,
+\label{eq:booker}
+\end{equation}
+with $\mathcal{B} = S^2 - D^2 + PS - (P+S)N_\parallel^2$ and $\mathcal{C} = P[(S - N_\parallel^2)^2 - D^2]$. At oblique incidence, the fast X-mode cuts off at $R = N_\parallel^2$, i.e., $X_R = (1 - Y)(1 - N_\parallel^2) = 0.2121$, placing the exact oblique R-cutoff at $\xi_{\mathrm{R\text{-}cut}} = 13.4242$, followed by $\xi_{\mathrm{UHR}} = 26.2125$, $\xi_{\mathrm{O\text{-}cut}} = 41.0000$, and the coalescence turning point $\xi_{\mathrm{turn}} = 44.4470$ where $\mathcal{B}^2 - 4S\mathcal{C} = 0$.
+
+Four stages are resolved in Figs.~\ref{fig:wavelength}(a)--\ref{fig:wavelength}(d). First, in vacuum ($\xi < 6.0$), the incident O-mode propagates with uniform radial wavelength $\lambda_x/\lambda_0 = 1/N_{x0} = 1.2845$. Second, entering the plasma ($6.0 < \xi < 41.0$), $N_{x,\mathrm{O}}(\xi)$ decreases toward zero, stretching the radial wavelength ($\lambda_x/\lambda_0 \to \infty$) as seen in the elongating crests of $\mathrm{Re}(E_y)$ in Fig.~\ref{fig:wavelength}(a). Third, at optimal $N_z$, the O-mode crosses $\xi_{\mathrm{O\text{-}cut}}$ smoothly, reaches $\xi_{\mathrm{turn}} = 44.4470$, and turns onto the backward-propagating slow X-mode branch [Fig.~\ref{fig:wavelength}(c)]. Fourth, approaching $\xi_{\mathrm{UHR}}^+$, exact evaluation of Eq.~(\ref{eq:booker}) gives $N_{x,\mathrm{X}} = 1.6234$ ($\lambda_x/\lambda_0 = 0.6160$) at $\xi_{\mathrm{UHR}} + 5.0$, $3.5099$ ($\lambda_x/\lambda_0 = 0.2849$) at $\xi_{\mathrm{UHR}} + 1.0$, and $34.5087$ ($\lambda_x/\lambda_0 = 0.02898$) at $\xi_{\mathrm{UHR}} + 0.01$—a $44.33\times$ radial wavelength compression relative to vacuum. In the full-wave zoom of Fig.~\ref{fig:wavelength}(b), the envelope-normalized oscillation $\mathrm{Re}(E_x)/|E_x|$ directly exhibits this chirp-like compression, with successive half-wavelengths shrinking from $\Delta\xi = 2.05 \to 1.53 \to 0.99 \to 0.74 \to 0.305$.
+
+Figure~\ref{fig:wavelength}(d) overlays $|E_x|/|E_\perp|$ for both $\nu/\omega = 10^{-4}$ and $\nu/\omega = 10^{-5}$ alongside $S_x(\xi)$, visually separating $\nu$-independent physics from collision-regularized resonance peaks. Everywhere outside the narrow UHR damping core, the two curves coincide precisely: evaluated at an exact fixed subdomain interface $\xi = \xi_{\mathrm{UHR}} + 0.2000$, $|E_x|/|E_\perp|$ converges smoothly from $16.48$ ($\nu/\omega = 10^{-4}$) to $16.36$ ($10^{-5}$) and $16.35$ ($10^{-6}$), mirroring the convergence of $T_{\mathrm{UHR}}$ ($0.999781 \to 0.999772 \to 0.999771$). Right at $\xi = \xi_{\mathrm{UHR}}$, however, the peak amplitude ratio is regularized by $\nu/\omega$ and scales inversely with it ($107.4$, $656.5$, and $4546.6$ for $\nu/\omega = 10^{-4}, 10^{-5}, 10^{-6}$, respectively); in a warm plasma, this singular cold-plasma buildup is cut off at finite amplitude by FLR conversion into the outgoing EBW.\cite{Ram2002}
+
+% ==============================================================================
+\section{NON-IDEAL COUPLING PHYSICS IN HIGH-$\beta$ SPHERICAL TOKAMAKS}
+% ==============================================================================
+To investigate non-ideal ST edge effects with physically bounded magnetic-field orientations, we adopt smooth parameterized radial profiles. Letting $f(\xi) = \frac{1}{2}\{1 + \tanh[(\xi - \xi_{\mathrm{ped}})/w_{\mathrm{ped}}]\}$, we prescribe
+\begin{align}
+X(\xi) &= X_{\mathrm{core}}\,\frac{f(\xi) - f(0)}{1 - f(0)} + \delta X(\xi), \label{eq:st_X}\\
+Y(\xi) &= Y_{\mathrm{edge}} \left\{ 1 - \frac{\Delta B}{B_0} \exp\!\left[-\frac{(\xi - \xi_{\mathrm{well}})^2}{w_{\mathrm{well}}^2}\right] \right\}, \label{eq:st_Y}\\
+\alpha(\xi) &= \alpha_0 + s_\alpha L_\alpha \tanh\!\left(\frac{\xi - \xi_{\mathrm{O\text{-}cut}}}{L_\alpha}\right), \label{eq:st_alpha}
+\end{align}
+where $\xi_{\mathrm{ped}} = \max(12, 4.5\,w_{\mathrm{ped}})$, $\xi_{\mathrm{well}} = \xi_{\mathrm{ped}} + 2$, $w_{\mathrm{well}} = 8$, $\alpha_0$ and $s_\alpha = d\alpha/d\xi|_{\xi_{\mathrm{O\text{-}cut}}}$ are the local pitch angle and radial shear rate at the unperturbed O-cutoff, and $L_\alpha$ sets the radial extent over which the magnetic shear is distributed. Unlike unbounded linear shear ($L_\alpha \to \infty$), which produces unphysical field-line reversals at the vacuum boundary over wide pedestals, Eq.~(\ref{eq:st_alpha}) bounds the total pitch-angle variation cleanly to $\alpha_0 \pm s_\alpha L_\alpha$ while keeping the local O-cutoff values $(\alpha_0, s_\alpha)$ identical across different $L_\alpha$. Throughout this section, $\nu/\omega = 10^{-5}$.
+
+\subsection{Steep pedestals: O-X-B degradation and emergence of direct X-B coupling}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{figures_v3/fig3_steep_pedestal.pdf}
+\caption{Steep H-mode pedestal effects ($\tanh$ profile, $X_{\mathrm{core}} = 4.5$, $Y = 0.60$, $\alpha = 0$): (a) comparison of the in-plane ($N_y = 0$) O-X-B efficiency peak (blue circles), efficiency at $N_{z,\mathrm{opt}}^{\mathrm{Mj\o lhus}} = 0.6124$ (red squares), and the direct X-B coupling peak at $N_z = 0, N_y \neq 0$ (green triangles) versus local $k_0 L_n$, showing the regime crossover near $k_0 L_n \approx 0.9$; (b) 1D in-plane ($N_y = 0$) angular windows for steep ($k_0 L_n = 0.77$) and moderate ($k_0 L_n = 7.71$) pedestals; and (c) $41\times 41$ 2D $(N_y, N_z)$ map of $T_{\mathrm{UHR}}^{\max}$ at $k_0 L_n = 0.64$, explicitly separating the oblique O-X-B region ($N_y = 0$, cyan cross) from the dominant direct X-B coupling peak ($N_z = 0, N_y = 0.263$, green star).}
+\label{fig:steep_pedestal}
+\end{figure*}
+
+Figure~\ref{fig:steep_pedestal} clarifies how steep nonlinear pedestals alter both O-X-B and direct X-B coupling at $Y = 0.60$ ($N_{z,\mathrm{opt}}^{\mathrm{Mj\o lhus}} = 0.6124$). In Fig.~\ref{fig:steep_pedestal}(a), for gentle to moderate pedestals ($k_0 L_n \gtrsim 3$), direct X-B tunneling across the R-cutoff--UHR evanescent barrier is negligible ($T_{\mathrm{XB}} < 0.05$ for $k_0 L_n \ge 3.3$ and $< 0.002$ for $k_0 L_n \ge 6$), and total UHR absorption is dominated entirely by the oblique O-X-B window, which agrees closely with Mj\o lhus ($T_{\mathrm{peak}} = 0.998\text{--}0.9994$ for $k_0 L_n = 6.1\text{--}20.6$).
+
+As the pedestal steepens below $k_0 L_n \lesssim 1.5$, two distinct behaviors emerge simultaneously. Within the $\mathbf{k}\text{--}\mathbf{B}$ plane ($N_y = 0$), the O-X-B channel degrades due to slow-X back-tunneling across the thinning R-cutoff--UHR barrier: at $k_0 L_n = 0.97$, $T_{\mathrm{UHR}}(0, N_{z,\mathrm{Mj}})$ falls to $0.943$ (in-plane peak $0.980$ at $N_z = 0.484$), and at $k_0 L_n = 0.64$ it drops to $0.855$ (in-plane peak $0.883$ at $N_z = 0.463$), accompanied by strong broadening and downward shift of the $N_z$ window [Fig.~\ref{fig:steep_pedestal}(b)]. Crucially, however, $0.883$ is \emph{not} a global upper bound on EBW coupling at $k_0 L_n = 0.64$: as shown by the green curve in Fig.~\ref{fig:steep_pedestal}(a) and the full 2D $(N_y, N_z)$ contour map in Fig.~\ref{fig:steep_pedestal}(c), the direct fast X-B tunneling channel centered at $N_z = 0, N_y \neq 0$ rises rapidly below $k_0 L_n \approx 1.8$, overtakes the in-plane O-X-B peak around $k_0 L_n \approx 0.9$, and attains $T_{\mathrm{UHR}}^{\max} = 0.9996$ at $(N_y, N_z) = (0.263, 0)$ for $k_0 L_n = 0.64$. This regime crossover—consistent with earlier slab studies\cite{Ram2000,Igami2006}—underscores the necessity of distinguishing in-plane O-X-B coupling from direct X-B coupling when interpreting total cold-plasma absorption $T_{\mathrm{UHR}}^{\max}$ in ultra-steep ST pedestals.
+
+\subsection{Bounded magnetic shear and 2D conversion window distortion}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{figures_v3/fig4_magnetic_shear_2d.pdf}
+\caption{Two-dimensional $(N_y, N_z)$ contours ($35\times 35$ grid) of $T_{\mathrm{UHR}}^{\max}$ for a high-$\beta$ ST pedestal with physically bounded $\tanh$ magnetic shear ($k_0 L_n = 7.07$, $\alpha_0 = 35^\circ$, $L_\alpha = 10$, $Y_{\mathrm{edge}} = 0.65$, $\Delta B/B_0 = 12\%$, $Y(\xi_{\mathrm{O\text{-}cut}}) = 0.627$): (a) zero shear ($s_\alpha = 0$), (b) positive shear ($s_\alpha = +0.06$, $\alpha$ rotating from $+0.6^\circ$ at the edge to $+69.4^\circ$ in the core), and (c) negative shear ($s_\alpha = -0.06$, $+69.4^\circ$ to $+0.6^\circ$). Cyan crosses mark the local Mj\o lhus optimum $(0.3561, 0.5086)$, dotted cyan lines indicate the local $\hat{\mathbf{b}}(\xi_{\mathrm{O\text{-}cut}})$ direction, and white circles mark the full-wave optimum.}
+\label{fig:shear_2d}
+\end{figure*}
+
+Figure~\ref{fig:shear_2d} examines the 2D $(N_y, N_z)$ O-X-B window under physically realistic bounded magnetic shear ($L_\alpha = 10$, $k_0 L_n = 7.07$, $Y_{\mathrm{edge}} = 0.65$, $\Delta B/B_0 = 12\%$, $Y(\xi_{\mathrm{O\text{-}cut}}) = 0.627$, $\alpha_0 = 35^\circ$). For $s_\alpha = \pm 0.06$, the pitch angle remains strictly physical throughout the domain, varying smoothly between $+0.6^\circ$ and $+69.4^\circ$ across the pedestal. Even at $s_\alpha = 0$ [Fig.~\ref{fig:shear_2d}(a)], the diamagnetic well and finite pedestal width displace the full-wave optimum slightly from the local Mj\o lhus point $(0.3561, 0.5086)$ to $(0.3676, 0.5000)$. Applying positive shear $s_\alpha = +0.06$ [Fig.~\ref{fig:shear_2d}(b)] tilts and shifts the window to $(0.3747, 0.5301)$ ($\Delta N_y = +0.0186$, $\Delta N_z = +0.0215$; $T = 0.962$ at the Mj\o lhus point), while negative shear $s_\alpha = -0.06$ [Fig.~\ref{fig:shear_2d}(c)] shifts it oppositely to $(0.3469, 0.4814)$ ($\Delta N_y = -0.0092$, $\Delta N_z = -0.0271$; $T = 0.972$ at the Mj\o lhus point). Each $35\times 35$ full-wave map ($1225$ points, $N = 14$, $h_{\max} = 4$) required $7.7\text{--}8.2\;\mathrm{s}$ on a single CPU core.
+
+\subsection{Scale separation: Local window shift versus nonlocal edge polarization sensitivity}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures_v3/fig5_nonlocal_shear_polarization.pdf}
+\caption{Nonlocal effect of edge magnetic shear on optimal launch polarization at fixed local O-cutoff parameters ($k_0 L_n = 7.71$, $Y(\xi_{\mathrm{O\text{-}cut}}) = 0.631$, $\alpha_0 = 35^\circ$, $\xi_{\mathrm{UHR}} = 42.58$, $\xi_{\mathrm{O\text{-}cut}} = 46.49$, evaluated at the Mj\o lhus wavevector $(0.3568, 0.5095)$) comparing bounded shear scales $L_\alpha = 5, 10, 20$ against unbounded linear shear ($L_\alpha \to \infty$): (a) radial pitch-angle profiles $\alpha(\xi)$ at $s_\alpha = -0.06$ sharing identical local value and slope at $\xi_{\mathrm{O\text{-}cut}}$ (black dot), with the UHR--O-cutoff zone shaded and $\alpha = 90^\circ$ ($B_t$ reversal) marked; (b) SVD-optimized absorption $T_{\mathrm{SVD}}$ (solid black, overlapping across all $L_\alpha$) versus uncompensated zero-shear polarization efficiency $T_{\mathrm{uncomp}}$ (colored curves); (c) unwrapped optimal polarization ellipse orientation $\psi_{\mathrm{opt}}$; and (d) optimal ellipticity angle $\chi_{\mathrm{opt}}$.}
+\label{fig:nonlocal_shear}
+\end{figure*}
+
+\begin{table*}[t]
+\caption{Scale separation between local window-shift loss ($1 - T_{\mathrm{SVD}}$) and nonlocal pure polarization-mismatch loss ($\Delta T_{\mathrm{pol}} = T_{\mathrm{SVD}} - T_{\mathrm{uncomp}}$) at identical local O-cutoff parameters ($\alpha_0 = 35^\circ$, $s_\alpha = \pm 0.06$, $k_0 L_n = 7.71$, $Y(\xi_{\mathrm{O\text{-}cut}}) = 0.631$) for bounded ($L_\alpha = 5, 10, 20$) versus unbounded linear ($L_\alpha \to \infty$) magnetic shear. Entries formatted as ($- / +$) correspond to $s_\alpha = -0.06$ and $s_\alpha = +0.06$; $\Delta\psi$ is the unwrapped ellipse-orientation variation across $s_\alpha \in [-0.06, +0.06]$.}
+\label{tab:nonlocal_shear}
+\begin{ruledtabular}
+\begin{tabular}{ccccccc}
+$L_\alpha$ & $\alpha(0)$ ($- / +$) & $T_{\mathrm{SVD}}$ ($- / +$) & $T_{\mathrm{uncomp}}$ ($- / +$) & $\Delta T_{\mathrm{pol}}$ ($- / +$) & $\Delta\psi$ & $\chi_{\mathrm{opt}}$ range \\
+\hline
+$5$ & $+52.2^\circ / +17.8^\circ$ & $0.9673 / 0.9554$ & $0.9523 / 0.9412$ & $1.50\% / 1.42\%$ & $45.0^\circ$ & $-36.2^\circ$ to $-34.9^\circ$ \\
+$10$ & $+69.4^\circ / +0.6^\circ$ & $0.9704 / 0.9582$ & $0.9088 / 0.9135$ & $6.16\% / 4.47\%$ & $78.6^\circ$ & $-36.6^\circ$ to $-30.0^\circ$ \\
+$20$ & $+102.5^\circ / -32.5^\circ$ & $0.9711 / 0.9592$ & $0.8256 / 0.8922$ & $14.54\% / 6.70\%$ & $104.4^\circ$ & $-37.8^\circ$ to $-22.4^\circ$ \\
+$\infty$ & $+194.8^\circ / -124.8^\circ$ & $0.9713 / 0.9595$ & $0.7638 / 0.8967$ & $20.74\% / 6.29\%$ & $118.3^\circ$ & $-39.5^\circ$ to $-17.5^\circ$ \\
+\end{tabular}
+\end{ruledtabular}
+\end{table*}
+
+A central physical finding of this study emerges when comparing bounded magnetic shear profiles of varying radial extent $L_\alpha = 5, 10, 20$ against the unbounded linear reference ($L_\alpha \to \infty$) while holding the local O-cutoff pitch angle $\alpha_0 = 35^\circ$ and local O-cutoff shear $s_\alpha$ strictly identical ($k_0 L_n = 7.71$, $Y(\xi_{\mathrm{O\text{-}cut}}) = 0.631$, evaluated at the Mj\o lhus wavevector $(0.3568, 0.5095)$). As shown directly in Fig.~\ref{fig:nonlocal_shear}(a), all four profiles are tangent at $\xi_{\mathrm{O\text{-}cut}} = 46.49$ and closely aligned across the UHR--O-cutoff layer ($\xi \in [42.58, 46.49]$), yet diverge dramatically across the low-density pedestal foot ($\xi < 40$). At the fixed Mj\o lhus angle, the total uncompensated coupling shortfall decomposes additively into a steering-mismatch component and a pure polarization-mismatch component:
+\begin{equation}
+1 - T_{\mathrm{uncomp}} = \underbrace{(1 - T_{\mathrm{SVD}})}_{\text{window-shift loss}} + \underbrace{(T_{\mathrm{SVD}} - T_{\mathrm{uncomp}})}_{\Delta T_{\mathrm{pol}}:\;\text{polarization loss}}.
+\end{equation}
+Figures~\ref{fig:nonlocal_shear}(b)--\ref{fig:nonlocal_shear}(d) and Table~\ref{tab:nonlocal_shear} reveal a pronounced \emph{scale separation} between these two contributions:
+\begin{enumerate}
+\item \emph{Local control of the O-X window shift ($1 - T_{\mathrm{SVD}}$):} Across all four shear extents from $L_\alpha = 5$ to $L_\alpha \to \infty$, $T_{\mathrm{SVD}}$ varies by less than $0.004$ ($0.9673 \to 0.9713$ at $s_\alpha = -0.06$; $0.9554 \to 0.9595$ at $s_\alpha = +0.06$), so all four curves overlap in Fig.~\ref{fig:nonlocal_shear}(b). Because O-X tunneling is localized to the narrow interval between the UHR and O-cutoff ($\Delta\xi = 3.91$), the angular window displacement saturates once $L_\alpha$ exceeds this local layer width.
+\item \emph{Nonlocal control of optimal launch polarization ($\Delta T_{\mathrm{pol}}$, $\psi_{\mathrm{opt}}$, $\chi_{\mathrm{opt}}$):} In sharp contrast, the pure polarization-mismatch loss $\Delta T_{\mathrm{pol}}$ increases dramatically with $L_\alpha$. At $s_\alpha = -0.06$, $\Delta T_{\mathrm{pol}}$ rises by more than an order of magnitude—from $1.50\%$ ($L_\alpha = 5$, edge pitch angle $+52.2^\circ$) to $6.16\%$ ($L_\alpha = 10$, $+69.4^\circ$), $14.54\%$ ($L_\alpha = 20$), and $20.74\%$ for the unphysical unbounded linear model (where $\alpha(0) = +194.8^\circ$). Correspondingly, the unwrapped ellipse-orientation variation $\Delta\psi$ across $s_\alpha \in [-0.06, +0.06]$ grows from $45.0^\circ$ ($L_\alpha = 5$) to $78.6^\circ$ ($L_\alpha = 10$) and $104.4^\circ$ ($L_\alpha = 20$), while $\chi_{\mathrm{opt}}$ stays nearly constant around $-35^\circ$ for $L_\alpha = 5$ but shifts strongly toward linear ($-22.4^\circ$) for $L_\alpha = 20$ [Figs.~\ref{fig:nonlocal_shear}(c) and \ref{fig:nonlocal_shear}(d)].
+\item \emph{Reversal of positive/negative shear asymmetry:} Even the sign of the total loss asymmetry reverses with $L_\alpha$. For compact shear ($L_\alpha = 5$), the pure polarization loss is small and nearly symmetric ($1.50\%$ vs.\ $1.42\%$), so the larger local steering-mismatch loss at positive shear ($4.46\%$ vs.\ $3.27\%$) makes $T_{\mathrm{uncomp}}(+0.06) < T_{\mathrm{uncomp}}(-0.06)$. Once $L_\alpha \ge 10$, however, the larger edge pitch angle for negative shear drives the low-density limiting polarization strongly toward linear ($\chi_{\mathrm{opt}} = -30.0^\circ$ at $L_\alpha = 10$ and $-22.4^\circ$ at $L_\alpha = 20$), inflating $\Delta T_{\mathrm{pol}}(-)$ well above $\Delta T_{\mathrm{pol}}(+)$ and reversing the net asymmetry.
+\end{enumerate}
+
+This scale separation carries an important practical consequence for ST launcher design: accurately determining optimal launch polarization requires knowledge of the magnetic pitch-angle profile across the \emph{entire} low-density pedestal foot and scrape-off layer rather than local O-cutoff values $(\alpha_0, s_\alpha)$ alone, while unbounded linear shear extrapolations can severely overpredict polarization losses across wide low-density regions.
+
+\subsection{High-$\beta$ diamagnetic well and converged edge density filament sweeps}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{figures_v3/fig6_diamagnetic_well_and_filament.pdf}
+\caption{(a) Shift of the $T_{\mathrm{UHR}}(N_z)$ conversion window due to a high-$\beta$ diamagnetic well of depth $\Delta B/B_0 = 0\%, 15\%, 30\%$ ($w_{\mathrm{ped}} = 10$, $Y_{\mathrm{edge}} = 0.65$, $\alpha = 0$), with inset showing the corresponding radial $Y(\xi)$ magnetic-well profiles. (b) Strictly converged 121-point radial sweep ($N = 18$, $h_{\max} = 1.5$) of a localized 1D edge density filament ($\delta X_0 = +0.35$) or cavity ($\delta X_0 = -0.30$) of width $w_p = 1.5$ across the UHR--O-cutoff zone (shaded).}
+\label{fig:well_filament}
+\end{figure*}
+
+Figure~\ref{fig:well_filament}(a) illustrates the effect of a high-$\beta$ diamagnetic magnetic well ($\Delta B/B_0 = 0\%, 15\%, 30\%$, inset) at $Y_{\mathrm{edge}} = 0.65$ and $w_{\mathrm{ped}} = 10$ ($k_0 L_n = 6.43$). Deepening the well lowers $Y(\xi_{\mathrm{O\text{-}cut}})$ from $0.650$ to $0.616$ and $0.583$, narrows the UHR--O-cutoff gap from $\Delta\xi = 3.31$ to $3.15$ and $2.98$, and shifts the optimal $N_z$ downward from $0.630$ to $0.620$ and $0.610$ ($T_{\mathrm{peak}}$ shifting slightly from $0.9984$ to $0.9934$).
+
+Figure~\ref{fig:well_filament}(b) presents a high-resolution 121-point radial sweep of a localized Gaussian filament ($\delta X_0 = +0.35$, $w_p = 1.5$) or cavity ($\delta X_0 = -0.30$) across the unperturbed pedestal ($\Delta B/B_0 = 12\%$, $\xi_{\mathrm{UHR}} = 35.55$, $\xi_{\mathrm{O\text{-}cut}} = 38.74$, $T(N_{z,\mathrm{opt}}) = 0.9972$). Because narrow non-monotonic perturbations can create up to three simultaneous UHR crossings and sharp local gradients, we place explicit subdomain breakpoints at $\xi_p$ and $\xi_p \pm w_p$ with $N = 18$ and $h_{\max} = 1.5$. At optimal incidence, the filament depresses $T_{\mathrm{UHR}}$ to $0.9290$ at $\xi_p - \xi_{\mathrm{O\text{-}cut}} = -3.03$, while the cavity yields a minimum of $0.9714$ at $+0.17$. For a slightly off-optimum wave ($N_z = N_{z,\mathrm{opt}} + 0.08$, baseline $T = 0.7797$), the drifting filament drives resonant modulation between $0.3429$ and $0.9018$ (a $55.9$-percentage-point swing, with the deepest dip at $\xi_p - \xi_{\mathrm{O\text{-}cut}} = -3.26$). Strict mesh refinement right at this deepest dip confirms full numerical convergence: $N = 18, h_{\max} = 1.50$ ($K = 71$) yields $T = 0.3428789206$ with $\Delta E_{\mathrm{cons}} = 1.40\times 10^{-11}$, while further refinement to $N = 22, h_{\max} = 0.75$ ($K = 123$) yields $T = 0.3428789206$ with $\Delta E_{\mathrm{cons}} = 3.18\times 10^{-13}$ (discrepancy $|T_{18} - T_{22}| = 3.56\times 10^{-12}$).
+
+% ==============================================================================
+\section{APPLICATION TO FINITE GAUSSIAN BEAMS IN HIGH-$\beta$ ST SCENARIOS}
+% ==============================================================================
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{figures_v3/fig7_st_gaussian_beam.pdf}
+\caption{Exact 3D finite Gaussian beam synthesis ($61\times 61$ plane-wave grid, unified propagating domain $N_y^2 + N_z^2 < 0.96$) for a representative $28\;\mathrm{GHz}$ high-$\beta$ ST H-mode edge ($X_{\mathrm{core}} = 5.0$, $k_0 L_n = 4.69$, $Y_{\mathrm{edge}} = 0.65$, $Y(\xi_{\mathrm{O\text{-}cut}}) = 0.615$, $\alpha_0 = 35^\circ$, bounded shear $s_\alpha = +0.05$, $L_\alpha = 10$, $\Delta B/B_0 = 12\%$): (a) beam-averaged coupling $T_{\mathrm{beam}}$ versus $w_0/\lambda_0$ comparing full-wave optimal steering/polarization against Mj\o lhus steering with uncompensated zero-shear polarization; and (b) $41\times 41$ steering map $T_{\mathrm{beam}}(\phi_{\mathrm{tor}}, \theta_{\mathrm{pol}})$ at $w_0 = 2.5\lambda_0$ ($2.68\;\mathrm{cm}$), marking optimal steering $(33.93^\circ, 22.18^\circ)$ (red star), local Mj\o lhus steering $(32.72^\circ, 20.73^\circ)$ (cyan cross), and exact single-axis $T_{\mathrm{beam}} \ge 0.80$ tolerance bars (white).}
+\label{fig:gaussian_beam}
+\end{figure*}
+
+To assess realistic ST launcher coupling, we compute the beam-averaged efficiency via 2D plane-wave angular-spectrum synthesis over a unified propagating vacuum domain $\mathcal{D} = \{N_y^2 + N_z^2 < 0.96\}$:
+\begin{equation}
+T_{\mathrm{beam}} = \frac{\iint_{\mathcal{D}} W(N_y, N_z)\, T_{\mathrm{UHR}}(N_y, N_z; \mathbf{p})\, dN_y dN_z}{\iint_{\mathcal{D}} W(N_y, N_z)\, dN_y dN_z},
+\end{equation}
+where $W(N_y, N_z) = \exp[-\frac{1}{2}(k_0 w_0)^2 \Delta N_{\mathrm{b}}^2]$ is the Gaussian power spectrum for a beam with $1/e$ electric-field waist $w_0$ centered on the launch axis $\mathbf{N}_0 = (N_{x0}, N_{y0}, N_{z0})$, $\Delta N_{\mathrm{b}}^2 = (N_x - N_{x0})^2 + (N_y - N_{y0})^2 + (N_z - N_{z0})^2$ is the exact 3D unit-vector distance with $N_x = \sqrt{1 - N_y^2 - N_z^2}$, and $\mathbf{p}$ is the fixed launcher polarization.
+
+We consider a representative $28\;\mathrm{GHz}$ ($\lambda_0 = 1.07\;\mathrm{cm}$, $k_0 = 586.8\;\mathrm{m}^{-1}$, $n_{\mathrm{cut}} = 9.73\times 10^{18}\;\mathrm{m}^{-3}$, $B_{\mathrm{res}} = 1.00\;\mathrm{T}$) high-$\beta$ ST H-mode edge with $X_{\mathrm{core}} = 5.0$ ($n_{e,\mathrm{core}} = 4.86\times 10^{19}\;\mathrm{m}^{-3}$), $w_{\mathrm{ped}} = 7.5$ ($k_0 L_n = 4.69$, $L_n = 8.0\;\mathrm{mm}$), $Y_{\mathrm{edge}} = 0.65$ ($B_{\mathrm{edge}} = 0.65\;\mathrm{T}$), $\Delta B/B_0 = 12\%$ ($Y(\xi_{\mathrm{O\text{-}cut}}) = 0.615$), $\alpha_0 = 35^\circ$, and bounded positive shear $s_\alpha = +0.05$ ($16.8^\circ/\mathrm{cm}$ locally) over $L_\alpha = 10$ ($L_\alpha / k_0 = 1.70\;\mathrm{cm}$). Parameterizing steering via $N_y = \sin\theta_{\mathrm{pol}}$ and $N_z = \cos\theta_{\mathrm{pol}}\sin\phi_{\mathrm{tor}}$, the full-wave optimal steering is $(\phi_{\mathrm{tor}}, \theta_{\mathrm{pol}}) = (33.93^\circ, 22.18^\circ)$ with optimal polarization $(\psi_{\mathrm{opt}}, \chi_{\mathrm{opt}}) = (+73.4^\circ, -38.7^\circ)$, shifted from the local Mj\o lhus prediction $(32.72^\circ, 20.73^\circ)$. Evaluating the fine $61\times 61$ plane-wave map ($N = 14$, $h_{\max} = 4$) took $10.3\;\mathrm{s}$ on a single CPU core.
+
+Figure~\ref{fig:gaussian_beam}(a) shows $T_{\mathrm{beam}}$ versus normalized waist $w_0/\lambda_0$. Tightly focused beams ($w_0 = 1.0\lambda_0 = 1.07\;\mathrm{cm}$) suffer spectral dilution ($T_{\mathrm{beam}} = 0.611$), whereas broader beams reach $0.776$ at $1.5\lambda_0$, $0.860$ at $2.0\lambda_0$, $0.905$ at $2.5\lambda_0$ ($2.68\;\mathrm{cm}$), $0.960$ at $4.0\lambda_0$, and $0.974$ at $5.0\lambda_0$. Across all waists, full-wave optimal steering and SVD polarization consistently outperform Mj\o lhus steering with uncompensated zero-shear polarization by $2.3\text{--}3.3$ percentage points, with larger gains expected for gentler pedestals or more extended edge shear ($L_\alpha > 10$). From Fig.~\ref{fig:gaussian_beam}(b) at $w_0 = 2.5\lambda_0$, the exact single-axis angular tolerances maintaining $T_{\mathrm{beam}} \ge 0.80$ around the optimum are $\Delta\phi_{\mathrm{tor}} \in [-5.70^\circ, +6.30^\circ]$ toroidally and $\Delta\theta_{\mathrm{pol}} \in [-6.10^\circ, +6.40^\circ]$ poloidally, providing concrete engineering targets for mirror steering accuracy.
+
+% ==============================================================================
+\section{CONCLUSIONS}
+% ==============================================================================
+We have developed and benchmarked a compact, high-accuracy 1D cold-plasma full-wave solver for O-X-B and X-B EBW coupling in high-$\beta$ spherical tokamaks, combining the $4\times 4$ Berreman equations, Driscoll--Hale multi-domain rectangular Chebyshev collocation on UHR-adapted geometric grids, batched static condensation, and SVD optimal polarization extraction. In a harmonic-free linear benchmark ($Y = 0.65$, $k_0 L_n = 25$), the solver achieves $7.4\times 10^{-9}$ accuracy in $1.64\;\mathrm{ms}$ per mode ($30.0\times$ faster and $>1.5\times 10^4$ times more accurate than uniform FD2 with $58\times$ fewer degrees of freedom), preserves energy conservation to $\sim 10^{-11}\text{--}10^{-9}$ down to $\nu/\omega = 10^{-7}$, and remains numerically stable in deep overdense cores ($X_{\mathrm{core}} = 15$) and multi-UHR density filaments ($3.6\times 10^{-12}$ mesh-refinement agreement).
+
+Our parametric studies establish four physical conclusions for high-$\beta$ ST EBW coupling:
+\begin{enumerate}
+\item Full-wave field reconstructions capture O-to-slow-X wavelength stretching approaching the O-cutoff, smooth reflection at the coalescence turning point, and $44.3\times$ radial wavelength compression approaching the UHR, while clearly separating $\nu$-independent coupling efficiency from collision-regularized peak resonance fields.
+\item In steep nonlinear pedestals ($k_0 L_n \lesssim 1.5$), the in-plane ($N_y = 0$) O-X-B peak degrades to $0.883$ at $k_0 L_n = 0.64$ due to slow-X back-tunneling, whereas direct fast X-B coupling ($N_z = 0, N_y \neq 0$) overtakes it below $k_0 L_n \approx 0.9$ and reaches $0.9996$, highlighting the regime crossover between O-X-B and X-B channels.
+\item Under physically bounded magnetic shear profiles with identical local O-cutoff parameters $(\alpha_0, s_\alpha)$, a clear scale separation emerges: the O-X window shift ($1 - T_{\mathrm{SVD}}$) is governed locally by the UHR--O-cutoff layer, whereas the optimal vacuum launch polarization and pure polarization-mismatch loss ($\Delta T_{\mathrm{pol}}$) depend strongly and nonlocally on the integrated pitch-angle profile across the entire low-density edge.
+\item High-$\beta$ diamagnetic wells shift optimal $N_\parallel$ downward, while drifting edge density filaments can generate up to three UHR crossings and induce a $55.9$-percentage-point resonant modulation on off-optimum rays. For a $28\;\mathrm{GHz}$ ST H-mode scenario with bounded shear, exact 3D Gaussian beam synthesis yields $T_{\mathrm{beam}} = 0.905$ at $w_0 = 2.5\lambda_0$ with single-axis $T_{\mathrm{beam}} \ge 0.80$ steering tolerances of $[-5.70^\circ, +6.30^\circ]$ toroidally and $[-6.10^\circ, +6.40^\circ]$ poloidally.
+\end{enumerate}
+
+The present 1D cold-plasma slab model is most reliable when the beam waist is small compared to flux-surface curvature radii ($w_0 \ll R_{\mathrm{curv}}$), edge thermal speeds satisfy $v_{te}/c \ll 1$, and the UHR lies away from electron cyclotron harmonics. Extending this static-condensed spectral framework to warm kinetic FLR operators near cyclotron harmonics and coupling it as a fast edge boundary module to 3D ray-tracing codes (e.g., GENRAY/CQL3D) represent promising directions for future work.
+
+% ==============================================================================
+\section*{CONSOLIDATED DECLARATION}
+
+\textbf{Authorship, AI use, and acknowledgement.}
+The Python source code and the complete LaTeX manuscript of this work were written directly by generative-AI models (Gemini 4 Neon; GPT Astra 6.2/6.3; Kimi; DeepSeek, as applicable to each paper). The author supplied only the research direction and performed a preliminary review and spot checks, but has not carried out a complete verification. No AI model is named as an author, since it cannot take responsibility for the content.
+
+\textbf{Status and disclaimer.}
+This manuscript is an interim output of a lightweight, unpublished experiment intended to let peers judge the boundaries of AI capability in fusion-physics research. The quality of the paper itself is part of the experimental result: some papers may contain errors or possess only limited novelty. The archive contains only the original Python code, the LaTeX source, and the generated PDF; no details of the AI-assisted process are released. This manuscript has not been peer reviewed. Readers are invited to reproduce, inspect, and evaluate it. The views expressed are those of the author and do not necessarily represent the position of any institution.
+
+% ==============================================================================
+\begin{thebibliography}{99}
+
+\bibitem{Shevchenko2010}
+V. F. Shevchenko, M. R. O'Brien, D. Taylor, A. N. Saveliev, and MAST Team,
+``Electron Bernstein wave assisted plasma current start-up in MAST,''
+Nucl. Fusion \textbf{50}, 022004 (2010).
+
+\bibitem{Urban2011}
+J. Urban, J. Decker, Y. Peysson, J. Preinhaelter, V. Shevchenko, G. Taylor, L. Vahala, and G. Vahala,
+``A survey of electron Bernstein wave heating and current drive potential for spherical tokamaks,''
+Nucl. Fusion \textbf{51}, 083050 (2011).
+
+\bibitem{Tholerus2024}
+E. Tholerus \textit{et al.} (the STEP team),
+``Flat-top plasma operational space of the STEP power plant,''
+Nucl. Fusion \textbf{64}, 106030 (2024).
+
+\bibitem{Biswas2025}
+B. Biswas, S. Freethy, and R. Vann,
+``Fully-relativistic electron Bernstein wave current drive simulations in the STEP spherical tokamak,''
+Nucl. Fusion \textbf{65}, 016010 (2025).
+
+\bibitem{Bernstein1958}
+I. B. Bernstein,
+``Waves in a plasma in a magnetic field,''
+Phys. Rev. \textbf{109}, 10 (1958).
+
+\bibitem{Laqua2007}
+H. P. Laqua,
+``Electron Bernstein wave heating and diagnostic,''
+Plasma Phys. Control. Fusion \textbf{49}, R1 (2007).
+
+\bibitem{Taylor2004}
+G. Taylor, P. C. Efthimion, C. E. Kessel, R. W. Harvey, A. P. Smirnov, N. M. Ershov, M. D. Carter, and C. B. Forest,
+``Efficient generation of noninductive, off-axis, Ohkawa current, driven by electron Bernstein waves in high $\beta$, spherical torus plasmas,''
+Phys. Plasmas \textbf{11}, 4733 (2004).
+
+\bibitem{Ram2005}
+A. K. Ram, J. Decker, and Y. Peysson,
+``On electron Bernstein waves in spherical tori,''
+J. Plasma Phys. \textbf{71}, 675 (2005).
+
+\bibitem{Preinhaelter1973}
+J. Preinhaelter and V. Kopeck\'y,
+``Penetration of high-frequency waves into a weakly inhomogeneous magnetized plasma at oblique incidence and their transformation to Bernstein modes,''
+J. Plasma Phys. \textbf{10}, 1 (1973).
+
+\bibitem{Laqua1997}
+H. P. Laqua, V. Erckmann, H. J. Hartfu\ss, and H. Laqua,
+``Resonant and nonresonant electron cyclotron heating at densities above the plasma cutoff by O-X-B mode conversion at the W7-AS stellarator,''
+Phys. Rev. Lett. \textbf{78}, 3467 (1997).
+
+\bibitem{Shiraiwa2006}
+S. Shiraiwa, K. Hanada, M. Hasegawa, H. Idei, H. Kasahara, O. Mitarai, K. Nakamura, N. Nishino, H. Nozato, M. Sakamoto, K. Sasaki, K. Sato, Y. Takase, T. Yamada, and H. Zushi,
+``Heating by an electron Bernstein wave in a spherical tokamak plasma via mode conversion,''
+Phys. Rev. Lett. \textbf{96}, 185003 (2006).
+
+\bibitem{Ram2000}
+A. K. Ram and S. D. Schultz,
+``Excitation, propagation, and damping of electron Bernstein waves in tokamaks,''
+Phys. Plasmas \textbf{7}, 4084 (2000).
+
+\bibitem{Ram2002}
+A. K. Ram, A. Bers, and C. N. Lashmore-Davies,
+``Emission of electron Bernstein waves in plasmas,''
+Phys. Plasmas \textbf{9}, 409 (2002).
+
+\bibitem{Igami2006}
+H. Igami, H. Tanaka, and T. Maekawa,
+``A survey of mode-conversion transparency windows between external electromagnetic waves and electron Bernstein waves for various plasma slab boundaries,''
+Plasma Phys. Control. Fusion \textbf{48}, 573 (2006).
+
+\bibitem{Mjolhus1984}
+E. Mj\o lhus,
+``Coupling to Z mode near critical angle,''
+J. Plasma Phys. \textbf{31}, 7 (1984).
+
+\bibitem{Hansen1988}
+F. R. Hansen, J. P. Lynov, C. Maroli, and V. Petrillo,
+``Full-wave calculations of the O-X mode conversion process,''
+J. Plasma Phys. \textbf{39}, 319 (1988).
+
+\bibitem{Bilato2009}
+R. Bilato, F. Volpe, A. K\"ohn, R. Paccagnella, D. Farina, E. Poli, and M. Brambilla,
+``Feasibility of electron Bernstein wave coupling via O--X--B mode conversion in the RFX-mod reversed field pinch device,''
+Nucl. Fusion \textbf{49}, 075020 (2009).
+
+\bibitem{Budden1985}
+K. G. Budden,
+\textit{The Propagation of Radio Waves}
+(Cambridge University Press, Cambridge, 1985).
+
+\bibitem{Kim2006}
+K. Kim and D.-H. Lee,
+``Invariant imbedding theory of mode conversion in inhomogeneous plasmas. II. Mode conversion in cold, magnetized plasmas with perpendicular inhomogeneity,''
+Phys. Plasmas \textbf{13}, 042103 (2006).
+
+\bibitem{Driscoll2016}
+T. A. Driscoll and N. Hale,
+``Rectangular spectral collocation,''
+IMA J. Numer. Anal. \textbf{36}, 108 (2016).
+
+\bibitem{Stix1992}
+T. H. Stix,
+\textit{Waves in Plasmas}
+(American Institute of Physics, New York, 1992).
+
+\bibitem{Berreman1972}
+D. W. Berreman,
+``Optics in stratified and anisotropic media: $4\times 4$-matrix formulation,''
+J. Opt. Soc. Am. \textbf{62}, 502 (1972).
+
+\end{thebibliography}
+
+\end{document}
