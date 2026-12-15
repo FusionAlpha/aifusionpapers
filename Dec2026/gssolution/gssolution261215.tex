@@ -1,0 +1,554 @@
+% Switch 'reprint' to 'preprint' for Physics of Plasmas submission
+\documentclass[aip,pop,reprint,amsmath,amssymb]{revtex4-2}
+
+\usepackage{graphicx}
+\usepackage{bm}
+\usepackage{microtype}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+% Pure-LaTeX top-aligned ragged-right cell (100% compatible with revtex4-2 ruledtabular)
+\newcommand{\pcell}[2]{\parbox[t]{#1}{\raggedright #2}}
+
+\begin{document}
+
+\title{A new family of fast analytic solutions to the generalized Grad--Shafranov equation}
+
+\author{FusionAlpha}
+\email{huashengxie@gmail.com}
+\affiliation{Beijing VeloAlpha Technology Co. Ltd, Beijing 100080, People's Republic of China}
+
+\date{\today}
+
+\begin{abstract}
+Analytic Grad--Shafranov (GS) equilibria remain valuable for verifying high-order magnetohydrodynamic codes and analyzing exact magnetic separatrices. Existing linear constructions balance simplicity against profile realism: Solov'ev and Cerfon--Freidberg equilibria use elementary polynomials but have non-vanishing edge currents, whereas Guazzotto and Freidberg (2021) achieve $p = p' = J_\phi = 0$ on the boundary using local power-series expansions of Whittaker functions with continuous separation constants. Here, we construct a new family of fast analytic solutions to a generalized linear GS equation using closed-form homogeneous modes and a convergent particular-solution series. For the $\alpha = 0$ branch, a five-dimensional Laplacian isomorphism yields $Z$-shifted elementary monopoles; for the $\alpha \neq 0$ branch, discrete separation constants reduce the radial solutions to elementary four-dimensional harmonic-oscillator Laguerre--Fresnel modes (including the unique elementary $a = 1$ mode) and a two-line Infeld--Hull real-Bessel ($Y_0, Y_1$) irregular tower. Combined with a convergent three-term forward particular series for isothermal toroidal rotation and QR null-space X-point constraints, Python/NumPy benchmarks achieve relative PDE residuals of $10^{-10}\text{--}10^{-15}$ in $0.40\text{--}1.28\text{ ms}$ (inhomogeneous 5D cases, including $M_0 = 1.5$ supersonic flow and $8.2\times 10^{-12}$ X-point constraint residual with non-orthogonal crossing angle $\theta_X = 77.24^\circ$), $8.74\text{--}15.9\text{ ms}$ (homogeneous smooth, high-$\beta_p$, and $A = 1.28$ spherical-tokamak cases, with $100\%$ interior positivity), and $30.3\text{ ms}$ (homogeneous ITER single-null, X-point constraint residual $1.0\times 10^{-10}$, exact crossing angle $\theta_X = 90.0000^\circ$). We also present an explicit exceptional $X_1$-Laguerre mode family and discuss the scope and exact $90^\circ$ homogeneous X-point orthogonality of the construction.
+\end{abstract}
+
+\maketitle
+
+% ==============================================================================
+\section{Introduction}\label{sec:intro}
+% ==============================================================================
+
+Axisymmetric ideal magnetohydrodynamic (MHD) equilibria in tokamaks and spherical tori are governed by the Grad--Shafranov (GS) equation. In cylindrical coordinates $(R, \phi, Z)$, with $\psi \equiv \Psi_p / (2\pi)$ denoting the poloidal magnetic flux per radian, the static GS equation reads
+\begin{align}\label{eq:gs_static}
+\Delta^* \psi &\equiv R \frac{\partial}{\partial R}\left(\frac{1}{R}\frac{\partial \psi}{\partial R}\right) + \frac{\partial^2 \psi}{\partial Z^2} \nonumber\\
+&= -\mu_0 R^2 \frac{dp(\psi)}{d\psi} - F(\psi)\frac{dF(\psi)}{d\psi},
+\end{align}
+where $p(\psi)$ is the isotropic plasma pressure, $F(\psi) = R B_\phi$ is the poloidal current function, and the toroidal current density is $\mu_0 J_\phi = -R^{-1}\Delta^*\psi = \mu_0 R p'(\psi) + R^{-1}F(\psi)F'(\psi)$.
+
+Although mature numerical equilibrium solvers are ubiquitous in fusion research, exact analytic solutions remain essential for verifying convergence rates of nonlinear MHD and gyrokinetic codes, analyzing exact magnetic separatrices, and conducting rapid conceptual design scans. The classic Solov'ev equilibrium~\cite{Solovev1968} linearizes Eq.~\eqref{eq:gs_static} by assuming constant source profiles ($p' = \text{const}$ and $FF' = \text{const}$). Building on this ansatz, Cerfon and Freidberg~\cite{Cerfon2010} constructed a ``one-size-fits-all'' family using 7 (up--down symmetric) or 12 (up--down asymmetric) elementary polynomial and $\ln R$ homogeneous solutions, enabling rapid reconstruction of ITER, spherical tokamak (ST), negative-triangularity, and divertor geometries via a small linear system. Nevertheless, the constant-source assumption makes $J_\phi(R)$ independent of $\psi$: neither $J_\phi$ nor $p'$ vanishes on the plasma boundary ($\psi = 0$), the internal inductance $l_i$ is restricted near $0.5$, and toroidal flow effects are absent.
+
+To obtain realistic profiles that vanish smoothly on the last closed flux surface (LCFS), numerous authors have investigated linear source profiles ($p'(\psi)$ and $FF'(\psi)$ proportional to $\psi$)~\cite{Herrnegger1972,Maschke1973,McCarthy1999,Atanasiu2004,Guazzotto2007}. In particular, Guazzotto and Freidberg~\cite{Guazzotto2021a,Guazzotto2021b} established a two-part framework solving the linear homogeneous equation $\Delta^*\psi + (\alpha^2 R^2 + \lambda_2)\psi = 0$ so that $p$, $p'$, and $J_\phi$ vanish smoothly on $\partial\Omega$, extending the 7/12-point shaping strategy of Ref.~\onlinecite{Cerfon2010} to limiter/divertor configurations (Part~1) as well as step-function pedestals and toroidal rotation (Part~2). For continuous real separation constants in cylindrical coordinates, the radial solutions are general Whittaker (confluent hypergeometric) functions. To avoid complex Whittaker function libraries, Guazzotto and Freidberg~\cite{Guazzotto2021a} evaluated these radial solutions via truncated local cosine-like and sine-like power-series recursions around $R = R_0$ (Appendix~A of Ref.~\onlinecite{Guazzotto2021a}), clustering 7 or 12 continuous separation constants near their extremal values and reporting typical runtimes of $\sim 0.5\text{ s}$ for limiter equilibria and $\sim 1\text{ s}$ for single-null divertors. Furthermore, their analytic rotation extension~\cite{Guazzotto2021b} is restricted to $\gamma = 2$ adiabatic or incompressible ($\gamma \to \infty$) equations of state, excluding classical Maschke--Perrin isothermal exponential centrifugal rotation~\cite{Maschke1980}.
+
+\begin{table*}[t]
+\caption{\label{tab:comparison}Comparison of the present framework with landmark linear analytic GS equilibria (Solov'ev, Cerfon--Freidberg, and Guazzotto--Freidberg) and fast inverse-coordinate numerical solvers (VEQ). Literature runtimes are listed for context only, as hardware, implementations, and acceptance criteria differ.}
+{\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{ruledtabular}
+\begin{tabular}{llllll}
+\pcell{0.11\textwidth}{Feature} &
+\pcell{0.11\textwidth}{Solov'ev (1968)~\cite{Solovev1968}} &
+\pcell{0.14\textwidth}{Cerfon--Freidberg (2010)~\cite{Cerfon2010}} &
+\pcell{0.17\textwidth}{Guazzotto--Freidberg (2021)~\cite{Guazzotto2021a,Guazzotto2021b}} &
+\pcell{0.15\textwidth}{VEQ (2026)~\cite{Xie2026,Li2026,Zhang2026}} &
+\pcell{0.21\textwidth}{\textbf{Present framework}} \\
+\hline
+\pcell{0.11\textwidth}{Source profiles} &
+\pcell{0.11\textwidth}{$p',FF'=\text{const}$} &
+\pcell{0.14\textwidth}{$p',FF'=\text{const}$} &
+\pcell{0.17\textwidth}{$p',FF'\propto\psi$ (homogeneous)} &
+\pcell{0.15\textwidth}{Arbitrary nonlinear (RS / pedestal)} &
+\pcell{0.21\textwidth}{Unified $\alpha^2 R^2\psi+\lambda_2\psi+\lambda_{-1}R^{-2}\psi$ + inhomogeneous $S(R^2)$} \\
+\pcell{0.11\textwidth}{Edge $p,p',J_\phi\to 0$} &
+\pcell{0.11\textwidth}{No} &
+\pcell{0.14\textwidth}{No} &
+\pcell{0.17\textwidth}{Yes} &
+\pcell{0.15\textwidth}{Yes} &
+\pcell{0.21\textwidth}{Yes (homog.\ \& near-homog.)} \\
+\pcell{0.11\textwidth}{Representation} &
+\pcell{0.11\textwidth}{Low-order polys} &
+\pcell{0.14\textwidth}{7/12 polys $+\ln R$} &
+\pcell{0.17\textwidth}{Local truncated power series of Whittaker fns.} &
+\pcell{0.15\textwidth}{MXH--Chebyshev (inverse coords.)} &
+\pcell{0.21\textwidth}{\textbf{Closed-form homogeneous modes} (5D poles; $a=1$ Fresnel + 4D-QHO + 1-call $Y_0,Y_1$) + convergent particular series} \\
+\pcell{0.11\textwidth}{Separation constants} &
+\pcell{0.11\textwidth}{N/A} &
+\pcell{0.14\textwidth}{Discrete polys} &
+\pcell{0.17\textwidth}{Continuous (heuristically clustered)} &
+\pcell{0.15\textwidth}{Spectral modes} &
+\pcell{0.21\textwidth}{\textbf{Discrete separation constants} selected for analytic reduction} \\
+\pcell{0.11\textwidth}{Reported runtime} &
+\pcell{0.11\textwidth}{Analytic} &
+\pcell{0.14\textwidth}{$<1\text{ ms}$} &
+\pcell{0.17\textwidth}{$\sim 0.5\text{ s}$ (lim.), $\sim 1\text{ s}$ (SN)} &
+\pcell{0.15\textwidth}{$0.5\text{--}19\text{ ms}$} &
+\pcell{0.21\textwidth}{$0.40\text{--}1.28\text{ ms}$ (5D), $8.7\text{--}15.9\text{ ms}$ (homog.\ D/ST), $30.3\text{ ms}$ (homog.\ SN)} \\
+\pcell{0.11\textwidth}{Strong-form PDE res.} &
+\pcell{0.11\textwidth}{Analytic ($0$)} &
+\pcell{0.14\textwidth}{Analytic ($0$)} &
+\pcell{0.17\textwidth}{Series-truncation level} &
+\pcell{0.15\textwidth}{Weak/projected approx.} &
+\pcell{0.21\textwidth}{Relative residual $10^{-10}\text{--}10^{-15}$} \\
+\pcell{0.11\textwidth}{X-point handling} &
+\pcell{0.11\textwidth}{Limited} &
+\pcell{0.14\textwidth}{Exact (flat $J_\phi$)} &
+\pcell{0.17\textwidth}{Exact (collocation)} &
+\pcell{0.15\textwidth}{Smoothed X-point} &
+\pcell{0.21\textwidth}{QR constraint res.\ $10^{-10}\text{--}10^{-11}$ + exact $\psi=0$ branch trace} \\
+\pcell{0.11\textwidth}{Toroidal rotation} &
+\pcell{0.11\textwidth}{None} &
+\pcell{0.14\textwidth}{None} &
+\pcell{0.17\textwidth}{$\gamma=2$ adiabatic or $\gamma\to\infty$} &
+\pcell{0.15\textwidth}{Arbitrary (VEQ-R)} &
+\pcell{0.21\textwidth}{Isothermal $\exp[M_0^2(R^2-1)/2]$ (verified to $M_0=1.5$)} \\
+\end{tabular}
+\end{ruledtabular}
+}
+\end{table*}
+
+Meanwhile, modern inverse-coordinate parametric equilibrium solvers such as VEQ (Veloce EQuilibrium)~\cite{Xie2026,Li2026,Zhang2026} solve the GS equation with arbitrary nonlinear profiles (including reversed magnetic shear, resolved H-mode pedestals, and toroidal rotation) in $0.5\text{--}1.6\text{ ms}$ for smooth D-shapes and $15\text{--}19\text{ ms}$ for H-mode/X-point equilibria via weak/projected residuals with smoothed X-points. Analytic constructions therefore remain complementary to fast numerical solvers precisely when they provide low-complexity closed-form modes that satisfy the PDE analytically and enforce exact stationary X-points without sacrificing computational speed.
+
+To assess any analytic boundary-fitting scheme rigorously, three distinct notions of accuracy must be kept strictly separate:
+\begin{enumerate}
+\item \emph{Analytic PDE satisfaction:} each basis mode satisfies the differential equation identically, and the assembled flux is verified via strong-form analytical and independent finite-difference PDE residuals;
+\item \emph{Algebraic constraint satisfaction:} linear equality constraints enforce exact stationary conditions ($\psi = \psi_R = \psi_Z = 0$) at specified X-points, verified by algebraic constraint residuals;
+\item \emph{Geometric and topological boundary fidelity:} whether the resulting closed core separatrix actually reproduces the target boundary with strictly positive interior flux, verified via both first-order normal-displacement estimates on independent dense boundary samples and direct $\psi = 0$ separatrix branch tracing from the X-point.
+\end{enumerate}
+
+Table~\ref{tab:comparison} summarizes the positioning of the present work relative to Solov'ev~\cite{Solovev1968}, Cerfon and Freidberg~\cite{Cerfon2010}, Guazzotto and Freidberg~\cite{Guazzotto2021a,Guazzotto2021b}, and VEQ~\cite{Xie2026,Li2026,Zhang2026}. Our distinction from Ref.~\onlinecite{Guazzotto2021a} is purely mathematical and algorithmic: rather than expanding continuous-parameter Whittaker functions in local radial power series around $R_0$, we select discrete separation constants for which the homogeneous radial modes reduce in closed form to elementary Laguerre--Fresnel functions and a two-line Infeld--Hull real-Bessel ($Y_0, Y_1$) irregular tower, and we verify the resulting equilibria across all three accuracy tiers.
+
+The paper is organized as follows. Section~\ref{sec:formulation} states the generalized linear GS equation, explicit profile expressions, and dimensional scaling. Section~\ref{sec:construction} derives the $Z$-shifted 5D elementary monopoles, the 4D quantum harmonic oscillator (QHO) Laguerre--Fresnel modes with the unique $a = 1$ Fresnel mode, the Infeld--Hull real-Bessel irregular tower, the convergent forward rotation series (with its exact convergence proof and parameter domain), and the QR null-space solver. Section~\ref{sec:verification} presents benchmarks organized cleanly across the three accuracy tiers, including exact $\psi = 0$ RK4/Newton separatrix branch tracing, X-point crossing-angle verification, and interior positivity checks. Section~\ref{sec:limits} presents an explicit exceptional $X_1$-Laguerre mode family and analyzes the scope and limitations of the construction, including the exact $90^\circ$ homogeneous X-point orthogonality property. Conclusions appear in Sec.~\ref{sec:conclusion}, and Appendix~\ref{app:algo} summarizes the algorithm.
+
+% ==============================================================================
+\section{Unified Generalized Linear Formulation and Explicit Source Profiles}\label{sec:formulation}
+% ==============================================================================
+
+Normalizing all spatial coordinates to a reference major radius $R_0 = 1$, we consider the generalized linear GS equation
+\begin{align}\label{eq:unified_gs}
+\Delta^* \psi &+ \left(\alpha^2 R^2 + \lambda_2 + \frac{\lambda_{-1}}{R^2}\right)\psi \nonumber\\
+&= -A R^2 \exp\!\left(\frac{M_0^2(R^2 - 1)}{2}\right) - B,
+\end{align}
+subject to the fixed-boundary condition $\psi|_{\partial\Omega} = 0$ with $\psi > 0$ inside the plasma domain $\Omega$. Here $M_0 = \Omega_0 R_0 / \sqrt{2 T_0 / m_i}$ is the toroidal Mach number for isothermal rigid rotation ($\Omega = \Omega_0$, $T = T_0$)~\cite{Maschke1980}.
+
+\subsection{Explicit expressions for $p'$, $FF'$, $p$, $F$, and $J_\phi$}
+
+For $\lambda_{-1} = 0$, Eq.~\eqref{eq:unified_gs} corresponds explicitly to the source functions
+\begin{align}
+\mu_0 \frac{\partial p(R, \psi)}{\partial \psi} &= \alpha^2 \psi + A \exp\!\left(\frac{M_0^2(R^2 - 1)}{2}\right), \label{eq:p_prime}\\
+F(\psi)\frac{dF(\psi)}{d\psi} &= B + \lambda_2 \psi. \label{eq:ff_prime}
+\end{align}
+Integrating Eqs.~\eqref{eq:p_prime} and~\eqref{eq:ff_prime} with boundary conditions $p|_{\partial\Omega} = 0$ and $F|_{\partial\Omega} = F_b$ yields
+\begin{align}
+\mu_0 p(R, \psi) &= \frac{1}{2}\alpha^2 \psi^2 + A\psi \exp\!\left(\frac{M_0^2(R^2 - 1)}{2}\right), \label{eq:p_profile}\\
+F(\psi) &= \sqrt{F_b^2 + 2 B \psi + \lambda_2 \psi^2}, \label{eq:F_profile}\\
+\mu_0 J_\phi(R, \psi) &= R\left[\alpha^2\psi + A\exp\!\left(\frac{M_0^2(R^2 - 1)}{2}\right)\right] + \frac{B + \lambda_2\psi}{R}. \label{eq:J_profile}
+\end{align}
+When $\alpha = 0$ and $M_0 > 0$, Eq.~\eqref{eq:p_profile} gives the exact single-fluid Maschke--Perrin isothermal rotating pressure $p(R,\psi) = p_0(\psi)\exp[M_0^2(R^2-1)/2]$ with linear base pressure $p_0(\psi) = (A/\mu_0)\psi$. When both $\alpha \neq 0$ and $M_0 > 0$, Eq.~\eqref{eq:p_profile} serves as a prescribed composite pressure function $p(R,\psi)$ combining a flux-only quadratic term with an exponential centrifugal factor; interpreting it as a self-consistent multi-species equilibrium would additionally require specifying species densities, rotation profiles, and individual momentum balances.
+
+Equation~\eqref{eq:unified_gs} encompasses five regimes:
+\begin{enumerate}
+\item \emph{Solov'ev / Cerfon--Freidberg limit} ($\alpha = \lambda_2 = \lambda_{-1} = M_0 = 0$): $\mu_0 p' = A$, $FF' = B$, recovering $\Delta^*\psi = -A R^2 - B$~\cite{Solovev1968,Cerfon2010}.
+\item \emph{5D Helmholtz branch} ($\alpha = \lambda_{-1} = 0$, $\lambda_2 = \sigma k^2$, $\sigma = \pm 1$): linear base pressure with exact single-fluid isothermal rotation and quadratic $F^2(\psi) = F_b^2 + 2B\psi + \sigma k^2\psi^2$. Choosing $\sigma = +1$ yields peaked core current with tunable internal inductance $l_i$, whereas $\sigma = -1$ yields hollow core current.
+\item \emph{Exact Guazzotto--Freidberg homogeneous branch} ($A = B = \lambda_{-1} = 0$): $\mu_0 p' = \alpha^2\psi$, $FF' = \lambda_2\psi$, so $p$, $p'$, and $J_\phi$ vanish on $\partial\Omega$~\cite{Guazzotto2021a}. With $\gamma \equiv \lambda_2 / \alpha^2$, Eq.~\eqref{eq:unified_gs} becomes $\Delta^*\psi + \alpha^2(R^2 + \gamma)\psi = 0$, where $\gamma > 0$ is paramagnetic (low-$\beta_p$), $\gamma = 0$ is a \emph{constant-$F$, pressure-driven} equilibrium ($F \equiv F_b$, $\nabla p \neq 0$), and $\gamma < 0$ is diamagnetic (high-$\beta_p$).
+\item \emph{Inhomogeneous composite rotating branch} ($\alpha \neq 0$, $A \neq 0$, $M_0 > 0$, $\lambda_{-1} = 0$): non-iterative one-shot linear solve combining quadratic flux-only terms with an exponential centrifugal source.
+\item \emph{Three-parameter generalized GS-type branch} ($\lambda_{-1} \neq 0$): adds an $R^{-2}\psi$ radial-potential term that preserves exact Laguerre--Fresnel solvability.
+\end{enumerate}
+
+\subsection{Dimensional scaling and global equilibrium diagnostics}
+
+Because Eq.~\eqref{eq:unified_gs} is linear in $(\psi, A, B)$, any dimensionless solution $\hat{\psi}(\hat{R}, \hat{Z})$ on $(\hat{R}, \hat{Z}) = (R/R_0, Z/R_0)$ with $\hat{p} \equiv \frac{1}{2}\alpha^2\hat{\psi}^2 + A\hat{\psi}\exp[M_0^2(\hat{R}^2-1)/2]$ and $\hat{J}_\phi = -\hat{R}^{-1}\hat{\Delta}^*\hat{\psi}$ maps to physical SI units for a target major radius $R_0$, total plasma current $I_p$, and vacuum toroidal field $B_0$ at $R_0$ via
+\begin{align}\label{eq:dim_scale}
+\psi_{\text{phys}} &= \lambda_I R_0 \hat{\psi}, \qquad \lambda_I \equiv \frac{\mu_0 I_p}{\iint_{\hat{\Omega}} \hat{J}_\phi \, d\hat{R}\,d\hat{Z}}, \nonumber\\
+\mathbf{B}_{p,\text{phys}} &= \frac{\lambda_I}{R_0}\hat{\mathbf{B}}_p, \qquad p_{\text{phys}} = \frac{\lambda_I^2}{\mu_0 R_0^2}\hat{p}, \nonumber\\
+F_{\text{phys}} &= \sqrt{R_0^2 B_0^2 + \lambda_I^2\left(2 B \hat{\psi} + \lambda_2 \hat{\psi}^2\right)},
+\end{align}
+where $\lambda_I$ has units of $\text{T}\cdot\text{m}$ and $\hat{\mathbf{B}}_p = \hat{R}^{-1}\hat{\nabla}\hat{\psi}\times\hat{\bm{\phi}}$. Global poloidal beta and internal inductance follow as
+\begin{equation}\label{eq:global_metrics}
+\beta_p = \frac{2\mu_0 \langle p_{\text{phys}} \rangle_V}{\bar{B}_p^2}, \qquad l_i = \frac{\langle B_{p,\text{phys}}^2 \rangle_V}{\bar{B}_p^2}, \qquad \bar{B}_p \equiv \frac{\mu_0 I_p}{L_{\text{pol}}},
+\end{equation}
+where $\langle \cdot \rangle_V$ denotes the toroidal volume average and $L_{\text{pol}} = \oint_{\partial\Omega} dl$ is the poloidal perimeter of the LCFS.
+
+% ==============================================================================
+\section{Fast Analytic Construction}\label{sec:construction}
+% ==============================================================================
+
+\subsection{The $\alpha = 0$ branch: 5D Euclidean isomorphism and $Z$-shifted elementary monopoles}\label{sec:5d}
+
+When $\alpha = \lambda_{-1} = 0$ and $\lambda_2 = \sigma k^2$ ($\sigma = \pm 1$), cylindrical separation of $\Delta^*\psi + \sigma k^2\psi = 0$ yields integer-order Bessel functions $J_1(kR), Y_1(kR)$~\cite{McCarthy1999}. Instead, substituting $\psi(R, Z) \equiv R^2 \Phi(R, Z)$ establishes the exact five-dimensional Euclidean Laplacian isomorphism:
+\begin{equation}\label{eq:5d_iso}
+\Delta^*(R^2 \Phi) = R^2\left(\Phi_{RR} + \frac{3}{R}\Phi_R + \Phi_{ZZ}\right) \equiv R^2 \Delta_{\mathbb{R}^5}\Phi.
+\end{equation}
+Because $d = 5$ is odd, the radially symmetric Helmholtz equation $\Phi_0''(r) + (4/r)\Phi_0'(r) + \sigma k^2 \Phi_0(r) = 0$ ($r = \sqrt{R^2 + Z^2}$) has purely elementary half-integer spherical Bessel solutions. For $\sigma = +1$,
+\begin{align}\label{eq:phi5d_p}
+\Phi_0^{(1)}(r) &= \frac{\sin(kr) - kr\cos(kr)}{r^3}, \nonumber\\
+\Phi_0^{(2)}(r) &= \frac{\cos(kr) + kr\sin(kr)}{r^3},
+\end{align}
+while for $\sigma = -1$,
+\begin{align}\label{eq:phi5d_m}
+\Phi_0^{(1)}(r) &= \frac{kr\cosh(kr) - \sinh(kr)}{r^3}, \nonumber\\
+\Phi_0^{(2)}(r) &= \frac{1 + kr}{r^3}e^{-kr}.
+\end{align}
+
+Rather than generating higher-order multipoles by differentiating $\Phi_0^{(1,2)}$ at the origin---whose $r^{-(2n+3)}$ poles degrade conditioning near the inboard wall of low-aspect-ratio spherical tokamaks---we exploit $Z$-translation invariance and place elementary 5D monopoles along the symmetry axis $R = 0$ at heights $\{Z_j\}_{j=1}^M$:
+\begin{equation}\label{eq:zshifted}
+\psi_j^{(1,2)}(R, Z) = R^2 \Phi_0^{(1,2)}(r_j), \qquad r_j \equiv \sqrt{R^2 + (Z - Z_j)^2}.
+\end{equation}
+Combined with $\{\cos(kZ), R^2\cos(kZ)\}$ (plus $\{\sin(kZ), R^2\sin(kZ)\}$ for asymmetric single-null equilibria; replaced by $\cosh, \sinh$ for $\sigma = -1$), every basis function is nonsingular throughout the tokamak domain ($r_j \ge R_{\text{in}} > 0$) and requires no high-order symbolic derivatives. Choosing pole spacing $\Delta Z \lesssim R_{\text{in}}$ spanning $[-Z_{\max}, Z_{\max}]$ suppresses inboard boundary ripples even at $A = 1.28$. First and second derivatives follow from the radial chain $g_0 = \Phi_0(r_j)$, $g_1 = r_j^{-1}\Phi_0'(r_j)$, and $g_2 = -(5 g_1 + \sigma k^2 g_0)/r_j^2$.
+
+\subsection{The $\alpha \neq 0$ branch: 4D quantum harmonic oscillator isomorphism and integer closed forms}\label{sec:4dqho}
+
+Consider the three-parameter homogeneous equation
+\begin{equation}\label{eq:3param}
+\Delta^*\psi + \left(\alpha^2 R^2 + \lambda_2 + \frac{\lambda_{-1}}{R^2}\right)\psi = 0.
+\end{equation}
+Separating $\psi(R, Z) = f(R) g_Z(Z)$ with $g_Z'' = \mu^2 g_Z$ ($g_Z = \cosh(\mu Z)$ or $\sinh(\mu Z)$) and substituting
+\begin{equation}\label{eq:kummer_sub}
+f(R) = R^{1+\nu} e^{-s/2} u(s), \qquad \nu \equiv \sqrt{1 - \lambda_{-1}}, \qquad s \equiv i\alpha R^2,
+\end{equation}
+reduces the radial ODE exactly to Kummer's confluent hypergeometric equation:
+\begin{equation}\label{eq:kummer}
+s u''(s) + (1 + \nu - s)u'(s) - a u(s) = 0, \qquad a \equiv \frac{1+\nu}{2} - \frac{\mu^2 + \lambda_2}{4 i \alpha}.
+\end{equation}
+For $\lambda_{-1} = 0$ ($\nu = 1$), the radial operator is the analytic continuation of the four-dimensional isotropic quantum harmonic oscillator (4D-QHO), $(\Delta_{\mathbb{R}^4} + \alpha^2 R^2)\Phi$. Selecting discrete separation constants $a$ collapses Eq.~\eqref{eq:kummer} into two exact elementary sequences:
+
+\emph{1. Integer regular Laguerre--Fresnel tower ($a = -n$, $n = 0, 1, 2, \dots$).}
+At $a = -n$, $M(-n, 1+\nu, s)$ terminates as the generalized Laguerre polynomial $L_n^{(\nu)}(s)$, with complex separation constant $\mu_n = \sqrt{2 i \alpha(2n + 1 + \nu) - \lambda_2}$. Because Eq.~\eqref{eq:3param} is real, both the real and imaginary parts of
+\begin{equation}\label{eq:laguerre_fresnel}
+\psi_n^{\mathbb{C}}(R, Z) = R^{1+\nu} e^{-\frac{i}{2}\alpha R^2} L_n^{(\nu)}(i\alpha R^2) \cosh(\mu_n Z)
+\end{equation}
+(and its odd-$Z$ partner with $\sinh(\mu_n Z)$) are exact, globally valid, purely elementary real solutions. All $L_n^{(\nu)}(s)$ and their derivatives follow from the three-term recurrence
+\begin{equation}\label{eq:lag_rec}
+(k+1)L_{k+1}^{(\nu)}(s) = (2k + 1 + \nu - s)L_k^{(\nu)}(s) - (k + \nu)L_{k-1}^{(\nu)}(s),
+\end{equation}
+with $L_0^{(\nu)} = 1$ and $L_1^{(\nu)} = 1 + \nu - s$. Single Laguerre/Fresnel weak-symmetry modes were noted by Cicogna \emph{et al.}~\cite{Cicogna2010}; assembling the full complex tower~\eqref{eq:laguerre_fresnel} provides a systematic elementary basis for general shaped boundaries.
+
+\emph{2. Unique elementary non-vanishing Fresnel mode ($\nu = 1$, $a = 1$).}
+Every mode in Eq.~\eqref{eq:laguerre_fresnel} vanishes as $O(R^2)$ at $R = 0$. Inspecting Kummer's second solution $U(a, 2, s)$ reveals a unique elementary degeneration at $a = 1$ ($\mu_0^2 = -\lambda_2$), where $U(1, 2, s) = 1/s$ cancels the $R^2$ prefactor in Eq.~\eqref{eq:kummer_sub} and yields the exact non-vanishing Fresnel pair:
+\begin{equation}\label{eq:fresnel_a1}
+\psi_{\text{irr},0}^{(1,2)}(R, Z) = \left\{\cos\!\left(\frac{\alpha R^2}{2}\right),\; \sin\!\left(\frac{\alpha R^2}{2}\right)\right\} g_{Z0}(Z),
+\end{equation}
+where $g_{Z0}(Z) = \cosh(\sqrt{-\lambda_2}\,Z)$ (even) or $\sinh(\sqrt{-\lambda_2}\,Z)/\sqrt{-\lambda_2}$ (odd), reducing smoothly to $1$ and $Z$ when $\lambda_2 = 0$, and to $\cos(\sqrt{\lambda_2}\,Z)$, $\sin(\sqrt{\lambda_2}\,Z)/\sqrt{\lambda_2}$ when $\lambda_2 > 0$. As shown in Fig.~\ref{fig:diagnostics}(a), including Eq.~\eqref{eq:fresnel_a1} lowers ITER boundary errors by more than two orders of magnitude.
+
+\subsection{Half-integer Infeld--Hull real-Bessel irregular tower}\label{sec:infeld_hull}
+
+For extreme low-aspect-ratio spherical tokamaks ($R_{\text{in}} \ll 1$), high-$\beta_p$ diamagnetic configurations, and strongly asymmetric single-null divertors in the $\alpha \neq 0$ ($\nu = 1$) equation, an irregular-at-$R=0$ tower is valuable alongside Eq.~\eqref{eq:fresnel_a1}. Evaluating Kummer's equation at \emph{half-integer levels} $a = \frac{1}{2} - n$ ($n = 0, 1, 2, \dots$), corresponding to $\mu_n^2 = 2 i \alpha(2n+1) - \lambda_2$, and defining the real variable $x \equiv \frac{1}{2}\alpha R^2$ simplifies the radial equation to
+\begin{equation}\label{eq:half_int_ode}
+x f_n''(x) + \left[x + i(2n + 1)\right] f_n(x) = 0,
+\end{equation}
+whose independent solutions are proportional to the Whittaker functions $M_{n+1/2,1/2}(2ix)$ and $W_{n+1/2,1/2}(2ix)$. For $n = 0$, direct differentiation confirms that Eq.~\eqref{eq:half_int_ode} is solved identically by real-argument Bessel functions $B_\nu \in \{J_\nu, Y_\nu\}$:
+\begin{align}\label{eq:bessel_base}
+f_0(x) &= x\left[B_0(x) - i B_1(x)\right], \nonumber\\
+f'_0(x) &= (1 - i x)B_0(x) - x B_1(x).
+\end{align}
+Selecting $B_\nu = Y_\nu$ supplies the exact $R=0$ irregular base state (carrying $\ln x$ and $1/x$ behavior). Applying the Infeld--Hull raising operator~\cite{Infeld1951} $f_{n+1} = (i x - n - \frac{1}{2})f_n - x f'_n$ and differentiating once via Eq.~\eqref{eq:half_int_ode} yields an exact two-line algebraic ladder for the irregular tower:
+\begin{align}
+f_{n+1}(x) &= \left(i x - n - \tfrac{1}{2}\right) f_n(x) - x f'_n(x), \label{eq:ih_f}\\
+f'_{n+1}(x) &= \left[x + i(2n + 2)\right] f_n(x) + \left(i x - n - \tfrac{3}{2}\right) f'_n(x), \label{eq:ih_fp}
+\end{align}
+with $f_n''(x) = -[1 + i(2n+1)/x]f_n(x)$, verifiable directly by induction on Eq.~\eqref{eq:half_int_ode}. Taking real and imaginary parts of $f_n(\frac{\alpha R^2}{2})\cosh(\mu_n Z)$ (and $\sinh(\mu_n Z)$) generates arbitrarily many globally valid irregular modes from a \emph{single} call to real-argument $Y_0(x)$ and $Y_1(x)$.
+
+\subsection{Convergent three-term forward power series for isothermal rotation}\label{sec:rotation}
+
+To solve the inhomogeneous rotating equation~\eqref{eq:unified_gs} with $\lambda_{-1} = 0$, expand $A R^2 e^{-t} e^{t R^2} = \sum_{m=1}^{\infty} A_m R^{2m}$ where $t \equiv M_0^2/2 \ge 0$ and $A_m = A e^{-t} t^{m-1}/(m-1)!$, and posit $\psi_p(R) = c_0 + \sum_{m=2}^{\infty} c_m R^{2m}$. Since $\Delta^*(R^{2m}) = 4m(m-1)R^{2m-2}$, equating powers of $R^{2m}$ yields the exact three-term forward recurrence:
+\begin{equation}\label{eq:forward_rec}
+c_1 = 0, \qquad c_{m+1} = -\frac{A_m + \lambda_2 c_m + \alpha^2 c_{m-1}}{4 m (m + 1)} \quad (m \ge 1),
+\end{equation}
+with $c_0 = -B/\lambda_2$ when $\alpha \neq 0, \lambda_2 \neq 0$ (while for $\alpha = 0$, the $-B$ term is represented directly by $-(B/\lambda_2)(1 - \cos\sqrt{\lambda_2}\,Z)$ for $\lambda_2 > 0$, $-(B/2)Z^2$ for $\lambda_2 = 0$, or $-(B/\lambda_2)(1 - \cosh\sqrt{-\lambda_2}\,Z)$ for $\lambda_2 < 0$).
+
+Three properties of Eq.~\eqref{eq:forward_rec} must be distinguished clearly:
+\begin{enumerate}
+\item \emph{Infinite-series convergence domain:} Choose $\rho \equiv \max(t, 1, |\lambda_2|, |\alpha|)$ and $C_0 \ge \max(|A|e^{-t}/\rho^2, |c_0|)$. By induction on Eq.~\eqref{eq:forward_rec}, if $|c_k| \le C_0 \rho^k / k!$ for all $k \le m$, then
+\begin{equation}\label{eq:decay_bound}
+|c_{m+1}| \le \frac{C_0 \rho^{m+1}}{(m+1)!}\left[\frac{|A|e^{-t}}{4 C_0 \rho^2}\left(\frac{t}{\rho}\right)^{m-1} + \frac{|\lambda_2|}{4 m \rho} + \frac{\alpha^2}{4\rho^2}\right] \le \frac{C_0 \rho^{m+1}}{(m+1)!}.
+\end{equation}
+Thus $|c_m|$ obeys a \emph{single-factorial} bound $O(\rho^m/m!)$---verified directly by the explicit special case $\alpha = \lambda_2 = B = 0$, where $c_{m+1} = -A e^{-t} t^{m-1} / [4(m+1)!]$---so $\psi_p(R)$ is an entire function of $R^2$ (infinite radius of convergence) for all $M_0 \ge 0$ and $(\alpha, \lambda_2)$.
+\item \emph{Supported parameter domain:} The pure-$R^2$ regular series excludes the parameter corner $(\alpha \neq 0, \lambda_2 = 0, B \neq 0)$, where matching a constant source $B$ requires an auxiliary $Z^2$-coupled series; our implementation explicitly rejects this corner.
+\item \emph{Finite truncation accuracy:} On the tested range $M_0 \le 1.5$ and $R \in [0.68, 1.32]$, truncating at $24\text{--}28$ terms achieves relative PDE residuals of $\sim 10^{-14}$; larger $M_0$ or larger outer radii require correspondingly more terms.
+\end{enumerate}
+
+\subsection{QR null-space constraints, eigenvalue estimation, and numerical conditioning}\label{sec:qr_solver}
+
+Expressing the solution as $\psi(R, Z) = \psi_p(R, Z) + \sum_{i=1}^{N} c_i \psi_i(R, Z)$, we determine $\mathbf{c}$ via equality-constrained linear least squares over $N_b \approx 50$ boundary points:
+\begin{equation}\label{eq:con_lsq}
+\min_{\mathbf{c}} \|\mathbf{A}_{\text{bdy}}\mathbf{c} - \mathbf{b}_{\text{bdy}}\|_2^2 \qquad \text{s.t.} \qquad \mathbf{C}_{\text{eq}}\mathbf{c} = \mathbf{d}_{\text{eq}}.
+\end{equation}
+Here $\mathbf{C}_{\text{eq}}\mathbf{c} = \mathbf{d}_{\text{eq}}$ enforces exact stationary X-point conditions $\psi = \psi_R = \psi_Z = 0$ at $(R_X, Z_X)$ (and, for homogeneous problems, a normalization $\psi(R_{\text{ref}}, 0) = 1$). After column scaling, a complete QR factorization $\tilde{\mathbf{C}}_{\text{eq}}^T = [\mathbf{Q}_1, \mathbf{Q}_2][\mathbf{R}_1^T, \mathbf{0}]^T$ solves Eq.~\eqref{eq:con_lsq} in one linear step:
+\begin{align}\label{eq:qr_sol}
+\tilde{\mathbf{c}}_p &= \mathbf{Q}_1\mathbf{R}_1^{-T}\mathbf{d}_{\text{eq}}, \qquad \tilde{\mathbf{c}} = \tilde{\mathbf{c}}_p + \mathbf{Q}_2 \mathbf{z}^*, \nonumber\\
+\mathbf{z}^* &= \arg\min_{\mathbf{z}} \big\|(\tilde{\mathbf{A}}_{\text{bdy}}\mathbf{Q}_2)\mathbf{z} - (\mathbf{b}_{\text{bdy}} - \tilde{\mathbf{A}}_{\text{bdy}}\tilde{\mathbf{c}}_p)\big\|_2.
+\end{align}
+
+For inhomogeneous problems ($A \neq 0$ or $B \neq 0$), Eq.~\eqref{eq:qr_sol} completes the solve in $0.40\text{--}1.28\text{ ms}$. For the homogeneous Guazzotto--Freidberg problem ($A = B = 0$, fixed $\gamma = \lambda_2/\alpha^2$), the \emph{estimated principal eigenvalue} $\alpha_1$ minimizes $\|\mathbf{A}_{\text{bdy}}\mathbf{c}(\alpha)\|_2$ in a 1D bracket around the analytic estimate
+\begin{equation}\label{eq:alpha_est}
+\alpha_{\text{est}} = \frac{2.4048}{\epsilon\sqrt{\dfrac{2\kappa^2}{1+\kappa^2}}\sqrt{1+\gamma}}.
+\end{equation}
+Across the tested smooth ITER D-shape scan ($\gamma \in [-0.4, +0.5]$), Eq.~\eqref{eq:alpha_est} agrees with the fitted $\alpha_1$ within $<2\%$; on the asymmetric ITER single-null divertor ($\gamma = +0.5$), the discrepancy is $6.7\%$ ($5.034$ vs.\ $5.3935$), well within the bounded search interval $[0.93\alpha_{\text{est}}, 1.08\alpha_{\text{est}}]$.
+
+\emph{Practical conditioning guidelines:} Because $\cosh(\mu_n Z)$ grows exponentially as $\exp[\text{Re}(\mu_n)|Z|] \sim \exp[\sqrt{2\alpha(n+1)}\,|Z|]$ at high order $n$, keeping the radial truncation in the range $n_{\max} \in [5, 8]$ (plus $n_{\text{bes}} \in [3, 6]$ for extreme ST, high-$\beta_p$, or divertor shapes) alongside column-norm scaling and truncated singular-value tolerance $\texttt{rcond} = 10^{-10}$ in Eq.~\eqref{eq:qr_sol} maintains low PDE residuals and accurate boundary fits without severe double-precision cancellation.
+
+% ==============================================================================
+\section{Numerical Verification and Extreme Benchmarks}\label{sec:verification}
+% ==============================================================================
+
+All benchmarks below were executed on an Intel Core Ultra~9 185H Windows host using Python~3.12.16 with NumPy~2.5.5 and SciPy~1.18.1 (with OpenBLAS configured to one thread via \texttt{OPENBLAS\_NUM\_THREADS=1}, no C/Numba compilation) running \texttt{gs\_unified\_solver.py} (v2.3). Smooth boundaries follow the Miller parameterization $R(\tau) = 1 + \epsilon\cos(\tau + \sin^{-1}\delta \sin\tau)$, $Z(\tau) = \kappa\epsilon\sin\tau$, while ITER single-null boundaries pair an upper Miller arc with smooth cubic-Hermite lower arcs meeting at $(R_X, Z_X) = (1 - 0.50\epsilon, -1.80\epsilon)$.
+
+Following the three-tier accuracy hierarchy of Sec.~\ref{sec:intro}, we report:
+\begin{itemize}
+\item \emph{Strong-form PDE relative residual} (analytic derivatives and independent fourth-order finite differences);
+\item \emph{X-point constraint residual} $\max(|\psi|, |\psi_R|, |\psi_Z|)$ at $(R_X, Z_X)$;
+\item \emph{Boundary fidelity}, measured both by the fast \emph{first-order normal-displacement estimate} $\delta_n/a \equiv \max_{\partial\Omega'}(|\psi|/|\nabla\psi|)/\epsilon$ evaluated on an independent dense boundary curve (restricted to $|\nabla\psi| \ge 0.05\max_{\partial\Omega}|\nabla\psi|$, excluding the immediate X-point neighborhood) and by \emph{exact $\psi = 0$ separatrix branch tracing} from the X-point via Hessian null directions, RK4 integration, and Newton projection onto $\psi = 0$, reporting topological closure, bidirectional discrete Hausdorff and RMS distances ($d_H / a$, $d_{\text{rms}} / a$), and the exact X-point crossing angle $\theta_X$.
+\end{itemize}
+
+\subsection{ITER fixed-$I_p$ full profile comparison and dimensional check}
+
+We compare classic Cerfon--Freidberg Solov'ev ($k=0$), $Z$-shifted 5D elementary peaked ($\sigma=+1, k=5.95$) and hollow ($\sigma=-1, k=6.50$) solutions, and the closed-form 4D-QHO Guazzotto homogeneous solution ($\gamma = +0.5$) on the ITER shape ($\epsilon=0.32, \kappa=1.70, \delta=0.33$) at identical total current $\mu_0 I_p = 1.0$ and $F_b = 2.5$. Alongside analytical PDE residuals, we perform an independent fourth-order finite-difference check ($h=10^{-3}$) acting solely on the scalar field $\psi(R,Z)$. Table~\ref{tab:iter_profiles} and Fig.~\ref{fig:iter_profiles} present the full profile suite ($J_\phi$, $p$, $p'$, $\Delta F = F - F_b$, and $q$).
+
+\begin{table*}[t]
+\caption{\label{tab:iter_profiles}ITER fixed-$I_p$ benchmark ($\epsilon=0.32, \kappa=1.70, \delta=0.33$, $\mu_0 I_p=1.0, F_b=2.5$) comparing classic Cerfon--Freidberg Solov'ev ($k=0$) with $Z$-shifted 5D elementary and 4D-QHO Guazzotto solutions (FD4 step $h=10^{-3}$; $\delta_n/a$ is the first-order normal-displacement estimate).}
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{ruledtabular}
+\begin{tabular}{lcccccccc}
+Case & PDE (ana.) & PDE (FD4) & $\delta_n/a$ & $\beta_p$ & $l_i$ & $q_0$ & $q_{95}$ & $J_{\text{in}} / J_{\text{ax}} / J_{\text{out}}$ \\
+\hline
+Solov'ev ($k = 0$) & $5.36\times 10^{-16}$ & $1.23\times 10^{-10}$ & $0.001\%$ & $0.998$ & $0.500$ & $2.55$ & $4.06$ & $1.29 / 1.99 / 2.51$ \\
+5D Peaked ($\sigma=+1, k=5.95$) & $1.29\times 10^{-14}$ & $2.18\times 10^{-9}$ & $0.001\%$ & $0.185$ & $0.896$ & $1.36$ & $3.80$ & $0.18 / 3.94 / 0.36$ \\
+4D-QHO Guazzotto ($\gamma=+0.5$) & $1.05\times 10^{-11}$ & $2.24\times 10^{-7}$ & $0.009\%$ & $0.698$ & $1.043$ & $1.06$ & $3.85$ & $0.00 / 4.69 / 0.00$ \\
+5D Hollow ($\sigma=-1, k=6.50$) & $1.54\times 10^{-11}$ & $4.96\times 10^{-6}$ & $0.025\%$ & $0.611$ & $0.321$ & $5.39$ & $3.98$ & $3.18 / 0.99 / 3.07$ \\
+\end{tabular}
+\end{ruledtabular}
+}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{fig1_iter_profiles}
+\caption{\label{fig:iter_profiles}ITER fixed-$I_p$ full physical profile comparison of (a) Solov'ev ($k=0$), (b) 5D Peaked ($k=5.95, \sigma=+1$), and (c) 4D-QHO Guazzotto ($\gamma=+0.5$) equilibria, overlaid with the target ITER LCFS (red dashed). Bottom panels: (d) midplane toroidal current density $\mu_0 J_\phi(R,0)$; (e) normalized pressure $p/p_0$ and pressure gradient $p'/p'_0$ (Solov'ev and 5D Peaked share identical linear $p/p_0 = 1-\bar{\psi}$ and constant $p'/p'_0 = 1$); (f) poloidal current shift $\Delta F(\bar{\psi}) = F - F_b$; (g) safety factor $q(\bar{\psi})$.}
+\end{figure*}
+
+Figure~\ref{fig:iter_profiles} illustrates the progression across the three linear equilibrium classes: while Solov'ev yields an outboard-peaked $J_\phi$ and constant $p'$, the 5D peaked solution suppresses edge current by $>90\%$ ($l_i = 0.896$, $q_0 = 1.36$, $q_{95} = 3.80$), and the closed-form 4D-QHO Guazzotto equilibrium drives $p$, $p'$, and $J_\phi$ smoothly to zero on the LCFS ($l_i = 1.043$, $\beta_p = 0.698$, $q_0 = 1.06$, $q_{95} = 3.85$). Applying Eq.~\eqref{eq:dim_scale} to physical ITER baseline parameters ($R_0 = 6.2\text{ m}$, $B_0 = 5.3\text{ T}$, $I_p = 15\text{ MA}$, $a = \epsilon R_0 = 1.984\text{ m}$), this 4D-QHO equilibrium ($\gamma=+0.5$) maps directly to magnetic-axis flux $\psi_{\text{ax}} = 13.70\text{ Wb/rad}$ ($\Psi_p = 86.1\text{ Wb}$), central pressure $p_0 = 1.332\text{ MPa}$, volume-averaged pressure $\langle p_{\text{phys}} \rangle_V = 0.335\text{ MPa}$, toroidal beta $\beta_t = 2.99\%$, and normalized beta $\beta_N = 2.10$.
+
+\subsection{Four extreme limits of the $Z$-shifted 5D elementary solver}
+
+We stress-test the non-iterative $Z$-shifted 5D solver across four extreme scenarios: (a) asymmetric ITER single-null divertor with a constrained lower X-point; (b) an extreme spherical tokamak ($A = 1.28$, $\epsilon = 0.78$, $\kappa = 2.40$, $\delta = 0.50$, $R_{\text{in}} = 0.22$); (c) strong negative triangularity ($\epsilon = 0.35$, $\kappa = 1.60$, $\delta = -0.50$); and (d) supersonic isothermal toroidal rotation ($M_0 = 1.5$) on the ITER shape. Averaged wall-clock solve times (200 runs) and accuracies are reported in Table~\ref{tab:extreme_5d} and Fig.~\ref{fig:extreme_5d}. Because the inhomogeneous 5D single-null equilibrium carries a small non-zero boundary current density ($A R \neq 0$ at $\psi = 0$), exact Hessian analysis at $(R_X, Z_X)$ confirms a non-orthogonal X-point crossing angle $\theta_X = 77.24^\circ$ (in direct contrast to the $90.0000^\circ$ orthogonal angle of the homogeneous branch proved in Sec.~\ref{sec:limits}).
+
+\begin{table*}[t]
+\caption{\label{tab:extreme_5d}Wall-clock solve times (200-run average, Python/NumPy with \texttt{OPENBLAS\_NUM\_THREADS=1}) and accuracy for four extreme benchmarks using the non-iterative $Z$-shifted 5D elementary solver. Here $\delta_n/a$ is the first-order normal-displacement estimate on an independent dense boundary curve and X-pt constr.\ res.\ is $\max(|\psi|,|\psi_R|,|\psi_Z|)$ at $(R_X, Z_X)$.}
+{\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{ruledtabular}
+\begin{tabular}{lccccl}
+\pcell{0.25\textwidth}{Extreme benchmark} & Time & PDE res. & $\delta_n/a$ (1st-ord.) & X-pt constr.\ res. & \pcell{0.26\textwidth}{Key physical result} \\
+\hline
+\pcell{0.25\textwidth}{1. ITER Single-Null ($\epsilon=0.32,\kappa=1.7,\delta=0.33$)} & $1.28\text{ ms}$ & $9.47\times 10^{-11}$ & $0.63\%$ & $8.2\times 10^{-12}$ & \pcell{0.26\textwidth}{$\theta_X=77.24^\circ$, traced $d_H/a=1.95\%$, $R_{\text{ax}}=1.011$} \\
+\pcell{0.25\textwidth}{2. Extreme ST ($A=1.28,\epsilon=0.78,\kappa=2.4,\delta=0.50$)} & $0.54\text{ ms}$ & $8.42\times 10^{-13}$ & $0.09\%$ & --- & \pcell{0.26\textwidth}{12 $Z$-poles ($\Delta Z=0.20$), zero inboard ripples} \\
+\pcell{0.25\textwidth}{3. Negative Triangularity ($\epsilon=0.35,\kappa=1.6,\delta=-0.50$)} & $0.40\text{ ms}$ & $1.06\times 10^{-15}$ & $<0.005\%$ & --- & \pcell{0.26\textwidth}{$R_{\text{ax}}=1.047$, core peaking $8.8\times$} \\
+\pcell{0.25\textwidth}{4. Supersonic Rotation ($M_0=1.5$, ITER shape)} & $0.47\text{ ms}$ & $1.38\times 10^{-14}$ & $<0.005\%$ & --- & \pcell{0.26\textwidth}{Centrifugal shift $R_{\text{ax}}=1.020 \to R_{p,\max}=1.110$} \\
+\end{tabular}
+\end{ruledtabular}
+}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{fig2_extreme_limits_5d}
+\caption{\label{fig:extreme_5d}Four extreme benchmarks solved in $0.40\text{--}1.28\text{ ms}$ via the $Z$-shifted 5D elementary framework: (a) ITER single-null divertor with exact $\psi = 0$ RK4/Newton-traced separatrix and divertor legs ($\theta_X = 77.24^\circ$); (b) extreme spherical tokamak ($A=1.28$); (c) strong negative triangularity ($\delta=-0.50$); (d) supersonic isothermal rotation ($M_0=1.5$) showing outward-shifted isobars (cyan dashed) peaking at $R_{p,\max}=1.11$ vs.\ $R_{\text{ax}}=1.02$.}
+\end{figure*}
+
+\subsection{Closed-form Guazzotto--Freidberg benchmarks and exact separatrix branch tracing}\label{sec:sn_ablation}
+
+Table~\ref{tab:guazzotto} and Fig.~\ref{fig:guazzotto} report warm-up averaged solve times, global equilibrium diagnostics ($\beta_p$, $l_i$, and $\Delta_{\text{ax}}/a \equiv (R_{\text{ax}}-1)/\epsilon$), and relative residuals for exact homogeneous Guazzotto--Freidberg equilibria and the one-shot inhomogeneous rotating case. In the last row of Table~\ref{tab:guazzotto}, evaluating the PDE residual on the \emph{full combined flux} $\psi = \psi_p + \sum c_i\psi_i$ yields $5.19\times 10^{-12}$ in $0.54\text{ ms}$. On the present workstation, smooth, high-$\beta_p$, and extreme-ST homogeneous equilibria solve in $8.74\text{--}15.9\text{ ms}$ and the asymmetric single-null equilibrium in $30.3\text{ ms}$; for literature context, Ref.~\onlinecite{Guazzotto2021a} reported $\sim 0.5\text{ s}$ (limiter) and $\sim 1\text{ s}$ (single-null) on different hardware and implementations. As in Cerfon--Freidberg~\cite{Cerfon2010}, fixed-boundary analytic solutions are physically defined inside $\Omega$; in Fig.~\ref{fig:guazzotto}(b) the exact RK4/Newton-traced $\psi = 0$ core separatrix and lower divertor legs are plotted directly, cleanly excluding exterior $\psi=0$ branches outside the plasma domain.
+
+\begin{table*}[t]
+\caption{\label{tab:guazzotto}Closed-form homogeneous Guazzotto--Freidberg equilibria ($p = p' = J_\phi = 0$ on $\partial\Omega$) and one-shot inhomogeneous composite rotation, with warm-up averaged Python/NumPy runtimes (\texttt{OPENBLAS\_NUM\_THREADS=1}), first-order normal-displacement estimates $\delta_n/a$ on independent dense boundary curves, and global diagnostics.}
+{\footnotesize
+\setlength{\tabcolsep}{2.2pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{ruledtabular}
+\begin{tabular}{lcccccccl}
+\pcell{0.20\textwidth}{Benchmark configuration} & Avg time & $\alpha_1$ ($\alpha_{\text{est}}$) & $\delta_n/a$ (1st-ord.) & PDE res. & $\beta_p$ & $l_i$ & $\Delta_{\text{ax}}/a$ & \pcell{0.16\textwidth}{Basis / Notes} \\
+\hline
+\pcell{0.20\textwidth}{ITER D-shape ($\gamma = +0.5$)} & $10.4\text{ ms}$ & $5.1312\ (5.034)$ & $0.0095\%$ & $1.11\times 10^{-11}$ & $0.698$ & $1.043$ & $+0.109$ & \pcell{0.16\textwidth}{16 elem.\ modes} \\
+\pcell{0.20\textwidth}{ITER D-shape ($\gamma = 0.0$)} & $8.74\text{ ms}$ & $6.2623\ (6.165)$ & $0.0945\%$ & $1.40\times 10^{-11}$ & $1.073$ & $1.074$ & $+0.153$ & \pcell{0.16\textwidth}{16 elem.\ ($F\equiv F_b$)} \\
+\pcell{0.20\textwidth}{ITER D-shape ($\gamma = -0.4$)} & $12.8\text{ ms}$ & $7.9734\ (7.959)$ & $<0.0001\%$ & $1.44\times 10^{-12}$ & $1.839$ & $1.145$ & $+0.225$ & \pcell{0.16\textwidth}{16 elem.\ + 6 $Y$} \\
+\pcell{0.20\textwidth}{ITER Single-Null ($\gamma = +0.5$)} & $30.3\text{ ms}$ & $5.3935\ (5.034)$ & $0.2724\%$ & $1.11\times 10^{-10}$ & $0.763$ & $1.144$ & $+0.095$ & \pcell{0.16\textwidth}{X-pt res.\ $1.0\times 10^{-10}$} \\
+\pcell{0.20\textwidth}{Extreme ST $A=1.28$ ($\gamma = +0.5$)} & $15.9\text{ ms}$ & $2.0275\ (1.928)$ & $0.0001\%$ & $3.96\times 10^{-14}$ & $0.866$ & $1.219$ & $+0.313$ & \pcell{0.16\textwidth}{16 elem.\ + 12 $Y$} \\
+\pcell{0.20\textwidth}{1-Shot Guazzotto + Flow ($M_0=1.5$)} & $0.54\text{ ms}$ & (1-shot linear) & $0.0355\%$ & $5.19\times 10^{-12}$ & --- & --- & --- & \pcell{0.16\textwidth}{Combined-flux check} \\
+\end{tabular}
+\end{ruledtabular}
+}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{fig3_guazzotto_no_whittaker}
+\caption{\label{fig:guazzotto}Exact homogeneous Guazzotto--Freidberg equilibria ($p = p' = J_\phi = 0$ on LCFS) computed via closed-form 4D-QHO Laguerre--Fresnel modes and the two-line Infeld--Hull $Y_0, Y_1$ tower: (a) ITER D-shape ($\delta_n/a = 0.0095\%$, $10.4\text{ ms}$); (b) ITER single-null divertor with exact $\psi = 0$ traced separatrix ($\delta_n/a = 0.272\%$, $30.3\text{ ms}$, $\theta_X = 90.0000^\circ$, X-point constraint residual $1.0\times 10^{-10}$); (c) extreme spherical tokamak $A=1.28$ ($\delta_n/a = 0.0001\%$, $15.9\text{ ms}$, PDE residual $4.0\times 10^{-14}$).}
+\end{figure*}
+
+Table~\ref{tab:sn_ablation} summarizes the independent geometric, topological, and positivity verification produced by \texttt{gs\_unified\_solver.py} (v2.3). For the homogeneous ITER single-null configuration ($\gamma = +0.5$), both 40-mode bases---hybrid ($24$ elementary + $16$ $Y_0,Y_1$) and purely elementary ($n_{\text{lag}}=9$, $40$ modes)---achieve strict topological closure (`closed=True`), exact $90.0000^\circ$ orthogonality ($|\operatorname{tr}D^2\psi|/\|D^2\psi\|_F \sim 10^{-10}$), and $|\psi| < 10^{-9}$ along the RK4/Newton-traced separatrix, with the hybrid $Y_0, Y_1$ basis reducing the RMS boundary distance $d_{\text{rms}}/a$ from $0.723\%$ to $0.683\%$ and lowering the traced $|\psi|$ residual nearly fourfold ($2.34\times 10^{-10}$ vs.\ $9.02\times 10^{-10}$). On the strongly shifted high-$\beta_p$ ITER equilibrium ($\gamma = -0.4$, Table~\ref{tab:guazzotto}), adding 6 $Y_0, Y_1$ modes reduces $\delta_n/a$ to $<0.0001\%$ and lowers the PDE residual to $1.44\times 10^{-12}$. On the extreme $A=1.28$ ST, $100.000\%$ of interior grid points satisfy $\psi > 0$ ($\min\psi = 3.519\times 10^{-5}$); the $2.51\%$ discrete point-to-point Hausdorff distance reflects the discrete sampling spacing of the 300-point perimeter ($\Delta s / 2a \approx 2.0\%$) and marching-squares grid rather than normal boundary error ($\delta_n/a = 0.0001\%$).
+
+\begin{table*}[t]
+\caption{\label{tab:sn_ablation}Independent $\psi = 0$ separatrix branch tracing, X-point orthogonality check (Sec.~\ref{sec:limits}), and interior-positivity verification from \texttt{gs\_unified\_solver.py} (v2.3).}
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{ruledtabular}
+\begin{tabular}{lcccccc}
+Verification case & Closed & Traced $d_H/a$ & Traced $d_{\text{rms}}/a$ & $\theta_X$ (deg) & $|\operatorname{tr}H|/\|H\|_F$ & Notes \\
+\hline
+5D Inhomog.\ ITER SN (Table~\ref{tab:extreme_5d}) & Yes & $1.95\%$ & --- & $77.24^\circ$ & $\neq 0$ & Non-zero edge $J_\phi \Rightarrow \theta_X \neq 90^\circ$ \\
+Homog.\ ITER SN (40 hybrid: 24 elem.\ + 16 $Y$) & Yes & $1.91\%$ & $0.683\%$ & $90.0000^\circ$ & $2.51\times 10^{-10}$ & $\max|\psi| = 2.34\times 10^{-10}$ on trace \\
+Homog.\ ITER SN (40 purely elem., $n_{\text{lag}}=9$) & Yes & $1.88\%$ & $0.723\%$ & $90.0000^\circ$ & $1.36\times 10^{-10}$ & $\max|\psi| = 9.02\times 10^{-10}$ on trace \\
+Extreme ST $A=1.28$ (16 elem.\ + 12 $Y$) & Yes & $2.51\%^a$ & --- & --- & --- & $100.000\%$ positive ($\min\psi = 3.52\times 10^{-5}$) \\
+\end{tabular}
+\end{ruledtabular}
+}
+\footnotetext[1]{Dominated by discrete 300-point target spacing ($\Delta s / 2a \approx 2.0\%$) and contour-grid resolution; continuous normal-displacement estimate is $\delta_n/a = 0.0001\%$.}
+\end{table*}
+
+\subsection{Convergence diagnostics, parametric scans, and 2D residual map}
+
+Figure~\ref{fig:diagnostics} provides four physical and numerical diagnostics:
+\begin{enumerate}
+\item \emph{Observed rapid convergence and the role of the $a=1$ Fresnel mode} [Fig.~\ref{fig:diagnostics}(a)]: On ITER ($\gamma=+0.5$), adding the unique elementary $a=1$ Fresnel mode~\eqref{eq:fresnel_a1} lowers $\delta_n/a$ by over two orders of magnitude across the tested radial orders $n_{\max} \in [3, 8]$, reaching $4\times 10^{-5}$ at $n_{\max}=8$. Likewise, the $Z$-shifted 5D basis displays steady convergence with pole count $M \in [6, 14]$ on the $A=1.28$ ST.
+\item \emph{Mach-number scan of isothermal toroidal rotation} [Fig.~\ref{fig:diagnostics}(b)]: Increasing $M_0$ from $0$ to $1.5$ shifts the midplane pressure peak $p(R,0)/p_{\max}$ smoothly outward from $R_{p,\max}=1.014$ to $1.112$.
+\item \emph{Poloidal-beta scan of $F(\bar{\psi})$} [Fig.~\ref{fig:diagnostics}(c)]: Sweeping $\gamma$ from $+0.5$ through $0.0$ to $-0.4$ at fixed $I_p$ transitions $\Delta F = F - F_b$ from paramagnetic ($+0.036$, $\beta_p=0.70$) through constant-$F$, pressure-driven ($0.000$, $\beta_p=1.07$) to diamagnetic ($-0.083$, $\beta_p=1.84$).
+\item \emph{2D PDE residual map} [Fig.~\ref{fig:diagnostics}(d)]: Across the interior of the $A=1.28$ ST Guazzotto equilibrium (verified $100\%$ positive in Table~\ref{tab:sn_ablation}), the pointwise strong-form relative PDE residual remains uniformly at $10^{-15}\text{--}10^{-14}$ (maximum $3.96\times 10^{-14}$).
+\end{enumerate}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{fig4_physics_and_convergence}
+\caption{\label{fig:diagnostics}Diagnostics and parametric scans: (a) observed convergence of first-order normal displacement $\delta_n/a$ vs.\ radial order $n_{\max}$ (demonstrating the $>100\times$ gain from the $a=1$ Fresnel mode) and vs.\ $Z$-pole count $M$ on the $A=1.28$ ST; (b) outward centrifugal shift of midplane pressure $p(R,0)/p_{\max}$ across $M_0 \in [0, 1.5]$; (c) Guazzotto $\beta_p$-scan of $\Delta F = F(\bar{\psi}) - F_b$ across paramagnetic ($\gamma=+0.5$), constant-$F$ pressure-driven ($\gamma=0$), and diamagnetic ($\gamma=-0.4$) regimes; (d) 2D pointwise strong-form PDE residual map (verified $100\%$ positive flux) for the $A=1.28$ ST equilibrium.}
+\end{figure*}
+
+Finally, for the three-parameter generalized 4D-QHO equation~\eqref{eq:3param} with non-integer index $\lambda_{-1}=0.36$ ($\nu=0.80, n=1$), the relative PDE residual is $7.49\times 10^{-16}$; for the SUSY QM exceptional $X_1$-Laguerre mode~\eqref{eq:x1_modes} ($n=2$), symbolic differentiation yields an identically zero residual and finite-difference verification ($h=10^{-5}$) confirms $3.60\times 10^{-6}$.
+
+% ==============================================================================
+\section{Extensions, Scope, and Limitations}\label{sec:limits}
+% ==============================================================================
+
+\subsection{An explicit SUSY QM exceptional $X_1$-Laguerre mode family}
+
+Writing $\psi(R, Z) = R^{1/2}\chi(R)\cosh(\mu Z)$ casts $\Delta^*\psi + V_{\text{GS}}(R)\psi = 0$ into a 1D stationary Schr\"odinger equation:
+\begin{equation}\label{eq:schrodinger}
+-\chi''(R) + \left[\frac{3}{4 R^2} - V_{\text{GS}}(R)\right]\chi(R) = \mu^2 \chi(R).
+\end{equation}
+Applying a first-order Darboux--Crum supersymmetric transformation~\cite{GomezUllate2009} to the 4D-QHO potential $V_0(R) = \frac{3}{4R^2} + \alpha^2 R^2$ via the nodeless seed $u_1(R) = R^{3/2} e^{\alpha R^2/2}(2 + \alpha R^2)$ ($E_{\text{seed}} = -8\alpha$) generates a rationally extended generalized GS-type equation with radial potential
+\begin{align}\label{eq:x1_pot}
+V_{\text{GS}}^{(X_1)}(R) &= -\alpha^2 R^2 + 2\alpha + \lambda_2 - \frac{3}{R^2} \nonumber\\
+&\quad - \frac{4\alpha}{\alpha R^2 + 2} + \frac{16\alpha}{(\alpha R^2 + 2)^2}.
+\end{align}
+An explicit infinite family of elementary modes is given in terms of exceptional $X_1$-Laguerre polynomials $\hat{L}_{n+1}^{(X_1)}(s)$:
+\begin{align}\label{eq:x1_modes}
+\psi_n^{(X_1)}(R, Z) &= \frac{R^3 e^{-\frac{1}{2}\alpha R^2}}{\alpha R^2 + 2}\, \hat{L}_{n+1}^{(X_1)}(\alpha R^2) \nonumber\\
+&\quad \times \cosh\!\left(\sqrt{4\alpha(n+1) - \lambda_2}\, Z\right),
+\end{align}
+where $\hat{L}_1^{(X_1)}(s) = s+3$, $\hat{L}_2^{(X_1)}(s) = s^2-8$, $\hat{L}_3^{(X_1)}(s) = s^3-5s^2-10s+30$, and $\hat{L}_4^{(X_1)}(s) = s^4-12s^3+18s^2+96s-144$. Multi-step Crum transformations extend this construction to higher order $m$, illustrating that explicit elementary mode families for generalized GS-type operators exist beyond pure power-law radial potentials $(R^2, 1, R^{-2})$.
+
+\subsection{Scope and limitations of the present construction}
+
+Clarifying where the present linear closed-form construction succeeds and where it breaks down is essential for practical application:
+
+\begin{enumerate}
+\item \emph{Exact $90^\circ$ separatrix orthogonality at homogeneous zero-flux X-points:} Consider any non-degenerate X-point $(R_X, Z_X)$ where $\psi = 0$ and $\nabla\psi = \mathbf{0}$ (so $\det D^2\psi < 0$) for the homogeneous branch $\Delta^*\psi + (\alpha^2 R^2 + \lambda_2 + \lambda_{-1}R^{-2})\psi = 0$. Evaluating the PDE directly at $(R_X, Z_X)$ eliminates both $-R^{-1}\psi_R$ and the $\psi$ term, leaving
+\begin{equation}\label{eq:xpt_ortho}
+\psi_{RR}(R_X, Z_X) + \psi_{ZZ}(R_X, Z_X) = \operatorname{tr}\!\left[D^2\psi(R_X, Z_X)\right] = 0.
+\end{equation}
+Because a symmetric, indefinite, traceless $2\times 2$ Hessian has eigenvalues $\pm\lambda$ ($\lambda > 0$), its two null directions---the separatrix tangents at $(R_X, Z_X)$---are \emph{strictly orthogonal ($90^\circ$)}, directly confirmed numerically in Table~\ref{tab:sn_ablation} ($\theta_X = 90.0000^\circ$). Conversely, matching a target separatrix with a non-$90^\circ$ X-point crossing angle strictly requires a non-vanishing toroidal current density at $\psi = 0$ (as seen in the inhomogeneous 5D single-null case, where $\theta_X = 77.24^\circ$).
+\item \emph{Higher radial powers:} Adding an $R^4\psi$ term (e.g., $\gamma = 2$ adiabatic rotation with quadratic $p_0 \propto \psi^2$) generally places the separated radial ODE in the biconfluent Heun class, outside the Kummer/Laguerre/real-Bessel reductions developed here (even though special $Z$-independent modes such as $4f'' + c x f = 0$ reduce to Airy functions). General smooth radial potentials $V_{\text{GS}}(R)$ can instead be evaluated without Heun libraries via Kravchenko's spectral parameter power series (SPPS)~\cite{Kravchenko2010}.
+\item \emph{Linear source scope:} The present framework solves linear source operators~\eqref{eq:p_prime}--\eqref{eq:ff_prime}. Strongly non-monotonic off-axis current profiles (experimental reversed magnetic shear with an interior $q_{\min}$ and zero edge current) and finite-width nonlinear H-mode pedestals lie outside this linear source class and are naturally handled by nonlinear inverse-coordinate variational/spectral solvers~\cite{Lao1981,Xie2026,Zhang2026}.
+\end{enumerate}
+
+% ==============================================================================
+\section{Conclusions and Outlook}\label{sec:conclusion}
+% ==============================================================================
+
+We have presented a new family of fast analytic solutions to the generalized linear Grad--Shafranov equation built from closed-form homogeneous modes and a convergent particular-solution series. Combining $Z$-shifted five-dimensional elementary monopoles ($\alpha = 0$), four-dimensional harmonic-oscillator Laguerre--Fresnel modes with the unique elementary $a = 1$ mode ($\alpha \neq 0$), a two-line Infeld--Hull real-Bessel ($Y_0, Y_1$) irregular tower, a convergent three-term forward rotation series, and QR null-space constraints eliminates local radial power-series expansions of Whittaker functions and heuristic clustering of continuous separation constants. Separating PDE residuals, X-point constraint residuals, and exact $\psi = 0$ separatrix tracing on an Intel Core Ultra~9 185H host confirms relative PDE residuals of $10^{-10}\text{--}10^{-15}$ (including $5.19\times 10^{-12}$ for the combined-flux rotating solution), runtimes of $0.40\text{--}1.28\text{ ms}$ for inhomogeneous 5D benchmarks, $8.74\text{--}15.9\text{ ms}$ for homogeneous smooth, high-$\beta_p$ ($\delta_n/a < 0.0001\%$), and extreme $A=1.28$ ST ($\delta_n/a = 0.0001\%$, $100\%$ interior positivity) benchmarks, and $30.3\text{ ms}$ for the homogeneous ITER single-null case ($\theta_X = 90.0000^\circ$).
+
+Future work will focus on (i) coupling the interior equilibrium to exterior vacuum 5D elementary poles and poloidal-field coil ring fluxes for fast exact free-boundary equilibria; (ii) applying Kravchenko's SPPS method~\cite{Kravchenko2010} to general experimental radial rotation potentials $V_{\text{GS}}(R)$; and (iii) combining strong-form linear analytic bases with nonlinear inverse-coordinate variational moment formulations~\cite{Lao1981,Xie2026} to model reversed magnetic shear and finite-width H-mode pedestals.
+
+\section*{Data Availability}
+The complete self-contained Python implementation (\texttt{gs\_unified\_solver.py}) that reproduces all tables and figures in this article is available from the author upon reasonable request.
+
+\appendix
+\section{Summary of the Four-Step Closed-Form Algorithm}\label{app:algo}
+
+To facilitate implementation in any programming language, the equilibrium solve reduces to four steps:
+\begin{enumerate}
+\item \emph{Sample boundary and constraints:} Generate $N_b \approx 50$ boundary points $(R_b, Z_b)$ on $\partial\Omega$. Assemble any stationary X-point constraints ($\psi = \psi_R = \psi_Z = 0$) and, if $A = B = 0$, the normalization $\psi(R_{\text{ref}}, 0) = 1$ into $\mathbf{C}_{\text{eq}}\mathbf{c} = \mathbf{d}_{\text{eq}}$.
+\item \emph{Evaluate particular solution (if $A \neq 0$ or $B \neq 0$):} Run the 3-term forward recurrence~\eqref{eq:forward_rec} ($24\text{--}28$ terms for $M_0 \le 1.5, R \in [0.68, 1.32]$, excluding $\alpha \neq 0, \lambda_2 = 0, B \neq 0$) to obtain $\psi_p$ and its $R$-derivatives.
+\item \emph{Assemble closed-form homogeneous basis $\mathbf{A}_{\text{bdy}}$:}
+  \begin{itemize}
+  \item For $\alpha = 0$: evaluate $\{\cos(kZ), R^2\cos(kZ)\}$ (plus $\sin$ if asymmetric) and $Z$-shifted 5D monopoles~\eqref{eq:zshifted} with pole spacing $\Delta Z \lesssim R_{\text{in}}$.
+  \item For $\alpha \neq 0$: evaluate the $a=1$ Fresnel pair~\eqref{eq:fresnel_a1}, the integer 4D-QHO Laguerre--Fresnel modes~\eqref{eq:laguerre_fresnel}--\eqref{eq:lag_rec} ($n = 0 \dots 6$), and---for extreme ST, high-$\beta_p$, or divertors---the half-integer Infeld--Hull $Y_0, Y_1$ tower~\eqref{eq:bessel_base}--\eqref{eq:ih_fp} ($n = 0 \dots 5$).
+  \end{itemize}
+\item \emph{Solve via QR null-space projection and verify:} Compute $\mathbf{c}$ from Eq.~\eqref{eq:qr_sol} with column scaling and $\texttt{rcond}=10^{-10}$. For the homogeneous branch ($A=B=0$), wrap Steps~3--4 in a 1D bounded minimization of $\|\mathbf{A}_{\text{bdy}}\mathbf{c}(\alpha)\|_2$ initialized by Eq.~\eqref{eq:alpha_est}; rescale via Eq.~\eqref{eq:dim_scale} to match target $I_p$, and verify PDE residuals, X-point constraint residuals, interior positivity, and exact $\psi = 0$ core-separatrix tracing.
+\end{enumerate}
+
+\section*{Consolidated Declaration}
+\noindent\textbf{Authorship, AI use, and acknowledgement.} The Python source code and the complete LaTeX manuscript of this work were written directly by generative-AI models (Gemini 4 Neon; GPT Astra 6.2/6.3; Kimi; DeepSeek, as applicable to each paper). The author supplied only the research direction and performed a preliminary review and spot checks, but has not carried out a complete verification. No AI model is named as an author, since it cannot take responsibility for the content.
+
+\noindent\textbf{Status and disclaimer.} This manuscript is an interim output of a lightweight, unpublished experiment intended to let peers judge the boundaries of AI capability in fusion-physics research. The quality of the paper itself is part of the experimental result: some papers may contain errors or possess only limited novelty. The archive contains only the original Python code, the LaTeX source, and the generated PDF; no details of the AI-assisted process are released. This manuscript has not been peer reviewed. Readers are invited to reproduce, inspect, and evaluate it. The views expressed are those of the author and do not necessarily represent the position of any institution.
+
+\begin{thebibliography}{18}
+
+\bibitem{Solovev1968}
+L.~S.~Solov'ev, ``The theory of hydromagnetic stability of toroidal plasma configurations,'' Sov.\ Phys.\ JETP \textbf{26}, 400--407 (1968).
+
+\bibitem{Cerfon2010}
+A.~J.~Cerfon and J.~P.~Freidberg, ```One size fits all' analytic solutions to the Grad--Shafranov equation,'' Phys.\ Plasmas \textbf{17}, 032502 (2010).
+
+\bibitem{Herrnegger1972}
+F.~Herrnegger, ``On the equilibrium of an axisymmetric toroidal plasma with rectangular cross-section,'' in \emph{Proceedings of the 5th European Conference on Controlled Fusion and Plasma Physics}, Vol.~I, p.~26 (1972).
+
+\bibitem{Maschke1973}
+E.~K.~Maschke, ``Exact solutions of the MHD equilibrium equation for a toroidal plasma,'' Plasma Phys.\ \textbf{15}, 535--541 (1973).
+
+\bibitem{McCarthy1999}
+P.~J.~McCarthy, ``Analytical solutions to the Grad--Shafranov equation for tokamak equilibrium with dissimilar source functions,'' Phys.\ Plasmas \textbf{6}, 3554--3560 (1999).
+
+\bibitem{Atanasiu2004}
+C.~V.~Atanasiu, S.~G{\"u}nter, K.~Lackner, and I.~G.~Miron, ``Analytical solutions to the Grad--Shafranov equation,'' Phys.\ Plasmas \textbf{11}, 3510--3518 (2004).
+
+\bibitem{Guazzotto2007}
+L.~Guazzotto and J.~P.~Freidberg, ``A family of analytic equilibrium solutions for the Grad--Shafranov equation,'' Phys.\ Plasmas \textbf{14}, 112508 (2007).
+
+\bibitem{Guazzotto2021a}
+L.~Guazzotto and J.~P.~Freidberg, ``Simple, general, realistic, robust, analytic tokamak equilibria. Part~1. Limiter and divertor tokamaks,'' J.\ Plasma Phys.\ \textbf{87}, 905870303 (2021).
+
+\bibitem{Guazzotto2021b}
+L.~Guazzotto and J.~P.~Freidberg, ``Simple, general, realistic, robust, analytic tokamak equilibria. Part~2. Pedestals and flow,'' J.\ Plasma Phys.\ \textbf{87}, 905870305 (2021).
+
+\bibitem{Maschke1980}
+E.~K.~Maschke and H.~Perrin, ``Exact solutions of the stationary MHD equations for a rotating toroidal plasma,'' Plasma Phys.\ \textbf{22}, 579--594 (1980).
+
+\bibitem{Xie2026}
+H.~S.~Xie and Y.~Y.~Li, ``Compact MXH--Chebyshev representation of fixed-boundary tokamak equilibria,'' Plasma Phys.\ Control.\ Fusion \textbf{68}, 085021 (2026).
+
+\bibitem{Li2026}
+X.~Y.~Li, H.~S.~Xie, L.~Wei, and Z.~X.~Wang, ``Investigation of toroidal rotation effects on spherical torus equilibria using the fast spectral solver VEQ-R,'' Plasma Phys.\ Control.\ Fusion \textbf{68}, doi:10.1088/1361-6587/aea708 (2026).
+
+\bibitem{Zhang2026}
+R.~H.~Zhang, H.~S.~Xie, Y.~Y.~Li, W.~Q.~Meng, F.~Wang, and Z.~X.~Wang, ``VEQ: a fast parametric Grad--Shafranov solver for fixed-boundary tokamak equilibria with flexible source profiles,'' arXiv:2606.11821 (2026).
+
+\bibitem{Cicogna2010}
+G.~Cicogna, F.~Pegoraro, and F.~Ceccherini, ``Symmetries, weak symmetries, and related solutions of the Grad--Shafranov equation,'' Phys.\ Plasmas \textbf{17}, 102506 (2010).
+
+\bibitem{Infeld1951}
+L.~Infeld and T.~E.~Hull, ``The factorization method,'' Rev.\ Mod.\ Phys.\ \textbf{23}, 21--68 (1951).
+
+\bibitem{GomezUllate2009}
+D.~G{\'o}mez-Ullate, N.~Kamran, and R.~Milson, ``An extended class of orthogonal polynomials defined by a Sturm--Liouville problem,'' J.\ Math.\ Anal.\ Appl.\ \textbf{359}, 352--367 (2009).
+
+\bibitem{Kravchenko2010}
+V.~V.~Kravchenko and R.~M.~Porter, ``Spectral parameter power series for Sturm--Liouville problems,'' Math.\ Methods Appl.\ Sci.\ \textbf{33}, 459--468 (2010).
+
+\bibitem{Lao1981}
+L.~L.~Lao, S.~P.~Hirshman, and R.~M.~Wieland, ``Variational moment solutions to the Grad--Shafranov equation,'' Phys.\ Fluids \textbf{24}, 1431--1440 (1981).
+
+\end{thebibliography}
+
+\end{document}
