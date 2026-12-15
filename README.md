@@ -1,4 +1,4 @@
-# FusionAlpha: AI in Fusion Physics Research
+# AIFusionPapers: AI in Fusion Physics Research
 
 ## The December 2026 experiment
 
