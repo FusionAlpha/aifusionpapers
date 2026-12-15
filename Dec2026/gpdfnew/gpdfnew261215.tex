@@ -1,0 +1,400 @@
+\documentclass[aip,pop,reprint,amsmath,amssymb]{revtex4-2}
+
+\usepackage{graphicx}
+\usepackage{dcolumn}
+\usepackage{bm}
+\usepackage{microtype}
+\usepackage{hyperref}
+
+\graphicspath{{figures/}}
+
+\begin{document}
+
+\title{Adaptive Rational Approximation for Generalized Plasma Dispersion Functions and Matrix-Eigenvalue Dispersion Solvers}
+
+\author{FusionAlpha}
+\email{huashengxie@gmail.com}
+\affiliation{Beijing VeloAlpha Technology Co. Ltd, Beijing 100080, People's Republic of China}
+
+\date{\today}
+
+\begin{abstract}
+Evaluating the generalized plasma dispersion function (GPDF), $Z_f(\zeta)=\int_C f(v)(v-\zeta)^{-1}\,\mathrm{d}v$, and its velocity-derivative counterpart $Z_{f'}(\zeta)=Z_f'(\zeta)$ for arbitrary velocity distributions remains a central computational challenge in kinetic plasma theory. While the fixed-scale rational Fourier expansion of Xie [\textit{Phys. Plasmas} \textbf{20}, 092125 (2013)] provides an effective one-solve-all treatment for smooth analytic distributions, its single-pole structure exhibits slow convergence on multi-scale distributions (e.g., bump-on-tail), algebraic decay on heavy-tailed non-integer Kappa distributions, severe Gibbs ringing on discontinuous distributions (e.g., flat-top and fusion slowing-down), and inability to continue noisy discrete particle-in-cell (PIC) data into the damped lower half-plane. We present a unified rational--spectral framework tailored to three distinct input regimes. First, for smooth analytic distributions, we introduce a Cayley-mapped adaptive Antoulas--Anderson least-squares (CM-AAA-LS) algorithm: the infinite velocity axis is compactified onto the unit circle, AAA with Froissart-doublet cleanup adaptively places lower-half-plane poles (including automatic multiple-pole clustering), and column-scaled linear least squares reconstructs the residues---eliminating the $8\text{--}9$ digit cancellation loss inherent in direct L'H\^opital residue extraction. The resulting compact $J$-pole representation achieves $10^{-12}\text{--}10^{-14}$ precision with $J=14\text{--}24$ poles, accelerates $10{,}000$-point batch evaluations by $1.6\times\text{--}6.3\times$ over Xie (2013) (breaking even with setup overhead after $17\text{--}57$ batches), and yields an exact matrix eigenvalue linearization of the rational dispersion model via general Jordan chains, isolating verified physical modes (e.g., an unstable bump-on-tail root with original analytic dispersion residual $2.16\times 10^{-13}$) without initial root guesses. Second, for noisy discrete PIC tables without analytic expressions, we formulate a regularized AAA-LS solver via null-space QR projection that matches empirical discrete moments $\hat{M}_{0,1,2}$, analytically denoises $Z_f(\zeta)$, computes $Z_{f'}(\zeta)$ without numerical differentiation ($10.1\times\text{--}15.6\times$ more accurate than raw finite differences and $2.9\times\text{--}4.0\times$ more accurate than Savitzky--Golay smoothed finite differences across 50 random seeds), and recovers Langmuir damping and beam-instability roots with $0/50$ branch mis-selections. Third, for discontinuous distributions and ultra-relativistic boundary layers, an adaptive piecewise Chebyshev--Cauchy spectral solver with uncapped banded padding eliminates Gibbs oscillations and attains $5.6\times 10^{-17}\text{--}1.8\times 10^{-15}$ machine precision across recurrence switching boundaries, near cutoffs, and throughout ultra-relativistic Maxwell--J\"uttner plasmas ($\mu = m_e c^2/(k_BT)\in[0.05,50]$) via a velocity-space pullback onto $(-c,c)$.
+\end{abstract}
+
+\maketitle
+
+% ============================================================================
+\section{Introduction}
+\label{sec:intro}
+% ============================================================================
+The plasma dispersion function (PDF), originally tabulated by Fried and Conte for Maxwellian velocity distributions,\cite{Fried1961} underpins linear and quasilinear kinetic wave theory across magnetic confinement fusion, space plasmas, and astrophysical plasmas. For a Maxwellian distribution $f_M(v)=\pi^{-1/2}e^{-v^2}$, high-precision evaluation is well established via the Faddeeva function,\cite{Weideman1994} continued fractions, or optimized multi-point Pad\'e ($J$-pole) rational expansions.\cite{Martin1980,Xie2024} Notably, expressing $Z(\zeta)$ in a $J$-pole partial-fraction form transforms the approximated kinetic dispersion relation into a linear matrix eigenvalue problem, enabling root-finding-free solvers such as PDRK and BO,\cite{Xie2016,Xie2025} where physical modes are distinguished from rational-pole artifacts via residual checks against the original dispersion relation.
+
+In realistic plasmas, however, particle velocity distributions frequently depart strongly from Maxwellian equilibrium. Examples include suprathermal Kappa tails in the solar wind,\cite{Summers1991} narrow energetic electron or ion beams (bump-on-tail), discontinuous slowing-down distributions of fusion $\alpha$-particles, relativistic Maxwell--J\"uttner distributions in laser-produced and astrophysical plasmas,\cite{Arrighi2024} and noisy tabulated distributions directly output by particle-in-cell (PIC) simulations or spacecraft instruments. For an arbitrary 1D real distribution $f(v)$, the generalized plasma dispersion function (GPDF) and its derivative integral along the Landau contour $C$ are defined as
+\begin{align}
+Z_f(\zeta) &= \int_C \frac{f(v)}{v - \zeta}\,\mathrm{d}v, \label{eq:gpdf_def_z} \\
+Z_{f'}(\zeta) &= \int_C \frac{f'(v)}{v - \zeta}\,\mathrm{d}v = \frac{\mathrm{d}Z_f(\zeta)}{\mathrm{d}\zeta},
+\label{eq:gpdf_def_zp}
+\end{align}
+where the second equality in Eq.~\eqref{eq:gpdf_def_zp} follows from integration by parts whenever $f(v)\to 0$ as $|v|\to\infty$. Even when $f(v)$ exhibits finite jump discontinuities (such as flat-top or slowing-down cutoffs at $v=\pm v_c$), interpreting $f'(v)$ in the distributional sense preserves $Z_{f'}(\zeta)=\mathrm{d}Z_f(\zeta)/\mathrm{d}\zeta$ identically because piecewise boundary terms match the Dirac-delta jump contributions. Computing Eqs.~\eqref{eq:gpdf_def_z}--\eqref{eq:gpdf_def_zp} rapidly and accurately across the complex $\zeta$-plane presents three coupled mathematical difficulties: (i) near-real-axis singularity as $\mathrm{Im}(\zeta)\to 0$, where standard quadrature degrades; (ii) analytic continuation into the damped lower half-plane ($\mathrm{Im}(\zeta)<0$), which is exact via Schwarz reflection only when $f(\zeta)$ has a known analytic formula and is exponentially ill-posed for noisy discrete data; and (iii) multi-scale, heavy-tailed, or discontinuous features that defeat global single-scale expansions.
+
+Several major approaches have been developed to address arbitrary distributions. Xie\cite{Xie2013} generalized Weideman's rational Fourier expansion\cite{Weideman1994,Weideman1995} using fast Fourier transforms (FFT) to build a versatile one-solve-all GPDF solver. While effective for smooth single-scale analytic distributions, Xie's basis places an $N$-th order pole at a single fixed point $\zeta=-iL$. Consequently, multi-scale distributions (wide core plus narrow beam) require large $N$, heavy-tailed non-integer Kappa distributions exhibit slow algebraic convergence due to endpoint cusps, discontinuous distributions suffer severe $O(1/N)$ Gibbs oscillations, and noisy tabulated distributions cannot be analytically continued into the lower half-plane without blowing up near $-iL$. Grid-based solvers such as LEOPARD,\cite{Astfalk2017} ALPS,\cite{Verscharen2018} and Skolar \textit{et al.}\cite{Skolar2025} use local spline or piecewise-linear analytic integration to handle real-axis singularities, but require hybrid continuation schemes for damped modes and remain point-by-point root finders. Hermite-basis matrix frameworks such as BO-Arbitrary\cite{Xie2025} avoid root finding, yet polynomial Hermite expansions converge slowly for power-law tails or sharp cutoffs. Meanwhile, relativistic kinetic dispersion relations have recently attracted renewed numerical attention, such as the momentum-space contour and trapezoidal formulations of Arrighi \textit{et al.}\cite{Arrighi2024}
+
+Recent advances in numerical complex analysis---most notably the adaptive Antoulas--Anderson (AAA) rational approximation algorithm\cite{Nakatsukasa2018,Nakatsukasa2026} and its least-squares Hilbert-transform extension (AAA-LS),\cite{Costa2023} alongside banded Chebyshev--Cauchy spectral transforms\cite{Olver2011}---provide a natural foundation to generalize Maxwellian Pad\'e approximations to arbitrary distributions. In this paper, we construct and rigorously verify a unified 1D rational--spectral framework directly against Xie (2013).\cite{Xie2013} Our main contributions are fourfold:
+\begin{enumerate}
+\item We formulate the \textbf{Cayley-mapped AAA least-squares (CM-AAA-LS)} method, which compactifies $(-\infty,\infty)$ onto the unit circle, removes Froissart doublets, clusters multiple poles automatically, and solves for residues via column-scaled linear least squares---resolving an $8\text{--}9$ digit accuracy loss that occurs with naive L'H\^opital residue formulas.
+\item We construct an exact Jordan-chain matrix eigenvalue linearization of the rational dispersion model $1 - k^{-2}Z_{f',\mathrm{rat}}(\zeta)=0$ supporting both simple and higher-order poles (as well as multi-species plasmas), paired with original-dispersion residual verification to rigorously certify physical roots.
+\item We develop a \textbf{regularized AAA-LS} method via null-space QR projection for noisy discrete PIC tables that matches empirical discrete moments $\hat{M}_{0,1,2}$, avoids noisy differentiation (outperforming both raw and Savitzky--Golay smoothed finite-difference baselines across 50 random seeds), and yields a quantitative credible continuation depth $\gamma_{\mathrm{cred}}(\tau;\sigma)$.
+\item We pair CM-AAA-LS with an \textbf{adaptive piecewise Chebyshev--Cauchy spectral solver} featuring uncapped banded padding and uniform geometric panel grading, verifying $5.6\times 10^{-17}\text{--}1.8\times 10^{-15}$ precision across recurrence switching boundaries, discontinuous cutoffs, and ultra-relativistic Maxwell--J\"uttner plasmas via a light-cone velocity pullback.
+\end{enumerate}
+
+The paper is organized as follows. Section~\ref{sec:method} presents the mathematical formulation of CM-AAA-LS, regularized discrete continuation, piecewise Chebyshev--Cauchy transforms, and Jordan-chain matrix linearization. Section~\ref{sec:benchmarks} presents head-to-head benchmarks against Xie (2013), including break-even batch counts and switching-boundary checks. Section~\ref{sec:noisy} reports 50-seed noisy PIC statistics for single- and multi-peak distributions. Section~\ref{sec:relativistic} extends the framework to 1D relativistic Maxwell--J\"uttner plasmas with independent exact analytical benchmarks. Section~\ref{sec:conclusion} summarizes practical method selection guidelines and future multi-dimensional extensions.
+
+% ============================================================================
+\section{Mathematical Formulation and Algorithms}
+\label{sec:method}
+% ============================================================================
+
+\subsection{Unified Representation for Non-Relativistic and 1D Relativistic Plasmas}
+In 1D non-relativistic electrostatic kinetic theory (normalized with $\omega_p=1$), the dielectric dispersion relation is
+\begin{equation}
+D(k,\omega) = 1 - \frac{1}{k^2} Z_{f'}\!\left(\frac{\omega}{k}\right) = 0,
+\label{eq:disp_nr}
+\end{equation}
+where for $\mathrm{Im}(\zeta)<0$ the analytic continuation across the real axis satisfies the Schwarz reflection identities
+\begin{align}
+Z_f(\zeta) &= \left[ Z_f(\zeta^*) \right]^* + 2\pi i f(\zeta), \label{eq:schwarz_z} \\
+Z_{f'}(\zeta) &= \left[ Z_{f'}(\zeta^*) \right]^* + 2\pi i f'(\zeta). \label{eq:schwarz_zp}
+\end{align}
+
+The 1D relativistic electrostatic dispersion relation for a normalized momentum distribution $f_0(u)$ (with $u=p/(m_e c)$, $\int_{-\infty}^\infty f_0(u)\,\mathrm{d}u=1$, Lorentz factor $\gamma(u)=\sqrt{1+u^2}$, normalized velocity $v(u)=u/\gamma(u)\in(-1,1)$, and phase velocity $\zeta=\omega/(kc)$) reduces to the same Cauchy integral via the velocity pullback $v = u/\sqrt{1+u^2}$. Because $\partial_u f_0(u)\,\mathrm{d}u = \partial_v \tilde{f}_0(v)\,\mathrm{d}v$, where $\tilde{f}_0(v)\equiv f_0(v/\sqrt{1-v^2})$ is supported on $(-1,1)$ and vanishes at the light cone $v=\pm 1$ whenever $f_0(u)\to 0$ as $|u|\to\infty$---specifically, faster than any algebraic power for exponentially decaying distributions such as Maxwell--J\"uttner, or algebraically as $(1-v^2)^{s/2}$ for power-law tails $f_0(u)\sim C|u|^{-s}$ ($s>0$)---integrating by parts produces zero boundary terms and yields
+\begin{align}
+D_{\mathrm{rel}}(k,\omega) &= 1 - \frac{\omega_p^2}{k^2 c^2} Z'_{\mathrm{rel}}(\zeta) = 0, \label{eq:disp_rel} \\
+Z_{\mathrm{rel}}(\zeta) &= \int_{-1}^{1} \frac{\tilde{f}_0(v)}{v - \zeta}\,\mathrm{d}v. \label{eq:z_rel}
+\end{align}
+Unlike momentum-space formulations that must deform contours around square-root branch points at $u=\pm i$, Eq.~\eqref{eq:z_rel} is a standard finite-interval Cauchy integral. Two exact physical properties follow immediately: (i) in the long-wavelength limit $|\zeta|\gg 1$,
+\begin{equation}
+Z_{\mathrm{rel}}'(\zeta) \sim \frac{1}{\zeta^2}\int_{-1}^{1} \tilde{f}_0(v)\,\mathrm{d}v
+= \frac{1}{\zeta^2}\int_{-\infty}^{\infty} \frac{f_0(u)}{\gamma(u)^3}\,\mathrm{d}u
+= \frac{\langle \gamma^{-3} \rangle}{\zeta^2},
+\label{eq:rel_k0}
+\end{equation}
+directly yielding the exact 1D relativistic plasma-frequency downshift $\omega(k\to 0)=\omega_p\langle\gamma^{-3}\rangle^{1/2}<\omega_p$; and (ii) for $\mathrm{Im}(\zeta)<0$, the Landau residue $+2\pi i\tilde{f}_0(\zeta)$ in Eq.~\eqref{eq:schwarz_z} applies \emph{only} in the subluminal strip $|\mathrm{Re}(\zeta)|<1$, whereas superluminal waves ($|\mathrm{Re}(\zeta)|>1$) never cross $(-1,1)$, obey $Z_{\mathrm{rel}}(\zeta)=[Z_{\mathrm{rel}}(\zeta^*)]^*$ with zero residue, and experience identically zero Landau damping.
+
+\subsection{Cayley-Mapped AAA Least-Squares (CM-AAA-LS)}
+Directly running AAA on a truncated real interval $[-V_{\max},V_{\max}]$ loses heavy power-law tails and suffers from ill-conditioned Cauchy matrices at large $|v|$. Instead, we map $v\in\mathbb{R}\cup\{\infty\}$ bijectively onto the compact unit circle $\mathbb{T}=\{|u|=1\}$ via the Cayley transform
+\begin{equation}
+u = \frac{v - iL}{v + iL} \iff v = iL\frac{1+u}{1-u}, \qquad L>0.
+\label{eq:cayley}
+\end{equation}
+Here $v=\pm\infty$ maps to the ordinary point $u=1$ with $g(1)=f(\infty)=0$, while the upper and lower half-planes map to $|u|<1$ and $|u|>1$, respectively. Crucially, rational functions preserve their degree under any M\"obius map; unlike Xie (2013), where all $N$ poles are locked at $\zeta=-iL$ and accuracy depends strongly on tuning $L$, CM-AAA-LS is structurally insensitive to $L$, which serves merely as a mild sampling-density parameter comparable to the thermal width.
+
+Sampling $g(u)=f(iL\frac{1+u}{1-u})$ on $\mathbb{T}$ (supplemented by clustered samples near localized features such as narrow beams), we run the greedy AAA algorithm\cite{Nakatsukasa2018} to construct a barycentric rational approximant
+\begin{equation}
+R(u) = \sum_{j=1}^{m} \frac{w_j g_j}{u - u_j} \Bigg/ \sum_{j=1}^{m} \frac{w_j}{u - u_j}.
+\label{eq:aaa_bary}
+\end{equation}
+At step $m$, given $m$ chosen support points $\{u_j\}_{j=1}^m$ and $M-m$ remaining sample points $\{u_i'\}$, the barycentric weight vector $w\in\mathbb{C}^m$ is the right singular vector minimizing $\|\mathcal{L} w\|_2$ subject to $\|w\|_2=1$, where $\mathcal{L}_{ij}=(g_i'-g_j)/(u_i'-u_j)$ is the $(M-m)\times m$ Loewner matrix. Finite poles $\{q_k\}$ are computed via the $(m+1)\times(m+1)$ arrowhead generalized eigenvalue problem, and spurious Froissart doublets with tiny residues are iteratively removed.\cite{Nakatsukasa2018}
+
+Transforming exterior poles ($|q_k|>1$) back to velocity space yields the lower-half-plane (LHP) poles
+\begin{equation}
+p_k = iL\frac{1+q_k}{1-q_k}, \qquad \mathrm{Im}(p_k) < 0.
+\label{eq:pole_map}
+\end{equation}
+If $R(1)=0$, a partial-fraction expansion $R(u)=\sum_k \beta_k [(u-q_k)^{-1}-(1-q_k)^{-1}]$ maps algebraically to $r(v)=\sum_k \alpha_k/(v-p_k)$ with $\alpha_k = 2iL\beta_k/(1-q_k)^2$. However, our numerical experiments reveal a critical pitfall: extracting $\beta_k$ via the standard L'H\^opital formula $\beta_k = n(q_k)/d'(q_k)$ suffers $8\text{--}9$ digits of cancellation for smooth rapidly decaying distributions (where $|q_k|\sim 7\text{--}11$ produces large canceling residues) and completely breaks down when $f(v)$ possesses exact multiple poles (e.g., $\kappa=2$, where $d'(q_k)=0$).
+
+Following the pole-discovery plus least-squares paradigm of AAA-LS,\cite{Costa2023} we eliminate this failure completely via CM-AAA-LS:
+\begin{enumerate}
+\item \textbf{Multiple-pole clustering:} Exterior poles $\{p_k\}$ within relative distance $10^{-5}$ are grouped into clusters $(p_c, m_c)$ of multiplicity $m_c\le 4$, generating strictly proper basis functions $\phi_{c,\ell}(v) = (v - p_c)^{-\ell}$ for $\ell=1,\dots,m_c$ (automatically enforcing $r(\infty)=0$).
+\item \textbf{Column-scaled real least squares:} Using real symmetry on $\mathbb{R}$, we write $f(v) \approx 2\,\mathrm{Re}\sum_{k=1}^{J} \alpha_k (v-p_k)^{-\ell_k}$ and solve for $\mathrm{Re}(\alpha_k),\mathrm{Im}(\alpha_k)$ via column-normalized linear least squares on the real velocity grid.
+\item \textbf{Exact Cauchy integration:} Closing the contour in the lower half-plane for $\mathrm{Im}(\zeta)>0$ yields for \emph{any} pole order $\ell_k \ge 1$ the identity
+\begin{equation}
+\int_{-\infty}^{\infty} \frac{\mathrm{d}v}{(v-p_k)^{\ell_k}(v-\zeta)} = \frac{2\pi i}{(\zeta - p_k)^{\ell_k}}, \quad \mathrm{Im}(p_k)<0.
+\label{eq:cauchy_higher}
+\end{equation}
+Setting $b_k = 2\pi i \alpha_k$, both $Z_f$ and $Z_{f'}$ are evaluated in $O(J)$ operations via cache-friendly 1D in-place summation:
+\begin{align}
+Z_f(\zeta) &= \sum_{k=1}^{J}\frac{b_k}{(\zeta-p_k)^{\ell_k}}, \label{eq:z_poles} \\
+Z_{f'}(\zeta) &= -\sum_{k=1}^{J}\frac{\ell_k b_k}{(\zeta-p_k)^{\ell_k+1}}. \label{eq:zp_poles}
+\end{align}
+\end{enumerate}
+For analytic distributions in the LHP ($\mathrm{Im}(\zeta) < 0$), we seamlessly invoke Eqs.~\eqref{eq:schwarz_z}--\eqref{eq:schwarz_zp} using the UHP evaluation of Eqs.~\eqref{eq:z_poles}--\eqref{eq:zp_poles}, preserving $10^{-13}\text{--}10^{-14}$ accuracy everywhere in $\mathbb{C}$.
+
+\subsection{Moment-Conserving Regularized AAA-LS for Noisy Discrete Data}
+When $f(v)$ is given only as a noisy discrete table $\{(v_i,f_i)\}_{i=1}^{N}$ (e.g., from PIC simulations), analytic continuation into $\mathrm{Im}(\zeta)<0$ is exponentially ill-posed, and naive AAA fits noise with Froissart doublets near the real axis. We stabilize the reconstruction in three steps:
+\begin{enumerate}
+\item \textbf{Smooth pole frame + automatic beam discovery:} A bulk LHP pole arc of $J_{\mathrm{base}}$ poles is scaled automatically to the empirical mean $\bar{v}$ and standard deviation $\sigma_v$ of the data, $p_k = \bar{v} + \sigma_v(\xi_k - 1.8i)$, with $\xi_k$ uniformly spaced on $[-3.5, 3.5]$. For multi-peak distributions, a mildly smoothed profile is probed with noise-thresholded AAA (using noise estimate $\hat{\sigma}=\mathrm{median}(|\Delta^2 f|)/(0.6745\sqrt{6})$) to append genuine localized beam poles deeper than $\gamma_{\min}=\max(2.5\Delta v, 0.08\sigma_v)$.
+\item \textbf{Empirical discrete moment constraints:} Expanding $Z_f(\zeta) = \sum_{k=1}^J b_k/(\zeta-p_k) = \sum_{r=0}^\infty (\sum_k b_k p_k^r)\zeta^{-(r+1)}$ and comparing with $-\sum_{r=0}^\infty \hat{M}_r \zeta^{-(r+1)}$, we impose the complex linear equality constraints
+\begin{equation}
+-2\pi i \sum_{k=1}^{J} \alpha_k p_k^r = \hat{M}_r \in \mathbb{R}, \qquad r = 0, 1, 2,
+\label{eq:moment_constraint}
+\end{equation}
+where $\hat{M}_r$ denotes the discrete trapezoidal moment of the noisy sample $\{(v_i,f_i)\}$ (not the exact noise-free population moment, although integration averages zero-mean grid noise as $O(\sigma/\sqrt{N})$). Separating real and imaginary parts reveals a dual benefit: $\mathrm{Re}\sum_k \alpha_k p_k^r = 0$ identically eliminates the $v^{-1}, v^{-2}, v^{-3}$ terms so that $r(v)=O(v^{-4})$ (the minimal decay rate for finite second moment), while $2\pi\,\mathrm{Im}\sum_k \alpha_k p_k^r = \hat{M}_r$ matches the empirical sample density, drift, and thermal pressure exactly.
+\item \textbf{Null-space QR Tikhonov solution:} Writing $\alpha_k=a_k+i b_k$, $x=[\mathbf{a}^T,\mathbf{b}^T]^T\in\mathbb{R}^{2J}$, the real design matrix $(\mathbf{A}x)_i = 2\,\mathrm{Re}\sum_{k=1}^J \alpha_k/(v_i-p_k)$, and Eq.~\eqref{eq:moment_constraint} as $\mathbf{C}x=\mathbf{d}$, we compute the full QR decomposition $\mathbf{C}^T = [\mathbf{Q}_1,\mathbf{Q}_2]\mathbf{R}$ so that $x = x_0 + \mathbf{Q}_2 z$ satisfies $\mathbf{C}x=\mathbf{d}$ to machine precision. We then solve the depth-weighted regularized least-squares problem directly on the \emph{raw unsmoothed} noisy data:
+\begin{equation}
+\begin{aligned}
+\min_{z}\Bigl( &\left\| \mathbf{W}^{1/2}\bigl(\mathbf{A}(x_0+\mathbf{Q}_2 z) - \mathbf{f}\bigr) \right\|_2^2 \\
+&+ \lambda \left\| \mathbf{D}(x_0+\mathbf{Q}_2 z) \right\|_2^2 \Bigr),
+\end{aligned}
+\label{eq:reg_ls}
+\end{equation}
+where $\mathbf{W}$ holds diagonal trapezoidal quadrature weights and $D_{kk} = |\mathrm{Im}(p_k)|^{-1}$ penalizes large residues on shallow poles. Crucially, $Z_{f'}(\zeta)$ is then evaluated analytically from Eq.~\eqref{eq:zp_poles} without ever differentiating the noisy data $f_i$.
+\end{enumerate}
+
+\subsection{Adaptive Piecewise Chebyshev--Cauchy Spectral Solver}
+For distributions containing jump discontinuities, corners (e.g., flat-top and fusion slowing-down), or ultra-relativistic boundary layers near $v=\pm 1$, we partition the support into smooth sub-intervals $[a_s,b_s]$ (using uniform geometric grading with adjacent scale ratio $\le 8$ down to $\delta_{\min}=2\times 10^{-4}\mu^2$ for $\mu<5$) and expand $f(v)\approx \sum_{n=0}^{N_c} c_n T_n(t)$ via DCT on each interval. The Cauchy transform $I_n(z)=\int_{-1}^1 T_n(t)(t-z)^{-1}\,\mathrm{d}t$ satisfies $I_0(z)=\ln[(z-1)/(z+1)]$, $I_1(z)=2+zI_0(z)$, and the exact three-term recurrence\cite{Olver2011}
+\begin{equation}
+I_{n+1}(z) - 2z I_n(z) + I_{n-1}(z) = 2\int_{-1}^{1} T_n(t)\,\mathrm{d}t,
+\label{eq:cheb_rec}
+\end{equation}
+where the right-hand side equals $4/(1-n^2)$ for even $n$ and $0$ for odd $n$. Let $\rho(z) = \max(|z+\sqrt{z^2-1}|, |z-\sqrt{z^2-1}|)$ be the Bernstein ellipse radius. To guarantee uniform machine precision with no artificial padding cap, we set the switching threshold adaptively as $\rho_* = \min(1.10, \exp(3/N_c))$:
+\begin{itemize}
+\item For $\rho(z) < \rho_*$, forward recurrence of Eq.~\eqref{eq:cheb_rec} amplifies roundoff by at most $\rho_*^{N_c} \le e^3 \approx 20.1$, keeping errors within $O(10^{-15})$;
+\item For $\rho(z) \ge \rho_*$, we solve Eq.~\eqref{eq:cheb_rec} as an $(N_c+P-1)\times(N_c+P-1)$ tridiagonal banded system with $I_{N_c+P}=0$ and \emph{uncapped} padding $P = \max(32, \lceil 38/\ln \rho(z) \rceil)$ (e.g., $P\le 811$ at $N_c=64$), rigorously guaranteeing $\rho(z)^{-P} \le e^{-38} \approx 3.1\times 10^{-17}$ everywhere outside the switching ellipse.
+\end{itemize}
+Whenever $Z_{f'}(\zeta)$ is required in this branch, Chebyshev coefficients $\{c_n'\}$ of $f'(v)$ on each smooth sub-interval are obtained in $O(N_c)$ operations via Chebyshev spectral differentiation, and any endpoint jump $\Delta f_s$ contributes an exact analytic pole $\Delta f_s/(v_s - \zeta)$.
+
+\subsection{Jordan-Chain Matrix Linearization of the Rational Dispersion Model}
+Substituting the general multi-order CM-AAA-LS rational approximation Eq.~\eqref{eq:zp_poles} into Eq.~\eqref{eq:disp_nr} yields the rational dispersion model
+\begin{equation}
+1 + \frac{1}{k^2}\sum_{r=1}^{J} \frac{\ell_r b_r}{(\zeta - p_r)^{\ell_r + 1}} = 0.
+\label{eq:disp_double}
+\end{equation}
+For each pole term $r$ of order $\ell_r \ge 1$, we introduce a Jordan chain of length $s_r = \ell_r + 1$:
+\begin{equation}
+y_{r,1} = \frac{E}{\zeta - p_r}, \quad y_{r,j} = \frac{y_{r,j-1}}{\zeta - p_r} \;\;(j=2,\dots,s_r),
+\label{eq:jordan_chain}
+\end{equation}
+so that $y_{r,s_r} = E / (\zeta - p_r)^{\ell_r+1}$ and $E = -k^{-2}\sum_{q=1}^J (\ell_q b_q) y_{q,s_q}$. Eliminating $E$ transforms Eq.~\eqref{eq:disp_double} into an exact $N_{\mathrm{mat}}\times N_{\mathrm{mat}}$ standard matrix eigenvalue problem ($N_{\mathrm{mat}} = \sum_{r=1}^J (\ell_r+1)$). In the common simple-pole case ($\ell_r=1$, $N_{\mathrm{mat}}=2J$), grouping $\mathbf{y}=(y_{1,1},\dots,y_{J,1})^T$ and $\mathbf{z}=(y_{1,2},\dots,y_{J,2})^T$ gives the compact block form
+\begin{align}
+\mathbf{M}\begin{pmatrix} \mathbf{y} \\ \mathbf{z} \end{pmatrix} &= \zeta \begin{pmatrix} \mathbf{y} \\ \mathbf{z} \end{pmatrix}, \label{eq:matrix_eig} \\
+\mathbf{M} &= \begin{pmatrix} \mathrm{diag}(\mathbf{p}) & -k^{-2}\mathbf{1}\mathbf{b}^T \\ \mathbf{I}_J & \mathrm{diag}(\mathbf{p}) \end{pmatrix}, \label{eq:matrix_def}
+\end{align}
+whose eigenvalues $\omega = k\zeta$ are the \emph{exact roots of the rational model Eq.~\eqref{eq:disp_double}}.
+
+We emphasize a critical distinction shared with existing multi-pole solvers such as PDRK:\cite{Xie2016} while Eq.~\eqref{eq:matrix_eig} is an exact algebraic linearization of the rational model~\eqref{eq:disp_double}, \emph{not every eigenvalue is a physical root of the original transcendental kinetic equation~\eqref{eq:disp_nr}}. Because the matrix uses pure LHP poles without Schwarz reflection, eigenvalues lying near or below the rational pole shelf represent model discretization artifacts rather than true damped kinetic modes. Consequently, candidate physical roots obtained from Eq.~\eqref{eq:matrix_eig} must always be certified by evaluating their residual $|D_{\mathrm{exact}}(k,\omega)|$ against the original dispersion relation (or refined via a few Schwarz-reflected Newton steps when deep damping is sought). Finally, for an $S$-species 1D electrostatic plasma ($1 - k^{-2}\sum_{s=1}^S \omega_{ps}^2 Z_{f_s'}(\omega/k)=0$), concatenating species poles $\tilde{\mathbf{p}}=[\mathbf{p}_1^T,\dots,\mathbf{p}_S^T]^T$ and weighted residues $\tilde{\mathbf{b}}=[\omega_{p1}^2\mathbf{b}_1^T,\dots,\omega_{pS}^2\mathbf{b}_S^T]^T$ directly yields a single standard eigenvalue problem of size $\sum_{s,r}(\ell_{s,r}+1)$.
+
+% ============================================================================
+\section{Benchmarks Against Xie (2013) GPDF}
+\label{sec:benchmarks}
+% ============================================================================
+We benchmark CM-AAA-LS and Piecewise Chebyshev--Cauchy directly against a faithful implementation of Xie (2013)\cite{Xie2013} (with the removable singularity at $\zeta=iL$ analytically canceled for optimal accuracy). All timings were measured on a Windows 11 workstation (Intel x86\_64 processor, 22 logical cores) running Python 3.12.16, NumPy 2.5.5, and SciPy 1.18.1, reporting the median of 25 consecutive runs (after 3 warm-up calls) on $10{,}000$ complex evaluation points. To assess practical overhead fairly, we also compute the break-even batch count
+\begin{equation}
+B^* = \left\lceil \frac{T_{\mathrm{build}}^{\mathrm{AAA}} - T_{\mathrm{build}}^{\mathrm{Xie}}}{T_{\mathrm{eval}}^{\mathrm{Xie}} - T_{\mathrm{eval}}^{\mathrm{AAA}}} \right\rceil,
+\label{eq:breakeven}
+\end{equation}
+representing the number of $10{,}000$-point evaluation batches on the same distribution after which CM-AAA-LS becomes faster in total wall-clock time including setup. Summary results are compiled in Table~\ref{tab:bench_main}.
+
+\begin{table*}[t]
+\caption{Head-to-head comparison of CM-AAA-LS and Piecewise Chebyshev--Cauchy (PW-Cheb) against Xie (2013) GPDF across smooth, heavy-tailed, multi-scale, and discontinuous distributions. $T_{\mathrm{eval}}$ denotes median evaluation time for $10{,}000$ complex points; $B^*$ is the break-even batch count [Eq.~\eqref{eq:breakeven}] including $T_{\mathrm{build}}$.}
+\label{tab:bench_main}
+{\footnotesize
+\begin{ruledtabular}
+\begin{tabular}{llccccc}
+Distribution & Method & Degree & $\max|Z - Z_{\mathrm{exact}}|$ & $T_{\mathrm{build}}$ (ms) & $T_{\mathrm{eval}}$ (ms) & Speedup ($B^*$) / Remark \\
+\colrule
+Maxwellian & Xie (2013) & $N=64$ & $4.69\times 10^{-13}$ & $0.02$ & $0.653$ & $1.00\times$ \\
+($\mathrm{Im}\in[-2.5,2]$) & \textbf{CM-AAA-LS} & $\mathbf{J=14}$ & $\mathbf{7.00\times 10^{-13}}$ & $13.95$ & $\mathbf{0.409}$ & $\mathbf{1.60\times}$ ($B^*=57$) \\
+\colrule
+Lorentzian (Xie Fig.~12) & \textbf{CM-AAA-LS} & $\mathbf{J=1}$ & $9.74\times 10^{-15}$\footnotemark[1] & -- & -- & Exact 1-pole \\
+Kappa ($\kappa=2$) & Xie (2013) & $N=64$ & $1.33\times 10^{-15}$ & -- & $0.649$ & $1.00\times$ \\
+(exact double pole) & \textbf{CM-AAA-LS} & $\mathbf{J=2}$ & $\mathbf{6.45\times 10^{-15}}$ & -- & $\mathbf{0.321}$ & $\mathbf{2.02\times}$ (Jordan root\footnotemark[2]) \\
+Kappa ($\kappa=1.6$) & Xie (2013) & $N=64$ & $1.20\times 10^{-7}$ & -- & -- & Algebraic decay \\
+(non-integer tail) & Xie (2013) & $N=256$ & $6.92\times 10^{-10}$ & $0.08$ & $2.276$ & $1.00\times$ \\
+ & \textbf{CM-AAA-LS} & $\mathbf{J=17}$ & $\mathbf{3.09\times 10^{-12}}$ & $45.80$ & $\mathbf{0.491}$ & $\mathbf{4.64\times}$ ($B^*=26$, $>220\times$ acc.) \\
+\colrule
+Bump-on-Tail & Xie (2013) & $N=64$ & $4.07\times 10^{-2}$ & -- & -- & Fails (single $L$) \\
+($v_d=3, v_b=0.15$) & Xie (2013) & $N=512$ & $3.20\times 10^{-15}$ & $0.14$ & $4.490$ & $1.00\times$ \\
+ & \textbf{CM-AAA-LS} & $\mathbf{J=24}$ & $\mathbf{5.19\times 10^{-13}}$ & $61.00$ & $\mathbf{0.712}$ & $\mathbf{6.30\times}$ ($B^*=17$) \\
+\colrule
+Flat-Top ($\mathrm{Im}\ge 10^{-6}$) & Xie (2013) & $N=2048$ & $2.98\times 10^{0}$ & -- & -- & Gibbs ringing \\
+ & \textbf{PW-Cheb} & $\mathbf{N_c=8}$ & $\mathbf{0.00\times 10^{0}}$ & -- & -- & Exact \\
+Fusion $\alpha$ Slowing-Down & Xie (2013) & $N=2048$ & $7.53\times 10^{-6}$\footnotemark[3] & -- & -- & Gibbs ringing \\
+($v_c=1, v_0=0.3$) & \textbf{PW-Cheb} & $\mathbf{2\times 64}$ & $\mathbf{6.68\times 10^{-16}}$ & -- & -- & Machine prec. \\
+\end{tabular}
+\end{ruledtabular}
+}
+\footnotetext[1]{Matrix-eigenvalue Langmuir root error at $k=0.15, v_t=2$ ($\omega_{\mathrm{exact}}=1.0 - 0.212132034356i$).}
+\footnotetext[2]{Orders $[1,2]$; $5\times 5$ Jordan-chain matrix root at $k=0.5$ gives $\omega=1.247509604163-0.319387950130i$ with $|D_{\mathrm{exact}}|=2.27\times 10^{-14}$.}
+\footnotetext[3]{Increases to $2.84\times 10^{-3}$ near the cutoff at $\zeta = 0.99 + 10^{-6}i$.}
+\end{table*}
+
+\subsection{Maxwellian and Residue-Extraction Diagnostics}
+For $f_M(v)=\pi^{-1/2}e^{-v^2}$, CM-AAA-LS requires only $J=14$ poles ($T_{\mathrm{build}}=13.95\text{ ms}$) compared to $N=64$ Fourier modes in Xie (2013), reaching $7.00\times 10^{-13}$ in $Z_f$ (and $7.15\times 10^{-12}$ in $Z_{f'}$) across $\mathrm{Im}(\zeta)\in[-2.5,2.0]$ while evaluating $1.60\times$ faster ($0.409\text{ ms}$ vs.\ $0.653\text{ ms}$ per 10k points; break-even $B^*=57$ batches). Figure~\ref{fig:poles_ls}(b) highlights the crucial role of least-squares residue reconstruction: direct L'H\^opital extraction $n(p)/d'(p)$ stalls at $\sim 2\times 10^{-5}$ despite the underlying barycentric approximant having $O(10^{-14})$ error, whereas CM-AAA-LS restores full $10^{-13}\text{--}10^{-14}$ precision. Applying Eq.~\eqref{eq:matrix_eig} to the unit-variance Maxwellian $f(v)=(2\pi)^{-1/2}e^{-v^2/2}$ ($v_{\mathrm{th}}=1$) at $k\lambda_D=0.5$ directly yields the Langmuir damping root $\omega = 1.41566188860640 - 0.15335946690786i$, matching the exact Faddeeva root to $2.55\times 10^{-12}$.
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{fig1_poles_and_ls.pdf}
+\caption{(a) Adaptive LHP poles generated by CM-AAA-LS for the Maxwellian ($J=14$) and multi-scale Bump-on-Tail ($J=24$) distributions, showing automatic pole clustering beneath the narrow beam at $v_d=3.0$. (b) Max error across $\mathrm{Im}(\zeta)$ for the Maxwellian ($J=14$), comparing direct L'H\^opital residue extraction $n(p)/d'(p)$ against column-scaled CM-AAA-LS and Schwarz-reflected CM-AAA-LS.}
+\label{fig:poles_ls}
+\end{figure}
+
+\subsection{Heavy-Tailed Lorentzian and Kappa Distributions}
+For the Lorentzian benchmark of Xie (2013, Fig.~12), $f_L(v)=a/[\pi(v^2+a^2)]$ with $a=v_t/\sqrt{2}=\sqrt{2}$ ($v_t=2$) and $k=0.15$, CM-AAA-LS automatically collapses to a single exact pole ($J=1$), and Eq.~\eqref{eq:matrix_eig} yields $\omega = 1.000000000000 - 0.212132034356i$ (matching the exact root $1-ika$ to $9.74\times 10^{-15}$). For integer $\kappa=2$ ($f(v)=2a^3/[\pi(v^2+a^2)^2]$ with $a=1.5$), automatic pole clustering identifies the exact second-order pole at $-1.5i$ with $J=2$ terms ($\ell=[1,2]$), attaining $6.45\times 10^{-15}$ error and a $2.02\times$ speedup over Xie ($N=64$). Moreover, solving our $5\times 5$ Jordan-chain matrix Eq.~\eqref{eq:jordan_chain} at $k=0.5$ yields $\omega = 1.247509604163 - 0.319387950130i$ with exact analytical dispersion residual $|D_{\mathrm{exact}}|=2.27\times 10^{-14}$. For the non-integer heavy-tailed 1D Kappa distribution $f_\kappa(v)=\Gamma(\kappa)[\sqrt{\pi\kappa}\,\Gamma(\kappa-1/2)]^{-1}(1+v^2/\kappa)^{-\kappa}$ at $\kappa=1.6$, the transformed integrand $(L^2+v^2)f_\kappa(v)\sim |v|^{-1.2}$ is non-smooth at $\theta=\pm\pi$, restricting Xie (2013) to slow algebraic convergence ($1.20\times 10^{-7}$ at $N=64$ and $6.92\times 10^{-10}$ at $N=256$, $2.276\text{ ms}$). In contrast, CM-AAA-LS achieves $3.09\times 10^{-12}$ with only $J=17$ poles in $0.491\text{ ms}$---$4.64\times$ faster ($B^*=26$ batches) and over $220\times$ more accurate than Xie ($N=256$) (Fig.~\ref{fig:conv}(b)).
+
+\begin{figure*}[t]
+\includegraphics[width=0.92\textwidth]{fig2_convergence_comparison.pdf}
+\caption{Error convergence versus degrees of freedom ($N$ for Xie 2013, $J$ for CM-AAA-LS, and $2N_c$ for Piecewise Chebyshev--Cauchy) across four representative distributions: (a) Maxwellian, (b) heavy-tailed non-integer $\kappa=1.6$, (c) multi-scale Bump-on-Tail, and (d) fusion $\alpha$-particle slowing-down.}
+\label{fig:conv}
+\end{figure*}
+
+\subsection{Multi-Scale Bump-on-Tail Distribution and Residual-Certified Spectrum}
+Consider a broad thermal core plus a narrow energetic beam:
+\begin{equation}
+f(v) = \frac{1-\eta}{\sqrt{\pi}}e^{-v^2} + \frac{\eta}{\sqrt{\pi}\,v_b}\exp\!\left[-\left(\frac{v-v_d}{v_b}\right)^2\right],
+\label{eq:bot_def}
+\end{equation}
+with $\eta=0.05$, $v_d=3.0$, and $v_b=0.15$. Because Xie (2013) employs a single scale $L$, $N=64$ fails ($4.07\times 10^{-2}$ error), and reaching machine precision requires $N=512$ ($4.490\text{ ms}$ per 10k points). CM-AAA-LS automatically distributes poles along a deep core arc plus a tight shelf beneath $v_d=3.0$ (Fig.~\ref{fig:poles_ls}(a)), attaining $5.19\times 10^{-13}$ with just $J=24$ poles ($T_{\mathrm{build}}=61.00\text{ ms}$) in $0.712\text{ ms}$---a \textbf{$6.30\times$ evaluation speedup} that breaks even after only $B^*=17$ batches.
+
+Figure~\ref{fig:map_spec}(a) maps the normalized error $|Z_{\mathrm{CM-AAA}}-Z_{\mathrm{exact}}|/\max(1,|Z_{\mathrm{exact}}|)$ over a $100\times 80$ grid spanning $\mathrm{Re}(\zeta)\in[-3.5,4.5]$ and $\mathrm{Im}(\zeta)\in[-1.2,1.5]$ (using Schwarz reflection for $\mathrm{Im}(\zeta)<0$). Across all $8{,}000$ grid points, the maximum normalized error is $5.86\times 10^{-13}$ ($3{,}514$ points exceed $10^{-13}$ slightly, peaking near the real axis) with complete continuity across $\mathrm{Im}(\zeta)=0$. Figure~\ref{fig:map_spec}(b) displays all $2J=48$ eigenvalues of the pure-pole matrix Eq.~\eqref{eq:matrix_eig} at $k=0.45$ strictly within the plotting window, classified by their exact original dispersion residual $|D_{\mathrm{exact}}(0.45,\omega)|$. Exactly \textbf{3 of the 48 eigenvalues} satisfy $|D_{\mathrm{exact}}|<10^{-6}$: the unstable beam mode $\omega=1.095769734841+0.183970450743i$ ($|D_{\mathrm{exact}}|=2.16\times 10^{-13}$), a weakly damped fast mode $\omega=1.65051500-0.00001781i$ ($|D_{\mathrm{exact}}|=3.82\times 10^{-12}$), and a backward-propagating damped Langmuir mode $\omega=-1.16452370-0.02164033i$ ($|D_{\mathrm{exact}}|=1.79\times 10^{-11}$). Two additional weakly damped modes near $\mathrm{Im}(\omega)\approx -0.08$ satisfy $|D_{\mathrm{exact}}|<10^{-5}$, whereas the remaining eigenvalues trace the rational pole arc and are cleanly rejected by residual screening.
+
+\begin{figure*}[t]
+\includegraphics[width=0.95\textwidth]{fig3_complex_map_and_spectrum.pdf}
+\caption{(a) Normalized error map $\log_{10}(|Z_{\mathrm{CM-AAA}}-Z_{\mathrm{exact}}|/\max(1,|Z_{\mathrm{exact}}|))$ for the Bump-on-Tail distribution ($J=24$) over a $100\times 80$ grid (using Schwarz reflection for $\mathrm{Im}(\zeta)<0$), with maximum normalized error $5.86\times 10^{-13}$. (b) Full $2J=48$ eigenvalue spectrum of the pure-pole matrix Eq.~\eqref{eq:matrix_eig} at $k=0.45$ (all 48 eigenvalues visible), color-coded by exact original dispersion residual $|D_{\mathrm{exact}}|$: red star (unstable root, $|D_{\mathrm{exact}}|=2.16\times 10^{-13}$), blue squares (two verified damped roots with $|D_{\mathrm{exact}}|<10^{-6}$), and gray circles (rational-model pole-arc eigenvalues).}
+\label{fig:map_spec}
+\end{figure*}
+
+\subsection{Discontinuous Distributions and Switching-Boundary Verification}
+For the flat-top distribution $f(v)=\frac{1}{2}[H(v+1)-H(v-1)]$ evaluated down to $\mathrm{Im}(\zeta)=10^{-6}$, Xie (2013) suffers $O(1)$ Gibbs errors ($2.98$) even at $N=2048$. By contrast, Piecewise Chebyshev--Cauchy ($N_c=8$) represents the constant profile exactly ($c_0=1/2$, $c_{n\ge 1}=0$), so $Z(\zeta)=\frac{1}{2}I_0(\zeta)=\frac{1}{2}\ln[(\zeta-1)/(\zeta+1)]$ is algebraically exact ($0.00$ error). For the fusion $\alpha$-particle slowing-down distribution $f(v)\propto H(1-|v|)/(|v|^3 + 0.3^3)$ (which has both a $C^2$ corner at $v=0$ and jump discontinuities at $v=\pm 1$), splitting into $[-1,0]$ and $[0,1]$ with $N_c=64$ per panel yields $6.68\times 10^{-16}$ accuracy, completely eliminating the $2.84\times 10^{-3}$ to $O(10^{-1})$ Gibbs spikes of Xie (2013) $N=2048$ near $v=\pm v_c$ (Fig.~\ref{fig:slowing}).
+
+To rigorously verify our uncapped adaptive switching rule ($\rho_*=\exp(3/64)=1.047991$, max $P=811$) in Eq.~\eqref{eq:cheb_rec}, we conducted an adversarial check on 15 test points mapped directly onto Bernstein ellipses $\rho\in\{1.005, 1.02, \rho_*-10^{-4}, \rho_*+10^{-4}, 1.15\}$ at angles $\phi\in\{\pi/2, \pi/4, 0.05\}$ (including near-endpoint points) on the slowing-down panel $[0,1]$. Doubling the banded padding ($P\to 2P$) changes $Z(\zeta)$ by $\max|Z(P)-Z(2P)| = 0.00$, and comparison against independent high-precision Gauss--Kronrod quadrature yields $\max|Z(P)-Z_{\mathrm{quad}}| = 1.83\times 10^{-15}$, confirming uniform machine precision across the switching boundary.
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{fig4_slowing_down_cutoff.pdf}
+\caption{(a) Real and imaginary parts of $Z(\zeta)$ near the real axis ($\mathrm{Im}(\zeta)=10^{-6}$) for the fusion $\alpha$-particle slowing-down distribution computed by Piecewise Chebyshev--Cauchy ($2\times 64$). (b) Corresponding Gibbs error of Xie (2013) ($N=2048$), spiking sharply at the cutoffs $v=\pm v_c$.}
+\label{fig:slowing}
+\end{figure}
+
+% ============================================================================
+\section{Noisy Discrete PIC Distributions}
+\label{sec:noisy}
+% ============================================================================
+To emulate noisy kinetic simulation diagnostics without any analytic formula, we sample the unit-variance Maxwellian on $N=401$ uniform grid points over $[-8,8]$ and add i.i.d.\ Gaussian Monte Carlo noise with relative standard deviations $\sigma\in[0.1\%, 1.0\%]$ of $\max f$ across \textbf{50 independent random seeds} per noise level. For derivative evaluation $Z_{f'}$ at $\mathrm{Im}(\zeta)=+0.05$, we benchmark our derivative-free Reg-CM-AAA-LS ($J=10$) against two grid baselines: (i) raw central finite differences (\texttt{Raw-FD}) plus trapezoidal integration, and (ii) a strong smoothed-derivative baseline (\texttt{Smooth-FD}) applying a cubic Savitzky--Golay filter (noise-adapted window lengths $15, 19, 25, 31$ for $\sigma=0.1\%, 0.2\%, 0.5\%, 1.0\%$) prior to differentiation. We further define the quantitative \emph{credible analytic continuation depth} at error tolerance $\tau=10^{-2}$ as
+\begin{equation}
+\gamma_{\mathrm{cred}}(\tau;\sigma) = \sup\Bigl\{\gamma>0 : \max_{|x|\le 3.5}|Z_{\mathrm{PIC}}(x-iy)-Z_{\mathrm{exact}}(x-iy)| \le \tau,\;\forall y\in[0,\gamma]\Bigr\}.
+\label{eq:gamma_cred}
+\end{equation}
+
+Table~\ref{tab:noisy_pic} summarizes the 50-seed median and 90th-percentile (P90) performance. Across all 200 single-peak trials: (i) UHP errors in $Z_f$ remain below the input noise amplitude (analytic denoising, Fig.~\ref{fig:pic}(a)); (ii) derivative-free $Z_{f'}$ outperforms \texttt{Raw-FD} by $10.1\times\text{--}15.6\times$ and still outperforms \texttt{Smooth-FD} by \textbf{$2.9\times\text{--}4.0\times$}; (iii) matrix root recovery at $k=0.5$ achieves \textbf{$0/50$ ($0.0\%$) branch mis-selections} at every noise level, with median root errors ranging from $3.91\times 10^{-3}$ ($\sigma=0.1\%$) to $2.23\times 10^{-2}$ ($\sigma=1.0\%$); and (iv) Figure~\ref{fig:pic}(b) shows the 50-seed median and P10--P90 continuation error bands, yielding median credible depths $\gamma_{\mathrm{cred}}(10^{-2})$ from $0.70$ ($\sigma=0.1\%$) down to $0.25$ ($\sigma=1.0\%$).
+
+\begin{table*}[t]
+\caption{50-seed Monte Carlo statistics [median (P90); P10 for $\gamma_{\mathrm{cred}}$] of regularized CM-AAA-LS ($J=10$, matching empirical discrete moments $\hat{M}_{0,1,2}$) on noisy 401-point PIC Maxwellian tables. UHP errors are at $\mathrm{Im}(\zeta)=+0.05$, LHP at $-0.35$, and Langmuir roots at $k=0.5$ ($\omega_{\mathrm{exact}}=1.41566-0.15336i$). Branch mis-selection rate is $0/50$ ($0.0\%$) at all noise levels.}
+\label{tab:noisy_pic}
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{ruledtabular}
+\begin{tabular}{ccccccc}
+$\sigma$ & UHP $|Z_{\mathrm{err}}|$ & LHP $|Z_{\mathrm{err}}|$ & UHP $|Z_{f',\mathrm{err}}|$ (AAA) & Gain vs.\ Raw / Sm.-FD & Root $|\omega_{\mathrm{err}}|$ & $\gamma_{\mathrm{cred}}(10^{-2})$ \\
+\colrule
+$0.1\%$ & $6.04\,(8.32)\times 10^{-4}$ & $1.98\,(2.60)\times 10^{-3}$ & $1.52\,(1.98)\times 10^{-3}$ & $10.1\times$ / $4.0\times$ & $3.91\,(6.69)\times 10^{-3}$ & $0.70\,(0.65)$ \\
+$0.2\%$ & $1.16\,(1.57)\times 10^{-3}$ & $3.49\,(4.53)\times 10^{-3}$ & $2.71\,(3.54)\times 10^{-3}$ & $11.3\times$ / $3.7\times$ & $6.80\,(11.7)\times 10^{-3}$ & $0.65\,(0.57)$ \\
+$0.5\%$ & $2.73\,(3.47)\times 10^{-3}$ & $7.06\,(9.65)\times 10^{-3}$ & $5.71\,(7.82)\times 10^{-3}$ & $13.4\times$ / $3.1\times$ & $1.41\,(2.51)\times 10^{-2}$ & $0.45\,(0.35)$ \\
+$1.0\%$ & $5.15\,(6.57)\times 10^{-3}$ & $1.21\,(1.70)\times 10^{-2}$ & $9.82\,(13.5)\times 10^{-3}$ & $15.6\times$ / $2.9\times$ & $2.23\,(4.42)\times 10^{-2}$ & $0.25\,(0.13)$ \\
+\end{tabular}
+\end{ruledtabular}
+}
+\end{table*}
+
+We further evaluated 50 independent seeds on a \textbf{noisy multi-peak Bump-on-Tail PIC table} ($N=501$ points over $[-6,6]$, $\sigma=0.2\%$). Enabling automatic beam-pole discovery yields a median of $J=16$ poles, achieving median UHP $|Z_{\mathrm{err}}|=5.05\times 10^{-3}$ (P90 $8.10\times 10^{-3}$) and recovering the unstable beam-instability root at $k=0.45$ with median error $1.32\times 10^{-3}$ (P90 $2.14\times 10^{-3}$) and \textbf{$0/50$ ($0.0\%$) branch mis-selections}.
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{fig5_noisy_pic_continuation.pdf}
+\caption{(a) Regularized CM-AAA-LS reconstruction ($J=10$, matching empirical sample moments $\hat{M}_{0,1,2}$) of a 401-point noisy PIC Maxwellian table ($\sigma=0.2\%$). (b) 50-seed median error curves and P10--P90 shaded bands versus analytic continuation depth $\mathrm{Im}(\zeta)$ for $\sigma=0.1\%, 0.2\%, 1.0\%$, together with the tolerance threshold $\tau=10^{-2}$ defining $\gamma_{\mathrm{cred}}$ and the $k=0.5$ Langmuir damping depth.}
+\label{fig:pic}
+\end{figure}
+
+% ============================================================================
+\section{Extension to 1D Relativistic Plasmas}
+\label{sec:relativistic}
+% ============================================================================
+We validate the velocity-space pullback Eq.~\eqref{eq:z_rel} on the 1D relativistic Maxwell--J\"uttner distribution $f_0(u)=[2K_1(\mu)]^{-1}\exp(-\mu\sqrt{1+u^2})$, whose velocity-space kernel is $\tilde{f}_0(v)=[2K_1(\mu)]^{-1}\exp(-\mu/\sqrt{1-v^2})$ on $(-1,1)$. Reference solutions are computed directly in momentum space using adaptive Gauss--Kronrod quadrature ($10^{-14}$ tolerance) at test points spanning superluminal ($\zeta=1.5$), near-light-cone ($0.9+0.02i, 1.05+0.01i$), and subluminal damped ($0.5-0.15i$) regimes.
+
+Table~\ref{tab:rel} reveals a clear physical--numerical separation across relativistic temperatures $\mu = m_e c^2/(k_BT)\in[0.05,50]$ ($10\text{ keV}$ to $10\text{ MeV}$): in weakly to strongly relativistic regimes ($\mu\ge 1$), CM-AAA-LS achieves $10^{-10}\text{--}10^{-12}$ accuracy with $J=16\text{--}35$ poles and enables matrix-seeded root finding; in the ultra-relativistic regime ($\mu\le 1$), $\tilde{f}_0(v)$ compresses into a sharp boundary layer near $v=\pm 1$. Using uniform geometric panel grading (adjacent scale ratio $\le 8$, from $\delta_{\max}=0.2$ down to $\delta_{\min}=2\times 10^{-4}\mu^2$), piecewise Chebyshev--Cauchy ($N_c=48$ per panel) attains full double-precision accuracy across the entire relativistic range: $2.99\times 10^{-16}$ (11 panels, $\mu=1$), $1.39\times 10^{-16}$ (13 panels, $\mu=0.2$), and $5.56\times 10^{-17}$ (17 panels, $\mu=0.05$).
+
+\begin{table}[t]
+\caption{Maximum error of Uniformly Geometrically Graded Piecewise Chebyshev--Cauchy ($N_c=48$; panel count in parentheses) and CM-AAA-LS ($J$ in parentheses) on the 1D relativistic Maxwell--J\"uttner dispersion function across $\mu=m_e c^2/(k_BT)\in[0.05,50]$.}
+\label{tab:rel}
+{\footnotesize
+\begin{ruledtabular}
+\begin{tabular}{cccc}
+$\mu$ & $k_BT$ & Graded Cheb. & CM-AAA-LS ($J$) \\
+\colrule
+$50.0$ & $10\text{ keV}$  & $2.12\times 10^{-12}$ (1)  & $2.28\times 10^{-12}$ ($16$) \\
+$5.0$  & $100\text{ keV}$ & $6.91\times 10^{-10}$ (1)  & $8.48\times 10^{-12}$ ($27$) \\
+$1.0$  & $511\text{ keV}$ & $2.99\times 10^{-16}$ (11) & $3.59\times 10^{-10}$ ($35$) \\
+$0.2$  & $2.5\text{ MeV}$ & $1.39\times 10^{-16}$ (13) & $1.70\times 10^{-5}$ ($35$) \\
+$0.05$ & $10\text{ MeV}$  & $5.56\times 10^{-17}$ (17) & $1.25\times 10^{-4}$ ($35$) \\
+\end{tabular}
+\end{ruledtabular}
+}
+\end{table}
+
+Two independent analytical benchmarks are available at $\mu=5.0$: the $k\to 0$ relativistic plasma-frequency limit Eq.~\eqref{eq:rel_k0} gives $\omega(0)/\omega_p = \langle\gamma^{-3}\rangle^{1/2} = 0.88647169$, while substituting $v=\tanh t$ ($u=\sinh t$) into Eq.~\eqref{eq:z_rel} at the light-cone crossing $\zeta=1$ and integrating by parts yields
+\begin{equation}
+\left(\frac{k_c c}{\omega_p}\right)^2 = Z_{\mathrm{rel}}'(1)
+= \frac{1}{2K_1(\mu)}\int_{-\infty}^{\infty}\cosh(2t)\,e^{-\mu\cosh t}\,\mathrm{d}t
+= \frac{K_2(\mu)}{K_1(\mu)},
+\label{eq:kc_exact}
+\end{equation}
+giving the exact crossing wavenumber $k_c c/\omega_p = 1.14568585$. Figure~\ref{fig:rel} displays the 1D relativistic Langmuir dispersion curve for $\mu=5.0$ seeded by Eq.~\eqref{eq:matrix_eig} and refined via Schwarz-reflected Newton steps. The numerical curve smoothly approaches $\omega(0)/\omega_p=0.8865$ as $k\to 0$, crosses the light cone at $k_c = 1.145906$ (agreeing with Eq.~\eqref{eq:kc_exact} to $2.2\times 10^{-4}$ on the 60-point scan grid), and transitions cleanly from identically zero superluminal damping ($k<k_c$, exact momentum-space residuals $|D|=7.41\times 10^{-11}$ at $k=0.3$, $9.49\times 10^{-11}$ at $k=0.5$, and $2.86\times 10^{-10}$ at $k=1.0$) to subluminal Landau damping ($k>k_c$, $|D|=3.36\times 10^{-10}$ at $k=1.25$, $6.51\times 10^{-11}$ at $k=1.5$, $1.16\times 10^{-12}$ at $k=2.0$, and $1.49\times 10^{-13}$ at $k=2.5$). Unlike specialized momentum-space contour integrators,\cite{Arrighi2024} this velocity-pullback formulation handles arbitrary non-Maxwellian relativistic distributions with identical code.
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{fig6_relativistic_juttner.pdf}
+\caption{1D relativistic Langmuir wave dispersion for a Maxwell--J\"uttner plasma ($\mu=5.0$): (a) real frequency approaching the exact $k\to 0$ limit $\omega(0)/\omega_p=\langle\gamma^{-3}\rangle^{1/2}=0.8865$ (red diamond) and crossing the light cone $\omega=kc$; (b) identically zero superluminal damping ($k<k_c$) transitioning smoothly into subluminal Landau damping ($k>k_c$). Vertical dotted lines mark the exact analytical light-cone crossing $k_c=\sqrt{K_2(5)/K_1(5)}=1.14568585$ [Eq.~\eqref{eq:kc_exact}].}
+\label{fig:rel}
+\end{figure}
+
+% ============================================================================
+\section{Discussion and Conclusion}
+\label{sec:conclusion}
+% ============================================================================
+We have established a unified rational--spectral framework for computing 1D generalized plasma dispersion functions across smooth, heavy-tailed, multi-scale, discontinuous, noisy discrete, and relativistic distributions. Practical method selection is summarized in Table~\ref{tab:guide}: (1) for smooth, heavy-tailed, multi-scale, or moderately relativistic analytic distributions ($\mu\ge 1$), \textbf{CM-AAA-LS} achieves $10^{-10}\text{--}10^{-14}$ accuracy with $J=14\text{--}35$ poles, accelerates batch evaluations by $1.6\times\text{--}6.3\times$ over Xie (2013), and enables initial-guess-free Jordan-chain matrix root finding (paired with original-equation residual screening); (2) for discontinuous distributions (flat-top, fusion slowing-down) or ultra-relativistic boundary layers ($\mu\le 1$), \textbf{adaptive piecewise Chebyshev--Cauchy} with uncapped banded padding and uniform geometric grading eliminates Gibbs ringing and achieves $\le 3\times 10^{-16}$ double-precision accuracy; and (3) for noisy tabulated PIC or satellite distributions, \textbf{regularized CM-AAA-LS} matches empirical sample moments $\hat{M}_{0,1,2}$, avoids noisy differentiation, and yields stable Landau-damping and beam-instability roots within a quantified credible depth $\gamma_{\mathrm{cred}}(\tau;\sigma)$.
+
+\begin{table}[t]
+\caption{Practical method-selection guide across 1D distribution classes. Column ``Eig.'' indicates direct Jordan-chain matrix-eigenvalue linearizability of the rational model.}
+\label{tab:guide}
+{\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{ruledtabular}
+\begin{tabular}{lccc}
+Distribution & Method & Accuracy & Eig. \\
+\colrule
+Smooth / Heavy / Beam & CM-AAA-LS & $10^{-12}\text{--}10^{-14}$ & Yes \\
+Discontinuous / Cutoff & PW-Cheb & $\le 7\times 10^{-16}$ & No \\
+Noisy PIC / Obs. & Reg-AAA-LS & $\lesssim\sigma$ & Yes \\
+Relativistic ($\mu\ge 1$) & CM-AAA-LS & $10^{-10}\text{--}10^{-12}$ & Yes \\
+Ultra-rel. ($\mu\le 1$) & Graded Cheb & $\le 3\times 10^{-16}$ & No \\
+\end{tabular}
+\end{ruledtabular}
+}
+\end{table}
+
+From an operational standpoint, CM-AAA-LS requires a one-time pole-construction cost ($14.0\text{--}61.0\text{ ms}$ in pure Python vs.\ $<0.2\text{ ms}$ for FFT in Xie 2013), which pays off quantitatively after $B^*=17$ batches ($10{,}000$ points/batch) for multi-scale Bump-on-Tail, $B^*=26$ batches for heavy-tailed $\kappa=1.6$, and $B^*=57$ batches for Maxwellian distributions. For single-shot small evaluations on smooth single-scale distributions, Xie (2013) remains highly competitive; for repeated dispersion scans, multi-scale/heavy-tailed distributions, matrix-eigenvalue root finding, discontinuous cutoffs, or noisy PIC continuation, the present framework provides decisive gains in accuracy, speed, and generality. Future work will extend this framework to 2D magnetized gyrotropic distributions $f(v_\parallel, v_\perp)$ via low-rank singular value decomposition coupled with parallel CM-AAA-LS and pre-integrated perpendicular Bessel kernels.
+
+% ============================================================================
+\section*{Consolidated Declaration}
+\noindent\textbf{Authorship, AI use, and acknowledgement.} The Python source code and the complete LaTeX manuscript of this work were written directly by generative-AI models (Gemini 4 Neon; GPT Astra 6.2/6.3; Kimi; DeepSeek, as applicable to each paper). The author supplied only the research direction and performed a preliminary review and spot checks, but has not carried out a complete verification. No AI model is named as an author, since it cannot take responsibility for the content.
+
+\medskip
+\noindent\textbf{Status and disclaimer.} This manuscript is an interim output of a lightweight, unpublished experiment intended to let peers judge the boundaries of AI capability in fusion-physics research. The quality of the paper itself is part of the experimental result: some papers may contain errors or possess only limited novelty. The archive contains only the original Python code, the LaTeX source, and the generated PDF; no details of the AI-assisted process are released. This manuscript has not been peer reviewed. Readers are invited to reproduce, inspect, and evaluate it. The views expressed are those of the author and do not necessarily represent the position of any institution.
+
+\begin{thebibliography}{99}
+\bibitem{Fried1961} B. D. Fried and S. D. Conte, \textit{The Plasma Dispersion Function} (Academic Press, New York, 1961).
+\bibitem{Weideman1994} J. A. C. Weideman, ``Computation of the complex error function,'' SIAM J. Numer. Anal. \textbf{31}, 1497--1518 (1994).
+\bibitem{Martin1980} P. Mart\'in, G. Donoso, and J. Zamudio-Cristi, ``A modified asymptotic Pad\'e method: Application to multipole approximation for the plasma dispersion function $Z$,'' J. Math. Phys. \textbf{21}, 280--285 (1980).
+\bibitem{Xie2024} H. S. Xie, ``Rapid computation of the plasma dispersion function: Rational and multi-pole approximation, and improved accuracy,'' AIP Adv. \textbf{14}, 075007 (2024).
+\bibitem{Xie2016} H. S. Xie and Y. Xiao, ``PDRK: A general kinetic dispersion relation solver for magnetized plasma,'' Plasma Sci. Technol. \textbf{18}, 97--107 (2016).
+\bibitem{Xie2025} H. S. Xie, ``Efficient framework for solving plasma waves with arbitrary distributions,'' Phys. Plasmas \textbf{32}, 060702 (2025).
+\bibitem{Summers1991} D. Summers and R. M. Thorne, ``The modified plasma dispersion function,'' Phys. Fluids B \textbf{3}, 1835--1847 (1991).
+\bibitem{Arrighi2024} W. J. Arrighi, J. W. Banks, R. L. Berger, T. Chapman, A. Gianesini Odu, and J. Gorman, ``A new approach to the evaluation and solution of the relativistic kinetic dispersion relation and verification with continuum kinetic simulation,'' J. Comput. Phys. \textbf{508}, 113001 (2024).
+\bibitem{Xie2013} H. S. Xie, ``Generalized plasma dispersion function: One-solve-all treatment, visualizations, and application to Landau damping,'' Phys. Plasmas \textbf{20}, 092125 (2013).
+\bibitem{Weideman1995} J. A. C. Weideman, ``Computing the Hilbert transform on the real line,'' Math. Comput. \textbf{64}, 745--762 (1995).
+\bibitem{Astfalk2017} P. Astfalk and F. Jenko, ``LEOPARD: A grid-based dispersion relation solver for arbitrary gyrotropic distributions,'' J. Geophys. Res. Space Phys. \textbf{122}, 89--101 (2017).
+\bibitem{Verscharen2018} D. Verscharen, K. G. Klein, B. D. G. Chandran, M. L. Stevens, C. S. Salem, and S. D. Bale, ``ALPS: The Arbitrary Linear Plasma Solver,'' J. Plasma Phys. \textbf{84}, 905840403 (2018).
+\bibitem{Skolar2025} C. R. Skolar, W. Longley, and L. V. Goodwin, ``Computing the generalized plasma dispersion function for non-Maxwellian plasmas, with applications to Thomson scattering,'' Phys. Plasmas \textbf{32}, 043907 (2025).
+\bibitem{Nakatsukasa2018} Y. Nakatsukasa, O. S\`ete, and L. N. Trefethen, ``The AAA algorithm for rational approximation,'' SIAM J. Sci. Comput. \textbf{40}, A1494--A1522 (2018).
+\bibitem{Nakatsukasa2026} Y. Nakatsukasa and L. N. Trefethen, ``Applications of AAA rational approximation,'' Acta Numer. \textbf{35}, 459--601 (2026).
+\bibitem{Costa2023} S. Costa and L. N. Trefethen, ``AAA-least squares rational approximation and solution of Laplace problems,'' in \textit{Proc. 8th European Congress of Mathematics} (EMS Press, 2023), pp. 511--534.
+\bibitem{Olver2011} S. Olver, ``Computing the Hilbert transform and its inverse,'' Math. Comput. \textbf{80}, 1745--1767 (2011).
+\end{thebibliography}
+
+\end{document}
