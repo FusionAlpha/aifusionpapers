@@ -2,6 +2,23 @@
 
 > The following are manuscript-reported results, not peer reviewed. Numbers are traceable to each study's `results_summary*.txt`, `data/`, or plotting scripts.
 
+## Per-study summaries (中文 / English)
+
+Each study directory contains a `SUMMARY.md` with a concise technical-progress-and-results brief in both Chinese and English:
+
+| # | Study | Chinese / English summary |
+|---:|---|---|
+| 01 | `gssolution` | [SUMMARY.md](../Dec2026/gssolution/SUMMARY.md) |
+| 02 | `stellaxis` | [SUMMARY.md](../Dec2026/stellaxis/SUMMARY.md) |
+| 03 | `gpdfnew` | [SUMMARY.md](../Dec2026/gpdfnew/SUMMARY.md) |
+| 04 | `neonew` | [SUMMARY.md](../Dec2026/neonew/SUMMARY.md) |
+| 05 | `mgk0d` | [SUMMARY.md](../Dec2026/mgk0d/SUMMARY.md) |
+| 06 | `gammxh` | [SUMMARY.md](../Dec2026/gammxh/SUMMARY.md) |
+| 07 | `rzonalf` | [SUMMARY.md](../Dec2026/rzonalf/SUMMARY.md) |
+| 08 | `stoxb1d` | [SUMMARY.md](../Dec2026/stoxb1d/SUMMARY.md) |
+| 09 | `fastvde` | [SUMMARY.md](../Dec2026/fastvde/SUMMARY.md) |
+| 10 | `mh2dfrc` | [SUMMARY.md](../Dec2026/mh2dfrc/SUMMARY.md) |
+
 ## Summary table
 
 | # | Code | Area | Method | Main reported result | Explicitly stated limitation |
