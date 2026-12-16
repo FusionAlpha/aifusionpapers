@@ -1,61 +1,129 @@
-# AIFusionPapers: AI in Fusion Physics Research
+<div align="center">
 
-## The December 2026 experiment (Dec 09th - Dec 15th)
+<img src="assets/banner.svg" alt="AIFusionPapers" width="100%">
 
-How far can generative AI take a fusion physics problem if a researcher supplies the initial direction? In this first FusionAlpha experiment, we asked AI systems to develop physical models, devise numerical algorithms, and look for physical effects that might warrant further investigation.
+[![status](https://img.shields.io/badge/status-interim%20results-00b4d8?style=flat-square)](docs/reproducibility.md)
+[![studies](https://img.shields.io/badge/studies-10-0077b6?style=flat-square)](docs/results.md)
+[![period](https://img.shields.io/badge/period-2026.12.09--15-03045e?style=flat-square)](CHANGELOG.md)
+[![co-authorship](https://img.shields.io/badge/AI%20%C3%97%20expert-human-90e0ef?style=flat-square)](docs/methodology.md)
+[![license](https://img.shields.io/badge/license-Apache--2.0%20%2F%20CC--BY--4.0-555555?style=flat-square)](LICENSE)
 
-We chose ten problems spanning analytic theory, computational physics, and applications to fusion devices. Each was narrow enough for a specialist to examine the main argument or calculation in detail. Together, they test different aspects of research, from finding an analytic solution to explaining why a numerical prediction changes when a physical approximation is relaxed.
+</div>
 
-The human researcher selected the topics, read the drafts, and performed spot checks. Generative AI systems developed the analyses and wrote the research code and English manuscripts. The goal was to produce work of the standard expected by mainstream plasma physics journals. How closely each study approaches that standard is itself part of the experiment.
+---
 
-**The ten manuscripts in `Dec2026` are preserved as interim research results.** They have not been peer reviewed. The derivations, numerical results, references, and claims of originality have not been fully verified. The summaries below describe what the manuscripts report, including several cases where a model falls short.
+## In one sentence
 
-## The ten manuscripts
+**10 fusion-theory studies in 7 days.** A human expert defined the problems and designed the workflow; AI systems produced the models, numerical implementations, and English manuscripts. An auditable case study of how the research paradigm is being reshaped.
 
-### Equilibria and magnetic geometry
+> This is not a preprint collection. It is a controlled experiment: **what happens to research throughput when expert cognition finds the problems, a workflow constrains the process, and advanced models execute?**
 
-#### 01 · A new family of fast analytic solutions to the generalized Grad–Shafranov equation
+## The core claim
 
-`gssolution` — The study constructs analytic building blocks for tokamak equilibria using a five-dimensional Laplacian mapping and special functions evaluated at discrete separation constants. It combines these solutions to fit shaped plasma boundaries, including configurations with an X-point and vanishing edge current. Tracing the resulting magnetic surfaces provides a separate check on boundary accuracy beyond the residual of the equilibrium equation.
+| | Classical paradigm | This experiment |
+|---|---|---|
+| Problem discovery | Literature gaps; months to years | Expert-targeted; days |
+| Execution | Human performs derivations, coding, and writing | AI executes; human steers and spot-checks |
+| Validation | Peer review before release | Interim results released for community checking |
+| Negative results | Often unpublished | Preserved and labeled as workflow input |
+| Iteration unit | One paper | One reproducible artifact |
 
-#### 02 · Near-axis spectral theory of effective ripple in quasisymmetric stellarators
+Three levers, none optional: **expert cognition** (what matters, what is wrong), **workflow** (repeatable decomposition and checks), **advanced models** (compress derivation and implementation). See [thesis](docs/thesis.md) and [methodology](docs/methodology.md).
 
-`stellaxis` — The paper relates small departures from magnetic symmetry to effective ripple, a measure of neoclassical transport in stellarators. It predicts different radial scalings depending on whether second- or third-order symmetry breaking dominates. In a three-dimensional vacuum calculation, the design favored by second-order theory loses its advantage at finite radius. The analysis traces this reversal to higher-order magnetic field harmonics.
+## Key numbers
 
-### Kinetic theory and transport algorithms
+| Dimension | Value |
+|---|---|
+| Research window | **7 days** (2026-12-09 → 12-15) |
+| Output | **10** complete manuscripts + runnable code, data, and figures |
+| Coverage | **4 areas**: equilibria & geometry; kinetic theory & transport; shaping, oscillations & flows; wave heating, stability & plasma dynamics |
+| Human role | Topic selection, manuscript review, spot checks; derivations and code generated by AI |
+| Review status | Not peer reviewed. Derivations, numbers, references, and originality claims not fully verified |
 
-#### 03 · Adaptive Rational Approximation for Generalized Plasma Dispersion Functions and Matrix-Eigenvalue Dispersion Solvers
+## The ten studies
 
-`gpdfnew` — The study develops methods for calculating wave frequencies and damping when particle velocities do not follow a Maxwellian distribution. It combines adaptive pole selection and least-squares fitting to turn a dispersion relation into a matrix eigenvalue problem. Separate tests address distributions with sharp cutoffs and examine how noise in sampled data limits the recovery of damped waves.
+| # | Area | Code | Reported finding | Entry |
+|---:|---|---|---|---|
+| 01 | Equilibria & geometry | `gssolution` | New analytic family for the generalized Grad–Shafranov equation via a 5D Laplacian mapping; fits shaped boundaries with X-points and zero edge current | [PDF](Dec2026/gssolution/gssolution261215.pdf) · [Solver](Dec2026/gssolution/gs_unified_solver.py) |
+| 02 | Equilibria & geometry | `stellaxis` | Near-axis spectral theory of effective ripple in quasisymmetric stellarators; the second-order-favored design loses its advantage at finite radius | [PDF](Dec2026/stellaxis/stellnearaxis261215.pdf) · [Repro](docs/reproducibility.md) |
+| 03 | Kinetic & transport | `gpdfnew` | Adaptive pole selection plus least-squares fitting turns non-Maxwellian dispersion relations into a matrix eigenvalue problem | [PDF](Dec2026/gpdfnew/gpdfnew261215.pdf) · [Benchmark](Dec2026/gpdfnew/run_local_benchmarks_v3_plotfix.py) |
+| 04 | Kinetic & transport | `neonew` | Fast multifidelity moment solver for multispecies neoclassical transport; refining higher moments reverses carbon momentum transport and matches NEO | [PDF](Dec2026/neonew/neonew261215.pdf) · [Repro](Dec2026/neonew/reproduction/run.sh) |
+| 05 | Kinetic & transport | `mgk0d` | Cross-Wigner reduced linear gyrokinetic eigensolver; 5.8% median growth-rate error vs MGK1D in a circular tokamak | [PDF](Dec2026/mgk0d/paper/article.pdf) · [Code](Dec2026/mgk0d/) |
+| 06 | Shaping, oscillations & flows | `gammxh` | Interference and cancellation between triangularity and the Shafranov-shift gradient in GAM/EGAM damping | [PDF](Dec2026/gammxh/gammxh261215.pdf) · [Script](Dec2026/gammxh/mxh_gam_egam_paper.py) |
+| 07 | Shaping, oscillations & flows | `rzonalf` | Collisionless residual zonal flows at arbitrary radial wavelengths: positive triangularity gives a larger long-wavelength response, negative a larger short-wavelength one | [PDF](Dec2026/rzonalf/rezonalflow261215.pdf) · [Script](Dec2026/rzonalf/rzf_mxh_paper_suite.py) |
+| 08 | Waves, stability & dynamics | `stoxb1d` | 1D spectral full-wave O-X-B coupling; edge field rotation shifts the preferred launch polarization even with fixed local cutoff conditions | [PDF](Dec2026/stoxb1d/stoxb1d261215.pdf) · [Solver](Dec2026/stoxb1d/oxb_solver.py) |
+| 09 | Waves, stability & dynamics | `fastvde` | Fast deformable plasma model for vertical stability; joint optimization of passive ring positions and divertor coil currents | [PDF](Dec2026/fastvde/fastvde261215.pdf) · [Code](Dec2026/fastvde/Code.zip) |
+| 10 | Waves, stability & dynamics | `mh2dfrc` | 2.5D two-temperature MHD of colliding-merging FRCs; in one case ~58% of peak instantaneous fusion power comes from outside the core | [PDF](Dec2026/mh2dfrc/frc2dfeasibility261215.pdf) · [Script](Dec2026/mh2dfrc/frc_paper_revision_v3_plotfix.py) |
 
-#### 04 · A fast multifidelity moment solver for multispecies neoclassical transport
+Full summaries, limitations, and per-study asset paths: [results](docs/results.md).
 
-`neonew` — The solver eliminates higher moments of the particle distribution while retaining their influence on the lower moments that determine transport. The study compares accuracy and computing time with the NEO code on 216 magnetic surfaces from synthetic profiles. In a separate calculation using a rotating DIII-D plasma profile, refining only the higher moments reverses the predicted direction of carbon momentum transport and brings it into agreement with NEO.
+## Workflow
 
-#### 05 · A fast reduced linear gyrokinetic eigensolver based on cross-Wigner projection
+```mermaid
+flowchart LR
+    A[Expert cognition<br/>locate a real problem] --> B[Decomposition<br/>verifiable sub-goals]
+    B --> C[AI modeling<br/>derivation & algorithm]
+    C --> D[AI implementation<br/>code & numerical experiments]
+    D --> E[AI writing<br/>English manuscript]
+    E --> F[Human spot-check<br/>key derivations & numbers]
+    F -->|pass| G[Publish artifacts<br/>PDF + code + data]
+    F -->|fail| C
+    G --> H[Limits & failures<br/>fed back as input]
+```
 
-`mgk0d` — The proposed model represents a drift-wave instability with a small set of field functions. Cross-Wigner projection lets each pair of functions sample a different range of parallel wave numbers while sharing the same velocity integrals. In a circular tokamak benchmark, the median growth-rate error relative to the orbit-resolved MGK1D code is 5.8%. In a shaped plasma, however, the two models predict opposite trends as elongation increases.
+The design goal is **not to be right the first time, but to be falsifiable quickly.** Several studies explicitly report model failures or opposing trends. Those results are retained, not hidden.
 
-### Plasma shaping, oscillations, and flows
+## Status and boundaries
 
-#### 06 · Geodesic acoustic modes and EGAMs in Miller extended harmonic tokamak geometry
+- Manuscripts are **interim research results**, not peer reviewed.
+- Derivations, numerical results, references, and originality claims are **not fully verified**; the table above reports what the manuscripts claim.
+- Several studies state their own limits: `mgk0d` predicts opposite trends to MGK1D in shaped plasmas; `mh2dfrc` does not establish sustained confinement; `gssolution` cross-checks boundary accuracy with field-line tracing.
+- This experiment demonstrates **feasible throughput**, not **physical correctness**. Evaluate the two separately.
 
-`gammxh` — The paper examines how tokamak shape affects the damping of geodesic acoustic modes and their excitation by energetic particles. In the reduced kinetic model, triangularity and the radial gradient of the Shafranov shift can reinforce or cancel each other in the second harmonic of the geodesic curvature. The study explores how this interference changes damping rates and excitation thresholds.
+## Repository layout
 
-#### 07 · Collisionless residual zonal flows at arbitrary radial wavelengths in Miller extended harmonic tokamak geometry
+```text
+aifusionpapers/
+├── assets/               # Brand and diagram assets
+├── docs/                 # Thesis / workflow / results / reproducibility
+├── Dec2026/              # 10 research artifacts (PDF + TeX + code + data + figures)
+│   ├── gssolution/  stellaxis/  gpdfnew/  neonew/  mgk0d/
+│   ├── gammxh/      rzonalf/    stoxb1d/  fastvde/ mh2dfrc/
+├── README.md
+├── CHANGELOG.md
+├── CONTRIBUTING.md
+├── CITATION.cff
+└── LICENSE
+```
 
-`rzonalf` — The study combines analytic expansions and particle orbit integrals to examine how plasma shape affects the zonal-flow response across radial wavelengths. In the shielding calculation, positive triangularity gives a larger response at long wavelengths, while negative triangularity gives a larger response at short wavelengths. Interpreting the finite-wavelength result as a residual from an initial perturbation also requires specifying the initial particle distribution.
+## Reproduce
 
-### Wave heating, stability, and plasma dynamics
+Entry points, dependencies, and known caveats: [reproducibility](docs/reproducibility.md). Quick start:
 
-#### 08 · Efficient 1D spectral full-wave modeling of O-X-B coupling in high-β spherical tokamaks: Effects of steep pedestals and nonlocal magnetic shear
+```bash
+# neonew: neoclassical transport solver
+cd Dec2026/neonew/reproduction && bash run.sh
 
-`stoxb1d` — A one-dimensional full-wave solver examines how microwaves couple to electron Bernstein waves in the steep edge of a spherical tokamak. The calculations show that changing how the magnetic field rotates across the edge can alter the preferred launch polarization even when local conditions at the cutoff are held fixed. The model uses cold-plasma resonant absorption as an estimate of wave coupling, not of deposited heating power.
+# mgk0d: reduced gyrokinetic solver (Python 3.13)
+cd Dec2026/mgk0d && pip install -e . && python examples/solve_one.py
+```
 
-#### 09 · A fast deformable plasma model for tokamak vertical stability
+## Cite
 
-`fastvde` — The model allows plasma current to redistribute during a vertical displacement while keeping the total current fixed. The study uses this response to optimize passive conducting ring positions and divertor coil currents together. It checks selected designs against the full model and shows that refining the computational grid can change the ranking of designs when the coil currents are readjusted to maintain the X-point position.
+Use [CITATION.cff](CITATION.cff). Cite this repository as a **case study of an accelerated research method**, not as a source of established physical conclusions.
 
-#### 10 · Short-Pulse Fusion Yield Amplification and Confinement Bottlenecks in High-Velocity Colliding-Merging FRCs Under Magnetic Compression: A 2.5D Dual-Temperature MHD Analysis
+## About
 
-`mh2dfrc` — A two-temperature magnetohydrodynamic simulation follows two field-reversed configurations as they collide, merge, and undergo magnetic compression. The study separates fusion power in the closed-flux core from that in the surrounding open-field plasma. In one case, about 58% of the instantaneous fusion power comes from outside the core when core power peaks. The calculation remains sensitive to grid resolution and does not establish sustained confinement.
+By **FusionAlpha**. We build fusion simulation software and a digital-reactor platform, and study AI-driven scientific workflows.
+
+- Issues: questions, reproduction problems, derivation errors
+- Contributions: see [CONTRIBUTING.md](CONTRIBUTING.md)
+
+## License
+
+- Code: [Apache-2.0](LICENSE)
+- Manuscripts and figures: CC BY 4.0 (see [LICENSE](LICENSE))
+
+---
+
+<sub>Research artifacts, not peer-reviewed publications. Verify before citing physical conclusions.</sub>

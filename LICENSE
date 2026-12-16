@@ -1,0 +1,36 @@
+# License
+
+AIFusionPapers is distributed under a dual license.
+
+## 1. Software — Apache License 2.0
+
+Applies to all source code, scripts, build files, and configuration in this repository.
+
+SPDX-License-Identifier: `Apache-2.0`
+
+Licensed under the Apache License, Version 2.0 (the "License"); you may not use these files except in compliance with the License. You may obtain a copy of the License at:
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the specific language governing permissions and limitations under the License.
+
+## 2. Research content — CC BY 4.0
+
+Applies to manuscripts (PDF and TeX sources), figures, tables, and written analysis in this repository, including content under `Dec2026/`.
+
+SPDX-License-Identifier: `CC-BY-4.0`
+
+You are free to share and adapt the material for any purpose, including commercially, provided you give appropriate credit, provide a link to the license, and indicate if changes were made.
+
+Full terms: https://creativecommons.org/licenses/by/4.0/legalcode
+
+## Important notice
+
+The research artifacts are **interim results, not peer-reviewed publications**. The license grants reuse rights; it does not certify correctness. Verify derivations and numbers before relying on or citing physical conclusions.
+
+## NOTICE
+
+AIFusionPapers — AI-assisted fusion theory research experiment.
+Copyright 2026 FusionAlpha (瞬原科技).
+
+Third-party codes, datasets, and references retain their own licenses as noted in each study directory (for example `Dec2026/neonew/reproduction/NOTICES.txt`).

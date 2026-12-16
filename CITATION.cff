@@ -1,0 +1,38 @@
+cff-version: 1.2.0
+title: "AIFusionPapers: AI-assisted fusion theory research, December 2026 experiment"
+message: "Cite this repository as a case study of AI-assisted research workflows, not as a source of established physical results."
+type: software
+authors:
+  - name: "FusionAlpha (瞬原科技)"
+    website: "https://github.com/FusionAlpha"
+repository-code: "https://github.com/FusionAlpha/aifusionpapers"
+url: "https://github.com/FusionAlpha/aifusionpapers"
+year: 2026
+date-released: "2026-12-16"
+license: Apache-2.0 AND CC-BY-4.0
+abstract: >-
+  Ten fusion-theory research artifacts produced in seven days through
+  expert-defined problems, a constrained research workflow, and AI-generated
+  models, code, and manuscripts. Includes equilibrium and geometry, kinetic
+  theory and transport, shaping oscillations and flows, and wave heating,
+  stability and plasma dynamics. All results are interim and not peer reviewed.
+keywords:
+  - fusion plasma physics
+  - AI-assisted research
+  - Grad-Shafranov equation
+  - stellarator
+  - gyrokinetics
+  - neoclassical transport
+  - MHD
+preferred-citation:
+  type: report
+  title: "AIFusionPapers: The December 2026 experiment"
+  authors:
+    - name: "FusionAlpha (瞬原科技)"
+  year: 2026
+  publisher:
+    name: "FusionAlpha"
+  url: "https://github.com/FusionAlpha/aifusionpapers"
+  notes: >-
+    Ten interim research manuscripts with code, data, and figures.
+    Not peer reviewed; physical conclusions require independent verification.

@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# Generated caches kept in research dirs
+*.pyc
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+
+# Logs and temporary output
+*.log
+*.tmp
+*.bak
+
+# Note: *.pkl, *.pdf, *.png, *.csv under Dec2026/ are research artifacts.
+# They are intentionally NOT ignored.
