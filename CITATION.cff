@@ -3,7 +3,7 @@ title: "AIFusionPapers: AI-assisted fusion theory research, December 2026 experi
 message: "Cite this repository as a case study of AI-assisted research workflows, not as a source of established physical results."
 type: software
 authors:
-  - name: "FusionAlpha (瞬原科技)"
+  - name: "VeloAlpha (瞬原科技)"
     website: "https://github.com/FusionAlpha"
 repository-code: "https://github.com/FusionAlpha/aifusionpapers"
 url: "https://github.com/FusionAlpha/aifusionpapers"
@@ -28,7 +28,7 @@ preferred-citation:
   type: report
   title: "AIFusionPapers: The December 2026 experiment"
   authors:
-    - name: "FusionAlpha (瞬原科技)"
+    - name: "VeloAlpha (瞬原科技)"
   year: 2026
   publisher:
     name: "FusionAlpha"
