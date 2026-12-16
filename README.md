@@ -114,7 +114,7 @@ Use [CITATION.cff](CITATION.cff). Cite this repository as a **case study of an a
 
 ## About
 
-By **FusionAlpha**. We build fusion simulation software and a digital-reactor platform, and study AI-driven scientific workflows.
+By **VeloAlpha**. We build fusion simulation software and a digital-reactor platform, and study AI-driven scientific workflows.
 
 - Issues: questions, reproduction problems, derivation errors
 - Contributions: see [CONTRIBUTING.md](CONTRIBUTING.md)
